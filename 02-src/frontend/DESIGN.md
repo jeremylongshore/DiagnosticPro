@@ -1,0 +1,16 @@
+# DiagnosticPro web interface
+
+The customer is deciding whether to approve a repair. The first screen should make the price, the kind of evidence they can bring, and an example of a useful question easy to find. Use the customer's equipment and language throughout the intake.
+
+## Visual system
+
+- Use the warm paper, orange action and ink tokens in `src/src/index.css`. The starter example adds graphite and copper in `src/src/styles/workbench.css`. Keep the darkest band for report contents and the selected equipment.
+- Use Inter for the headline, body and controls, Syne for the wordmark and section titles, and monospace for the small diagram labels. Keep the official partner artwork intact.
+- At desktop widths, pair the headline with the starter at its native 3:2 ratio. At 900px and below, put the example immediately after the primary action. Keep price and action visible before the illustration on phones.
+- The AI-generated starter illustration in `public/assets/starter.webp` interprets the existing fictional $740 quote. It is illustrative. Do not use it as a service diagram. If the crop changes, check all three marker positions. The $490 part and $250 labor are example amounts only.
+- The numbered points form one native radio group. Arrow keys and the adjacent buttons change the question. Avoid automatic progression. No part selection changes the customer's submission.
+- Keep the intake checklist derived from existing fields. It indicates presence, without promising validation or diagnosis. The homepage and equipment routes share the same form. Load review and payment completion code when those steps open.
+
+## Verification
+
+Run the frontend lint, typecheck, Jest, production build and local Playwright suite. Check narrow phone, tablet and desktop layouts, keyboard operation, reduced motion, and the return from review to editing. The local workbench test intercepts submission and stops before payment.

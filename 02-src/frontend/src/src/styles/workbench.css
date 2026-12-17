@@ -1,0 +1,121 @@
+:root {
+  --bench-ink: 216 21% 12%;
+  --bench-copper: 21 97% 54%;
+  --bench-metal: 216 15% 84%;
+  --bench-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.workbench { color: hsl(var(--bench-ink)); }
+.bench-layout, .report-strip > div {
+  width: min(91%, 1280px);
+  margin-inline: auto;
+  display: grid;
+  align-items: center;
+}
+.bench-layout {
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  gap: 3%;
+  padding-block: clamp(2rem, 4vw, 5rem);
+}
+.instrument-label {
+  font: 600 .75rem/1.45 var(--bench-mono);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+.bench-copy > .instrument-label {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  color: hsl(var(--primary));
+}
+.bench-copy > .instrument-label::before {
+  content: "";
+  width: 2.5rem;
+  height: .75rem;
+  background: repeating-linear-gradient(115deg, currentColor 0 3px, transparent 3px 6px);
+}
+.bench-copy h1 {
+  font: 700 clamp(2.7rem, 4.38vw, 3.95rem)/1.025 var(--font-body);
+  letter-spacing: -.04em;
+  margin-block: 1.35rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.bench-copy h1 span:first-child { color: hsl(var(--primary)); }
+.bench-lead {
+  max-width: 46ch;
+  text-wrap: pretty;
+  font-size: clamp(1rem, 1.35vw, 1.2rem);
+  color: hsl(var(--muted-foreground));
+  line-height: 1.55;
+}
+.bench-actions, .bench-actions a, .report-strip a { display: flex; align-items: center; }
+.bench-actions { flex-wrap: wrap; gap: .5rem 1.6rem; margin-block: 2rem; }
+.bench-actions a, .report-strip a { min-height: 44px; gap: .4rem; font-size: .9rem; font-weight: 600; }
+.bench-actions a:hover, .report-strip a:hover { text-decoration: underline; text-underline-offset: .3em; }
+.bench-actions button { min-height: 54px; gap: 1.2rem; }
+.starter { min-width: 0; }
+.starter-art {
+  position: relative;
+  background: radial-gradient(hsl(var(--bench-ink) / .14) .75px, transparent 1px) center / 16px 16px;
+}
+.starter-art img { width: 100%; mix-blend-mode: multiply; }
+.starter-art label {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.starter-art span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font: bold .85rem var(--bench-mono);
+  background: hsl(var(--card));
+  border-radius: 50%;
+  box-shadow: 0 3px 12px hsl(var(--bench-ink) / .4);
+  transition: transform .2s ease-out;
+}
+.starter-art input:checked + span {
+  color: hsl(var(--card));
+  background: hsl(var(--primary));
+  border: 2px solid currentColor;
+  outline: 7px solid hsl(var(--bench-copper) / .4);
+}
+.starter-art label:hover span { transform: scale(1.12); }
+.starter-art input:focus-visible + span, .workbench :is(a, button):focus-visible {
+  outline: 3px solid hsl(var(--bench-copper));
+  outline-offset: 3px;
+}
+.starter figcaption { margin-top: 1rem; border-top: 1px solid hsl(var(--input)); }
+.starter figcaption button { width: 44px; height: 44px; display: grid; place-items: center; }
+.starter figcaption button:hover { background: hsl(var(--secondary)); }
+.starter figcaption p { min-height: 3em; font-size: .95rem; text-wrap: pretty; }
+.starter b { color: hsl(var(--primary)); margin-right: .45em; }
+.report-strip { background: hsl(var(--bench-ink)); color: hsl(var(--bench-metal)); }
+.report-strip > div { grid-template-columns: repeat(6, auto); justify-content: space-between; gap: 1rem; padding-block: 1rem; font-size: .9rem; }
+.report-strip strong, .report-strip a { color: hsl(var(--card)); }
+.report-strip svg { color: hsl(var(--bench-copper)); }
+@media (max-width: 1100px) {
+  .report-strip > div { grid-template-columns: repeat(3, auto); }
+}
+@media (max-width: 900px) {
+  .bench-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; max-width: 640px; }
+  .bench-copy { display: contents; }
+  .bench-copy h1 { font-size: clamp(2.1rem, 9.5vw, 3.5rem); margin: 0; }
+  .bench-actions { margin: .25rem 0; gap: .25rem 1rem; }
+  .bench-copy .intent-partner { order: 1; }
+  .starter figcaption p { min-height: 4.5em; }
+}
+@media (max-width: 650px) {
+  .report-strip > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; font-size: .82rem; }
+  .report-strip strong, .report-strip a { grid-column: 1/-1; }
+  .starter .instrument-label { font-size: .68rem; letter-spacing: .04em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .starter-art span { transition: none; }
+}
