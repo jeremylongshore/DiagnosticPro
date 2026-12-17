@@ -317,30 +317,26 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
     <section className="py-8 md:py-16 border-b border-border/70" id="diagnostic-form">
       <div className="container mx-auto px-4">
         <div className="max-w-6xl mx-auto grid gap-8 lg:grid-cols-12 lg:gap-x-12">
-          <div className="min-w-0 lg:col-span-4 lg:sticky lg:top-20 lg:self-start">
+          <div className="min-w-0 intake-guide lg:col-span-4 lg:sticky lg:top-20 lg:self-start">
             <h2 className="section-title mb-4">
               Tell us what&apos;s going on
             </h2>
-            <p
-              className={`text-muted-foreground leading-relaxed rounded-md px-0 py-1 transition-colors duration-300 border-2 ${
-                showFlashingBorder
-                  ? 'animate-flash-border motion-reduce:animate-none bg-primary/5 text-foreground font-medium px-4 py-3'
-                  : 'border-transparent'
-              }`}
-            >
-              Choose your equipment and tell us what happened. Include any trouble codes or a shop quote if you have one.
-            </p>
-            <ul aria-label="Report checklist" className="mt-5 border-t grid grid-cols-3 lg:block">
-              {intake.map(({label, ready, target}) => (
-                <li key={target}>
-                  <a className="flex flex-col lg:flex-row gap-2 lg:items-center min-h-12 py-3 border-b text-xs sm:text-sm font-medium hover:underline" href={`#${target}`}>
-                    <span className={`check-point ${ready ? "filled" : ""}`} aria-hidden>{ready && "✓"}</span>
-                    {label}
-                    <span className="sr-only">{ready ? "provided" : "needed"}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <p>Choose your equipment and describe what changed. Add a trouble code, sound clip or repair quote if you have one.</p>
+            <div className="intake-progress">
+              <div className="instrument-label">Report checklist <span>{intake.filter(item => item.ready).length} / 3</span></div>
+              <ul aria-label="Report checklist">
+                {intake.map(({ label, ready, target }, i) => (
+                  <li key={target}>
+                    <a href={`#${target}`}>
+                      <span className={`check-point ${ready ? "filled" : ""}`} aria-hidden>{ready ? "✓" : i + 1}</span>
+                      {label}
+                      <span className="sr-only">{ready ? "provided" : "needed"}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <a href="#examples" className="sample-link">Explore sample reports ↓</a>
           </div>
 
           <div className="min-w-0 lg:col-span-8">
@@ -348,7 +344,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
             showFlashingBorder ? 'border-primary/50 border-2' : ''
           }`}>
             <CardHeader>
-              <CardTitle className="font-display text-xl tracking-tight">Basic information</CardTitle>
+              <CardTitle className="intake-title"><span aria-hidden>01</span>Basic information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-8">
               <Garage data={formData} onLoadProfile={p => {
@@ -446,7 +442,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
               <p className="text-sm text-muted-foreground">Unsure of the model? Leave it blank for a less specific report.</p>
               {/* Problem Description */}
               <div className="space-y-2">
-                <Label htmlFor="description">What’s the problem?</Label>
+                <Label className="intake-title" htmlFor="description"><span aria-hidden>02</span>What’s the problem?</Label>
                 <div className="flex flex-wrap gap-2">
                   {["Noise", "Shop quote", "Maintenance"].map((intent, index) =>
                     <Button type="button" key={intent} variant="outline" size="sm" onClick={() => {
@@ -469,6 +465,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
                 change={value => handleInputChange("soundSummary", value)} />
               {/* Contact Info */}
               <div className="grid md:grid-cols-2 gap-4">
+                <h3 className="intake-title md:col-span-2"><span aria-hidden>03</span>Contact details</h3>
                 <div className="space-y-2">
                   <Label htmlFor="full-name">Full Name *</Label>
                   <Input
@@ -496,6 +493,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
               <div className="border-t pt-6">
                 <button
                   type="button"
+                  aria-expanded={showDetails}
                   onClick={() => setShowDetails(!showDetails)}
                   className="flex min-h-11 items-center gap-2 whitespace-normal text-primary hover:text-primary-hover active:text-primary-active font-medium transition-colors w-full justify-center"
                 >
@@ -514,7 +512,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
 
                 {showDetails && (
                   <div className="mt-6 space-y-8">
-                    <CardTitle className="text-xl">Step 2: Detailed Information</CardTitle>
+                    <CardTitle className="text-xl">Additional details</CardTitle>
 
                     {/* Equipment-Specific Fields */}
                     {equipmentConfig && equipmentConfig.fields.length > 0 && (
@@ -762,7 +760,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
 
               {/* Submit */}
               <div className="pt-6 text-center">
-                <Button size="lg" className="min-w-48" data-umami-event="review-click" disabled={busy} onClick={handleSubmit}>
+                <Button size="lg" className="w-full min-h-12 text-base" data-umami-event="review-click" disabled={busy} onClick={handleSubmit}>
                   Review
                 </Button>
                 <p className="text-sm text-muted-foreground mt-4">

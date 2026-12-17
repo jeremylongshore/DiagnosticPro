@@ -1,55 +1,29 @@
 const steps = [
-  {
-    n: "01",
-    title: "Describe the equipment",
-    body: "Make, model, year, symptoms, codes, and what the shop already told you. More detail yields a sharper report.",
-  },
-  {
-    n: "02",
-    title: "Pay $4.99 once",
-    body: "Secure Stripe checkout. No subscription required. You get a full diagnostic package for one problem.",
-  },
-  {
-    n: "03",
-    title: "Read the report",
-    body: "Root cause ranking, fair pricing ranges, verification steps, and scripts you can use with the shop.",
-  },
+  ["Describe the problem", "Choose your equipment and tell us what changed. Add trouble codes, a sound clip or a shop quote if you have one."],
+  ["Review and pay $4.99", "Check your details and attach any photos or work orders. Pay once through Stripe. There’s no subscription."],
+  ["Take the PDF to your shop", "Compare likely causes and estimated costs. Use the questions in your report to find out which tests support the repair."],
 ];
 
-const HowItWorks = () => {
+export default function HowItWorks() {
   return (
-    <section id="how-it-works" className="py-20 md:py-28 border-b border-border/70">
-      <div className="container mx-auto px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="mb-12 md:mb-16 max-w-3xl">
-            <h2 className="section-title mb-5">
-              Three steps.
-              <span className="block">One clear second opinion.</span>
-            </h2>
-            <p className="text-[length:var(--text-lead)] text-muted-foreground leading-snug max-w-xl">
-              Built for people who want signal before they authorize expensive work, not another
-              vague checklist.
-            </p>
-          </div>
-
-          <ol className="grid md:grid-cols-3 border-y border-border">
-            {steps.map((step) => (
-              <li
-                key={step.n}
-                className="py-8 md:px-8 md:first:pl-0 md:last:pr-0 border-b last:border-b-0 md:border-b-0 md:border-l md:first:border-l-0 border-border"
-              >
-                <span className="block font-display text-[length:var(--text-section)] font-bold leading-none tabular-nums text-primary mb-6">
-                  {step.n}
-                </span>
-                <h3 className="item-title mb-3">{step.title}</h3>
-                <p className="text-base text-muted-foreground leading-relaxed">{step.body}</p>
+    <section id="how-it-works" className="manual">
+      <div className="manual-width process">
+        <div>
+          <h2>How it works</h2>
+          <ol>
+            {steps.map(([title, text], i) => (
+              <li key={title}>
+                <span aria-hidden>0{i + 1}</span>
+                <div><h3>{title}</h3><p>{text}</p></div>
               </li>
             ))}
           </ol>
         </div>
+        <figure>
+          <img loading="lazy" src="/assets/scanner.webp" width="1122" height="748" alt="Handheld automotive code reader with a diagnostic plug" />
+          <figcaption>Have a trouble code? Choose “Add Details for Better Results” and enter it in Error Codes.</figcaption>
+        </figure>
       </div>
     </section>
   );
-};
-
-export default HowItWorks;
+}

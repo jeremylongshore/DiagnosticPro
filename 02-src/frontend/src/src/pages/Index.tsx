@@ -1,7 +1,7 @@
-import { lazy, Suspense, useState } from "react";
+import "../styles/manual.css";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
-import ProblemSection from "@/components/ProblemSection";
 import HowItWorks from "@/components/HowItWorks";
 import DiagnosticForm from "@/components/DiagnosticForm";
 import SuccessStories from "@/components/SuccessStories";
@@ -15,6 +15,14 @@ const PaymentSuccess = lazy(() => import("@/components/PaymentSuccess"));
 const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
   const [currentStep, setCurrentStep] = useState<"form" | "review" | "success">("form");
   const [formData, setFormData] = useState<FormData | null>(null);
+
+  // The browser may resolve a footer link before this lazy route mounts.
+  useEffect(() => {
+    const target = window.location.hash.slice(1);
+    if (["how-it-works", "examples", "pricing", "shops"].includes(target)) {
+      document.getElementById(target)?.scrollIntoView();
+    }
+  }, []);
 
   const handleFormSubmit = (data: FormData) => {
     setFormData(data);
@@ -52,10 +60,9 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
       </Suspense>
 
       <HowItWorks />
-      <ProblemSection />
       <SuccessStories />
       <Pricing />
-      <Footer />
+      <Footer localSections />
     </div>
   );
 };
