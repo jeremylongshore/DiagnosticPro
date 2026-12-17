@@ -33,3 +33,19 @@ test('a completed report offers a manual download and a browser copy', async ({ 
   await expect(page.getByRole('link', { name: 'Download PDF' })).toHaveAttribute('href', '/download-test.pdf');
   await expect(page.getByRole('link', { name: 'View Report in Browser' })).toHaveAttribute('href', '/view-test.pdf');
 });
+
+test('walkthrough waits for a click and plays with English captions', async ({ page }) => {
+  const downloads: string[] = [];
+  page.on('request', req => {
+    if (/tour\.(mp4|webm)$/.test(req.url())) downloads.push(req.url());
+  });
+  await page.goto('/');
+  await page.getByRole('link', { name: /Watch how it works/ }).click();
+  const player = page.locator('#walkthrough video');
+  await expect(player).toBeInViewport();
+  expect(downloads).toHaveLength(0);
+  await page.getByRole('button', { name: /Play DiagnosticPro walkthrough/ }).click();
+  await expect.poll(() => player.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
+  await expect.poll(() => player.evaluate((v: HTMLVideoElement) => v.textTracks[0].cues?.length ?? 0)).toBeGreaterThan(10);
+  expect(await player.evaluate((v: HTMLVideoElement) => v.duration)).toBeCloseTo(69, 0);
+});

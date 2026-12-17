@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, CirclePlay, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import IntentPartner from "./IntentPartner";
 import "../styles/workbench.css";
@@ -60,7 +60,7 @@ export default function Hero() {
               onClick={() => { window.location.hash = "#diagnostic-form-flash"; }}>
               Start Diagnosis - $4.99 <ArrowRight aria-hidden />
             </Button>
-            <a href="#how-it-works">See how it works <ChevronDown size={16} aria-hidden /></a>
+            <a href="#walkthrough"><CirclePlay size={18} aria-hidden /> Watch how it works (1:09)</a>
           </div>
           <IntentPartner variant="inline" />
         </div>
