@@ -192,6 +192,12 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
     }
   };
 
+  const intake = [
+    { label: "Equipment", ready: !!equipmentType, target: "equipment-types" },
+    { label: "Problem", ready: !!formData.problemDescription.trim() || symptoms.length > 0, target: "description" },
+    { label: "Contact", ready: !!(formData.fullName.trim() && formData.email.trim()), target: "full-name" },
+  ];
+
   const handleSubmit = () => {
     if (!formData.fullName || !formData.email) {
       alert("Please fill in your name and email address.");
@@ -225,9 +231,12 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
   // Listen for flash trigger from URL hash
   useEffect(() => {
     const handleFlashTrigger = () => {
-      if (window.location.hash === '#diagnostic-form-flash') {
+      if (window.location.hash === '#diagnostic-form') {
+        document.getElementById("diagnostic-form")?.scrollIntoView?.();
+      } else if (window.location.hash === '#diagnostic-form-flash') {
         window.history.replaceState(null, null as unknown as string, '#diagnostic-form');
         setShowFlashingBorder(true);
+        document.getElementById("diagnostic-form")?.scrollIntoView?.();
       }
     };
     handleFlashTrigger();
@@ -305,7 +314,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
   };
 
   return (
-    <section className="py-14 md:py-16 border-b border-border/70" id="diagnostic-form">
+    <section className="py-8 md:py-16 border-b border-border/70" id="diagnostic-form">
       <div className="container mx-auto px-4">
         <div className="max-w-6xl mx-auto grid gap-8 lg:grid-cols-12 lg:gap-x-12">
           <div className="min-w-0 lg:col-span-4 lg:sticky lg:top-20 lg:self-start">
@@ -319,9 +328,19 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
                   : 'border-transparent'
               }`}
             >
-              Equipment, symptoms, and codes: more detail yields a sharper report. One problem,
-              one analysis.
+              Choose your equipment and tell us what happened. Include any trouble codes or a shop quote if you have one.
             </p>
+            <ul aria-label="Report checklist" className="mt-5 border-t grid grid-cols-3 lg:block">
+              {intake.map(({label, ready, target}) => (
+                <li key={target}>
+                  <a className="flex flex-col lg:flex-row gap-2 lg:items-center min-h-12 py-3 border-b text-xs sm:text-sm font-medium hover:underline" href={`#${target}`}>
+                    <span className={`check-point ${ready ? "filled" : ""}`} aria-hidden>{ready && "✓"}</span>
+                    {label}
+                    <span className="sr-only">{ready ? "provided" : "needed"}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="min-w-0 lg:col-span-8">
@@ -342,7 +361,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
               {/* Equipment Type Grid */}
               <div className="space-y-4">
                 <Label id="equipment-types" className="text-lg font-semibold">What type of equipment?</Label>
-                <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
+                <div className="grid grid-cols-2 min-[375px]:grid-cols-3 md:grid-cols-5 gap-2">
                   {equipmentTypes.map((type) => {
                     const Icon = type.icon;
                     return (
@@ -351,10 +370,10 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
                         key={type.value}
                         aria-pressed={equipmentType === type.value}
                         onClick={() => equipmentType !== type.value && handleInputChange("equipmentType", type.value)}
-                        className={`p-3 border rounded-lg cursor-pointer transition-colors hover:bg-primary/5 active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                        className={`equipment-choice p-2 min-h-20 border rounded-md cursor-pointer transition-colors hover:bg-primary/5 active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                           equipmentType === type.value
-                            ? "border-primary bg-primary/10"
-                            : "border-input"
+                            ? "border-foreground bg-foreground text-background hover:bg-foreground active:bg-foreground"
+                            : "border-border"
                         }`}
                       >
                         <Icon className="h-5 w-5 mx-auto mb-1" aria-hidden />
@@ -478,7 +497,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
                 <button
                   type="button"
                   onClick={() => setShowDetails(!showDetails)}
-                  className="flex min-h-11 items-center gap-2 whitespace-nowrap text-primary hover:text-primary-hover active:text-primary-active font-medium transition-colors w-full justify-center"
+                  className="flex min-h-11 items-center gap-2 whitespace-normal text-primary hover:text-primary-hover active:text-primary-active font-medium transition-colors w-full justify-center"
                 >
                   {showDetails ? (
                     <>

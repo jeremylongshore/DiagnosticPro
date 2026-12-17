@@ -27,7 +27,7 @@ const Pricing = () => {
               size="lg"
               className="w-full sm:w-auto sm:min-w-64 cursor-pointer"
               onClick={() => {
-                document.getElementById("diagnostic-form")?.scrollIntoView({ behavior: "smooth" });
+                document.getElementById("diagnostic-form")?.scrollIntoView();
               }}
             >
               Start Diagnosis - $4.99
