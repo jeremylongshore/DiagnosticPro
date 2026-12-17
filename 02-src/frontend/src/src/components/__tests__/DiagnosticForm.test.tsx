@@ -127,6 +127,7 @@ describe("DiagnosticForm Component", () => {
       <DiagnosticForm onFormSubmit={mockOnSubmit} />
     );
 
+    await user.click(getByText("Cars & SUVs"));
     // Fill required fields — name, email, and a problem description (the
     // backend requires symptoms OR problemDescription; the form mirrors it).
     await user.type(getByPlaceholderText("Your full name"), "John Doe");
@@ -155,6 +156,7 @@ describe("DiagnosticForm Component", () => {
       <DiagnosticForm onFormSubmit={mockOnSubmit} />
     );
 
+    await user.click(getByText("Cars & SUVs"));
     // Name + email + at least one symptom, but no free-text description — the
     // backend accepts symptoms OR problemDescription, so the gate must too.
     await user.type(getByPlaceholderText("Your full name"), "John Doe");

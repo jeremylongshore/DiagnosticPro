@@ -51,6 +51,7 @@ const EquipmentLanding = () => {
 
   const handleEdit = () => {
     setCurrentStep("form");
+    requestAnimationFrame(() => document.getElementById("diagnostic-form")?.scrollIntoView());
   };
 
   const handlePaymentSuccess = () => {
@@ -60,12 +61,12 @@ const EquipmentLanding = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header showPartner={false} />
-      <Hero />
+      {currentStep === "form" && <Hero />}
       <ProblemSection />
       <HowItWorks />
 
       {currentStep === "form" && (
-        <DiagnosticForm onFormSubmit={handleFormSubmit} initialEquipmentType={equipmentType} />
+        <DiagnosticForm draft={formData} onFormSubmit={handleFormSubmit} initialEquipmentType={equipmentType} />
       )}
 
       {currentStep === "review" && formData && (

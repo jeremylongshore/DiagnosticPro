@@ -22,6 +22,7 @@ const Index = () => {
 
   const handleEdit = () => {
     setCurrentStep("form");
+    requestAnimationFrame(() => document.getElementById("diagnostic-form")?.scrollIntoView());
   };
 
   const handlePaymentSuccess = () => {
@@ -31,10 +32,10 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header showPartner={false} />
-      <Hero />
+      {currentStep === "form" && <Hero />}
 
       {/* Product surface first — form is the product */}
-      {currentStep === "form" && <DiagnosticForm onFormSubmit={handleFormSubmit} />}
+      {currentStep === "form" && <DiagnosticForm draft={formData} onFormSubmit={handleFormSubmit} />}
 
       {currentStep === "review" && formData && (
         <DiagnosticReview

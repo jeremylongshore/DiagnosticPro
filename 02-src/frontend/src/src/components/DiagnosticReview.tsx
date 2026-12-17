@@ -28,23 +28,6 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
   const { toast } = useToast();
   const paymentSectionRef = useRef<HTMLDivElement>(null);
 
-  // Set client-reference-id on Buy Button after it loads
-  useEffect(() => {
-    if (isDataSaved && submissionId) {
-      const setBuyButtonReference = () => {
-        const buyButton = document.querySelector('stripe-buy-button');
-        if (buyButton) {
-          buyButton.setAttribute('client-reference-id', submissionId);
-          console.log('Buy Button client-reference-id set:', submissionId);
-        } else {
-          // Retry if button not yet loaded
-          setTimeout(setBuyButtonReference, 100);
-        }
-      };
-      setBuyButtonReference();
-    }
-  }, [isDataSaved, submissionId]);
-
   // Handle payment success and trigger analysis
   const handlePaymentSuccess = async () => {
     if (!submissionId) return;
@@ -58,6 +41,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
         model: formData.model,
         year: formData.year,
         equipmentType: formData.equipmentType,
+        soundSummary: formData.soundSummary || "",
         problemDescription: formData.problemDescription,
         errorCodes: formData.errorCodes,
         symptoms: formData.symptoms,
@@ -109,7 +93,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
         const payload = {
           equipmentType: formData.equipmentType ?? "",
           make: formData.make ?? "",
-          model: formData.model ?? "",
+          model: formData.model || "Unknown",
           year: formData.year ?? "",
           mileageHours: formData.mileageHours ?? "",
           serialNumber: formData.serialNumber ?? "",
@@ -121,6 +105,8 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
           urgencyLevel: formData.urgencyLevel ?? "normal",
           locationEnvironment: formData.locationEnvironment ?? "",
           usagePattern: formData.usagePattern ?? "",
+          equipmentDetails: formData.equipmentDetails || "",
+          soundSummary: formData.soundSummary || "",
           problemDescription: formData.problemDescription ?? "",
           previousRepairs: formData.previousRepairs ?? "",
           modifications: formData.modifications ?? "",
@@ -217,11 +203,11 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
             "Your diagnostic information has been saved. You can now proceed with payment.",
         });
 
-        // Scroll to payment section after data is saved
+        // Show the review and attachments after data is saved
         setTimeout(() => {
-          paymentSectionRef.current?.scrollIntoView({
+          document.getElementById("diagnostic-form")?.scrollIntoView({
             behavior: "smooth",
-            block: "center",
+            block: "start",
           });
         }, 500);
       } catch (error: unknown) {
@@ -264,7 +250,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
   }, [formData, toast]);
 
   return (
-    <section className="py-14 md:py-16 border-b border-border/70">
+    <section id="diagnostic-form" className="py-14 md:py-16 border-b border-border/70">
       <div className="container mx-auto px-4">
         <div className="max-w-3xl mx-auto">
           <div className="mb-8 md:mb-10 max-w-xl">
@@ -315,6 +301,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
                 </div>
               </div>
 
+              {formData.equipmentDetails && <p className="text-sm break-words">{formData.equipmentDetails}</p>}
               {/* Diagnostic Details */}
               <div>
                 <h3 className="font-semibold text-lg mb-3">Diagnostic Details</h3>
@@ -353,6 +340,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
               </div>
 
               {/* Problem Description */}
+              {formData.soundSummary && <p className="text-sm break-words"><strong>Sound measurements</strong> {formData.soundSummary}</p>}
               {formData.problemDescription && (
                 <div>
                   <h3 className="font-semibold text-lg mb-3">Problem Description</h3>
@@ -378,6 +366,20 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
             </CardContent>
           </Card>
 
+          <details className="mb-6 rounded-lg border p-5">
+            <summary className="cursor-pointer font-semibold">Your free shop conversation starter</summary>
+            <p className="my-3 text-sm">Share this with your service advisor. Check your description for personal information before sharing.</p>
+            <textarea readOnly className="w-full rounded border bg-muted p-3 text-sm" rows={8}
+              aria-label="Shop conversation starter" onFocus={event => event.target.select()}
+              value={[`I'd like help with my ${[formData.year, formData.make, formData.model].filter(Boolean).join(" ") || formData.equipmentType}.`,
+                formData.problemDescription, String(formData.symptoms || ""),
+                formData.errorCodes && `Codes: ${formData.errorCodes}`,
+                "What would you test first, and how much does diagnosis cost?",
+                "Please separate urgent work from routine maintenance and itemize parts and labor. Call me before starting repairs."
+              ].filter(Boolean).join("\n")} />
+            <p className="text-sm">Select the text to copy it. The paid PDF adds possible causes, estimated costs and specific questions for your case.</p>
+          </details>
+          <p className="mb-4 text-sm text-muted-foreground">Editing creates a new submission. Attach photos and documents after your final edits.</p>
           {/* Optional evidence — appears once submissionId is known. Attachments
               are non-blocking; the pay button stays enabled either way. */}
           {isDataSaved && submissionId && evidenceToken && (
@@ -413,11 +415,11 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
                       <p>{saveError}</p>
                     </div>
                     <Button
-                      onClick={() => window.location.reload()}
+                      onClick={onEdit}
                       variant="outline"
                       className="w-full"
                     >
-                      Try Again
+                      Return to form
                     </Button>
                   </div>
                 ) : isDataSaved && submissionId ? (
@@ -426,6 +428,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
                         VITE_STRIPE_* values; publishable keys are public, so a hardcoded
                         fallback to the current live account is acceptable. */}
                     <stripe-buy-button
+                      client-reference-id={submissionId}
                       buy-button-id={import.meta.env.VITE_STRIPE_BUY_BUTTON_ID || "buy_btn_1SC6LyJfyCDmId8XPHZozmzJ"}
                       publishable-key={import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || "pk_live_51RgbAkJfyCDmId8XfY0H7dLS8v2mjL6887WNfScroA9v6ggvcPbXSQUjrLkY2dVZh26QdbcS3nXegFKnf6C6RMEb00po2qC8Fg"}
                     >

@@ -1,3 +1,5 @@
+import Garage from "./Garage";
+import SoundPanel from "./SoundPanel";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -37,6 +39,12 @@ import { getManufacturers, getModels } from "@/data/manufacturers";
 import { getEquipmentConfig } from "@/data/equipment-configs";
 import type { EquipmentField } from "@/data/equipment-configs";
 
+const latestYear = new Date().getFullYear() + 1;
+const yearOptions = Array.from({length: latestYear - 1899}, (_, i) => {
+  const year = String(latestYear - i);
+  return <SelectItem key={year} value={year}>{year}</SelectItem>;
+});
+
 export interface FormData {
   equipmentType: string;
   make: string;
@@ -66,17 +74,20 @@ export interface FormData {
 
 interface DiagnosticFormProps {
   onFormSubmit: (formData: FormData) => void;
+  draft?: FormData | null;
   initialEquipmentType?: string;
 }
 
-const DiagnosticForm = ({ onFormSubmit, initialEquipmentType }: DiagnosticFormProps) => {
-  const [equipmentType, setEquipmentType] = useState(initialEquipmentType || "");
-  const [selectedMake, setSelectedMake] = useState("");
-  const [symptoms, setSymptoms] = useState<string[]>([]);
+const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: DiagnosticFormProps) => {
+  const [equipmentType, setEquipmentType] = useState(draft?.equipmentType || initialEquipmentType || "");
+  const [selectedMake, setSelectedMake] = useState(draft?.make || "");
+  const [symptoms, setSymptoms] = useState<string[]>(draft?.symptoms || []);
   const [showFlashingBorder, setShowFlashingBorder] = useState(false);
-  const [showDetails, setShowDetails] = useState(false);
+  const [showDetails, setShowDetails] = useState(!!draft);
 
-  const [formData, setFormData] = useState<FormData>({
+  const [hint, setHint] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [formData, setFormData] = useState<FormData>(draft || {
     equipmentType: initialEquipmentType || "",
     make: "",
     model: "",
@@ -156,7 +167,9 @@ const DiagnosticForm = ({ onFormSubmit, initialEquipmentType }: DiagnosticFormPr
       // Reset to base fields only — clear any equipment-specific dynamic fields
       setFormData((prev) => ({
         ...prev,
+        ...Object.fromEntries((equipmentConfig?.fields || []).map(field => [field.id, field.type === "checkbox" ? [] : ""])),
         equipmentType: value,
+        year: "",
         make: "",
         model: "",
         symptoms: [],
@@ -194,7 +207,19 @@ const DiagnosticForm = ({ onFormSubmit, initialEquipmentType }: DiagnosticFormPr
       alert("Please describe the problem or select at least one symptom before continuing.");
       return;
     }
-    onFormSubmit(formData);
+    if (!equipmentType) {
+      alert("Select your equipment type above before continuing.");
+      document.getElementById("equipment-types")?.scrollIntoView?.();
+      return;
+    }
+    const equipmentDetails = (equipmentConfig?.fields || []).flatMap(field => {
+      const raw = formData[field.id];
+      const values = (Array.isArray(raw) ? raw : [raw]).filter(Boolean);
+      if (!values.length) return [];
+      const labels = values.map(v => field.options?.find(o => o.value === v)?.label || v);
+      return [`${field.label}: ${labels.join(", ")}`];
+    }).join(" · ");
+    onFormSubmit({ ...formData, equipmentDetails });
   };
 
   // Listen for flash trigger from URL hash
@@ -307,9 +332,16 @@ const DiagnosticForm = ({ onFormSubmit, initialEquipmentType }: DiagnosticFormPr
               <CardTitle className="font-display text-xl tracking-tight">Basic information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-8">
+              <Garage data={formData} onLoadProfile={p => {
+                handleInputChange("equipmentType", p.equipmentType);
+                setSelectedMake(p.make);
+                setFormData(prev => ({ ...prev, equipmentType: p.equipmentType, make: p.make, model: p.model,
+                  year: p.year, mileageHours: p.mileageHours, previousRepairs: p.previousRepairs }));
+                setShowDetails(true);
+              }}/>
               {/* Equipment Type Grid */}
               <div className="space-y-4">
-                <Label className="text-lg font-semibold">What type of equipment?</Label>
+                <Label id="equipment-types" className="text-lg font-semibold">What type of equipment?</Label>
                 <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
                   {equipmentTypes.map((type) => {
                     const Icon = type.icon;
@@ -318,7 +350,7 @@ const DiagnosticForm = ({ onFormSubmit, initialEquipmentType }: DiagnosticFormPr
                         type="button"
                         key={type.value}
                         aria-pressed={equipmentType === type.value}
-                        onClick={() => handleInputChange("equipmentType", type.value)}
+                        onClick={() => equipmentType !== type.value && handleInputChange("equipmentType", type.value)}
                         className={`p-3 border rounded-lg cursor-pointer transition-colors hover:bg-primary/5 active:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                           equipmentType === type.value
                             ? "border-primary bg-primary/10"
@@ -386,29 +418,36 @@ const DiagnosticForm = ({ onFormSubmit, initialEquipmentType }: DiagnosticFormPr
                       <SelectValue placeholder="Select year" />
                     </SelectTrigger>
                     <SelectContent>
-                      {Array.from({ length: 12 }, (_, i) => 2026 - i).map((year) => (
-                        <SelectItem key={year} value={String(year)}>
-                          {year}
-                        </SelectItem>
-                      ))}
-                      <SelectItem value="older">2014 or older</SelectItem>
+                      {yearOptions}
                     </SelectContent>
                   </Select>
                 </div>
               </div>
 
+              <p className="text-sm text-muted-foreground">Unsure of the model? Leave it blank for a less specific report.</p>
               {/* Problem Description */}
               <div className="space-y-2">
                 <Label htmlFor="description">What’s the problem?</Label>
+                <div className="flex flex-wrap gap-2">
+                  {["Noise", "Shop quote", "Maintenance"].map((intent, index) =>
+                    <Button type="button" key={intent} variant="outline" size="sm" onClick={() => {
+                      const prompt = ["I hear … when … It seems to come from …", "The shop recommends … for … I want to verify …", "Last service was … Current usage is … What should I check next?"][index];
+                      setHint(prompt);
+                      if (index) setShowDetails(true);
+                      document.getElementById("description")?.focus();
+                    }}>{intent}</Button>)}
+                </div>
                 <Textarea
                   id="description"
-                  placeholder="Describe the problem in detail: sounds, behaviors, and the conditions when it happens."
+                  placeholder={hint || "Describe the problem in detail: sounds, behaviors, and the conditions when it happens."}
                   className="min-h-[100px]"
                   value={formData.problemDescription}
                   onChange={(e) => handleInputChange("problemDescription", e.target.value)}
                 />
               </div>
 
+              <SoundPanel busy={busy} setBusy={setBusy} summary={String(formData.soundSummary || "")}
+                change={value => handleInputChange("soundSummary", value)} />
               {/* Contact Info */}
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -704,12 +743,12 @@ const DiagnosticForm = ({ onFormSubmit, initialEquipmentType }: DiagnosticFormPr
 
               {/* Submit */}
               <div className="pt-6 text-center">
-                <Button size="lg" className="min-w-48" onClick={handleSubmit}>
+                <Button size="lg" className="min-w-48" disabled={busy} onClick={handleSubmit}>
                   Review
                 </Button>
                 <p className="text-sm text-muted-foreground mt-4">
                   Review your information, then continue to payment for AI analysis ($4.99). After payment,
-                  you'll get instant access to download your report.
+                  you'll get access to download your report.
                 </p>
                 <div
                   className="mt-5 mx-auto max-w-xl rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-left"

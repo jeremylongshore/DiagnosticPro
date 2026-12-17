@@ -196,3 +196,12 @@ describe('isOrphanPending', () => {
     ).toBe(false);
   });
 });
+
+test('sound evidence stays bounded, single-line and optional', () => {
+  const { buildCustomerDataBlock } = require('../evidence/promptEvidence');
+  expect(buildCustomerDataBlock({})).not.toContain('Sound measurements');
+  expect(buildCustomerDataBlock({ equipmentDetails: "Fuel Type: Hybrid" })).toContain("Fuel Type: Hybrid");
+  const block = buildCustomerDataBlock({ soundSummary: '250 Hz\nthree bursts' + 'x'.repeat(400) });
+  expect(block).toContain('Sound measurements (unverified): 250 Hz three bursts');
+  expect(block).not.toContain('x'.repeat(240));
+});

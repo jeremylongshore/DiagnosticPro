@@ -18,7 +18,9 @@ const Privacy = () => {
               <li>Contact information (name, email, phone)</li>
               <li>Payment information (processed securely by Stripe)</li>
               <li>
-                <strong>Optional photos</strong> you choose to attach to your submission (up to three per
+                <strong>Sound clips</strong> stay in your browser. We receive and store the measurement summary with your submission and include it in AI analysis.</li>
+              <li><strong>My garage</strong> saves equipment details and repair notes in this browser when you choose Save. Use Forget saved details to remove a profile. Loaded details are submitted with your form.</li>
+              <li><strong>Optional photos</strong> you choose to attach to your submission (up to three per
                 submission, JPEG/PNG/WebP, max 2 MB each). Photo attachments are entirely optional; you
                 can complete a purchase without ever attaching an image.
               </li>
