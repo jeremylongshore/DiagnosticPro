@@ -44,7 +44,7 @@ const Header = ({ showPartner = true }: HeaderProps) => {
               How it works
             </a>
             <a
-              href="/shops" className="inline-flex min-h-11 items-center text-[0.8125rem] text-muted-foreground hover:text-foreground"
+              href="/shops/" className="inline-flex min-h-11 items-center text-[0.8125rem] text-muted-foreground hover:text-foreground"
             >
               Shop worksheet
             </a>
