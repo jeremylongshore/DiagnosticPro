@@ -150,3 +150,25 @@ describe('generateDiagnosticProPDF (REQ-005)', () => {
     expect(fs.statSync(filePath).size).toBeGreaterThan(2048);
   }, 30000);
 });
+
+test('PDFKit fallback has a linked cost index and a separate shop sheet', async () => {
+  const { execFileSync } = require('child_process');
+  const previous = process.env.PDF_ENGINE;
+  try {
+    process.env.PDF_ENGINE = 'pdfkit';
+    const file = await renderToFile(submission, fullAnalysis, 'fallback.pdf');
+    const pages = execFileSync('pdftotext', ['-layout', file, '-'], { encoding: 'utf8' }).trim().split('\f');
+    expect(pages[0]).toContain('AI confidence 88%');
+    expect(pages[0]).toContain('Cost Breakdown');
+    const shop = pages.find(page => page.includes('What was the measured DEF'));
+    expect(shop).toContain('Questions For Your Shop');
+    expect(shop).not.toContain('Conversation Scripting');
+    expect(shop).not.toContain(submission.email);
+    for (const page of pages) expect(page).toContain('Ref. 019f3ce210');
+    const destinations = execFileSync('pdfinfo', ['-dests', file], { encoding: 'utf8' });
+    expect(destinations).toContain('costBreakdown');
+  } finally {
+    if (previous === undefined) delete process.env.PDF_ENGINE;
+    else process.env.PDF_ENGINE = previous;
+  }
+});

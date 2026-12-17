@@ -1,7 +1,4 @@
-% DiagnosticPro report preamble — locked to /whiteglove-pdf standards.
-% Numeric spacing values are copied from the skill template
-% (~/.claude/skills/whiteglove-pdf/templates/default.tex). Only the footer
-% branding differs (product URL, not partners.intentsolutions.io).
+% DiagnosticPro production report. Whiteglove table, type and page controls.
 % Loaded via pandoc --include-in-header.
 
 % --- Tables -------------------------------------------------------------
@@ -77,7 +74,7 @@
 \renewcommand{\headrulewidth}{0pt}
 \renewcommand{\footrulewidth}{0.4pt}
 \fancyfoot[L]{\footnotesize DiagnosticPro \,\textbullet\, Intent Solutions}
-\fancyfoot[C]{\footnotesize diagnosticpro.io}
+\fancyfoot[C]{\footnotesize Ref. \reportid}
 \fancyfoot[R]{\footnotesize Page \thepage\ of \pageref*{LastPage}}
 
 \fancypagestyle{plain}{%
@@ -85,7 +82,7 @@
   \renewcommand{\headrulewidth}{0pt}%
   \renewcommand{\footrulewidth}{0.4pt}%
   \fancyfoot[L]{\footnotesize DiagnosticPro \,\textbullet\, Intent Solutions}%
-  \fancyfoot[C]{\footnotesize diagnosticpro.io}%
+  \fancyfoot[C]{\footnotesize Ref. \reportid}%
   \fancyfoot[R]{\footnotesize Page \thepage\ of \pageref*{LastPage}}%
 }
 
@@ -105,3 +102,22 @@
 \newunicodechar{↔}{\ensuremath{\leftrightarrow}}
 \newunicodechar{·}{\ensuremath{\cdot}}
 \newunicodechar{×}{\ensuremath{\times}}
+
+% Keep the report readable in grayscale and identifiable on loose pages.
+\usepackage{needspace}
+\usepackage{multicol}
+\usepackage{xcolor}
+\definecolor{copper}{HTML}{A83F05}
+\definecolor{graphite}{HTML}{19212B}
+\renewcommand{\familydefault}{\sfdefault}
+\titleformat{\section}{\sffamily\bfseries\huge\color{graphite}}{}{0pt}{}[\color{copper}\titlerule]
+\titleformat{\subsection}{\sffamily\bfseries\Large\color{copper}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{1.5ex}{0.7ex}
+\newcommand{\reportid}{}
+\newcommand{\shopnotes}{%
+  \par\ifdim\dimexpr\pagegoal-\pagetotal\relax>85pt
+    \vfill\noindent\textbf{Technician notes}\par\vspace{18pt}\hrule\vspace{22pt}\hrule
+  \fi}
+\AtBeginDocument{\hypersetup{colorlinks=true,linkcolor=copper,urlcolor=copper}}
+\newcommand{\reportindexstart}{\begin{multicols}{2}\raggedright\fontsize{16}{22}\selectfont}
+\newcommand{\reportindexend}{\end{multicols}}

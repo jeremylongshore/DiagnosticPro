@@ -224,7 +224,7 @@ const Report = () => {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-12">
+      <div className="delivery-page px-4">
         <div className="max-w-2xl mx-auto text-center">
           <RefreshCw className="h-16 w-16 text-muted-foreground mx-auto mb-4 animate-spin" />
           <h1 className="text-3xl font-bold mb-4">Loading Report...</h1>
@@ -235,8 +235,9 @@ const Report = () => {
   }
 
   return (
-    <div className="container mx-auto px-4 py-12">
+    <div className="delivery-page px-4">
       <div className="max-w-2xl mx-auto">
+        <a className="delivery-brand" href="/">Diagnostic<span>Pro</span></a>
         <div className="text-center mb-8">
           <div className="flex items-center justify-center mb-4">
             {statusInfo.icon}
@@ -248,7 +249,7 @@ const Report = () => {
           <p className="text-lg text-muted-foreground">{statusInfo.description}</p>
         </div>
 
-        <Card className="mb-8">
+        <Card className="delivery-paper mb-8">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <FileText className="h-5 w-5" />
@@ -258,7 +259,7 @@ const Report = () => {
           <CardContent>
             {diagnosticStatus && (
               <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="grid sm:grid-cols-2 gap-4 text-sm">
                   <div>
                     <span className="font-medium">Report ID:</span>
                     <p className="font-mono text-muted-foreground">{diagnosticStatus.id}</p>
@@ -312,7 +313,7 @@ const Report = () => {
                 onClick={handleDownload}
                 size="lg"
                 disabled={isDownloading}
-                className="bg-green-600 hover:bg-green-700"
+                className="bg-primary hover:bg-primary-hover"
               >
                 <Download className="h-4 w-4 mr-2" />
                 {isDownloading ? 'Downloading...' : 'Download Report'}

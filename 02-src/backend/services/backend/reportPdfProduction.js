@@ -2,6 +2,7 @@
 // Fixes: 2:1 page ratio bug, missing sections, typography issues, validation
 
 const PDFDocument = require('pdfkit');
+const { reportBrief } = require('./reportBrief');
 const fs = require('fs');
 const path = require('path');
 
@@ -153,12 +154,12 @@ const DIAGNOSTIC_REPORT_CONTRACT = {
 const TYPOGRAPHY_CONFIG = {
   fonts: {
     heading1: {
-      font: 'IBMMonoBold',
+      font: 'Helvetica-Bold',
       size: 18,
       spacing: { before: 20, after: 12 }
     },
     heading2: {
-      font: 'IBMMonoBold',
+      font: 'Helvetica-Bold',
       size: 14,
       spacing: { before: 16, after: 10 }
     },
@@ -244,6 +245,7 @@ class TypographyManager {
   }
 
   renderHeading2(text) {
+    this.checkPageBreak(98);
     const config = TYPOGRAPHY_CONFIG.fonts.heading2;
 
     this.currentY += config.spacing.before;
@@ -251,10 +253,10 @@ class TypographyManager {
     this.doc
       .font(config.font)
       .fontSize(config.size)
-      .fillColor('black')
+      .fillColor('#A83F05')
       .text(text, TYPOGRAPHY_CONFIG.margins.page.left, this.currentY, {
         width: this.contentWidth,
-        underline: true
+        underline: false
       });
 
     this.currentY = this.doc.y + config.spacing.after;
@@ -302,6 +304,11 @@ class TypographyManager {
       const textX = TYPOGRAPHY_CONFIG.margins.page.left + bulletConfig.indent;
       const textWidth = this.contentWidth - bulletConfig.indent;
 
+      this.doc.font(fontConfig.font).fontSize(fontConfig.size);
+      const needed = this.doc.heightOfString(bulletText, {
+        width: textWidth, lineGap: (fontConfig.lineHeight - 1) * fontConfig.size
+      });
+      if (needed < this.pageHeight - TYPOGRAPHY_CONFIG.margins.page.top) this.checkPageBreak(needed);
       this.doc
         .font(fontConfig.font)
         .fontSize(fontConfig.size)
@@ -511,77 +518,28 @@ class DiagnosticPDFGenerator {
     doc.font('IBMMono');
   }
 
-  createCoverPage(submission) {
-    const pageHeight = this.doc.page.height;
-    const pageWidth = this.doc.page.width;
-    const margin = 72;
-    const contentWidth = pageWidth - (margin * 2);
-    const startY = (pageHeight / 2) - 120;
-
-    this.doc.y = startY;
-
-    // Title
-    this.doc
-      .font('IBMMonoBold')
-      .fontSize(26)
-      .text('DiagnosticPro AI Analysis Report', margin, this.doc.y, {
-        width: contentWidth,
-        align: 'center'
-      });
-
-    this.doc.moveDown(2.5);
-
-    // Date
-    const today = new Date().toLocaleDateString();
-    this.doc
-      .font('IBMMono')
-      .fontSize(14)
-      .text(`Date: ${today}`, margin, this.doc.y, {
-        width: contentWidth,
-        align: 'center'
-      });
-
-    this.doc.moveDown(0.8);
-
-    // Report ID
-    this.doc
-      .fontSize(12)
-      .text(`Report ID: ${submission?.id || 'N/A'}`, margin, this.doc.y, {
-        width: contentWidth,
-        align: 'center'
-      });
-
-    this.doc.moveDown(3);
-
-    // Description
-    this.doc
-      .fontSize(11)
-      .text('Proprietary 15-Section Analysis Framework v2.0', margin, this.doc.y, {
-        width: contentWidth,
-        align: 'center'
-      });
-
-    this.doc.moveDown(1.5);
-
-    this.doc
-      .fontSize(10)
-      .text('This report is generated using DiagnosticPro\'s AI system.', margin, this.doc.y, {
-        width: contentWidth,
-        align: 'center'
-      });
-
-    this.doc.moveDown(0.5);
-
-    this.doc.text('It gives you professional-grade insight into the problem,', margin, this.doc.y, {
-      width: contentWidth,
-      align: 'center'
-    });
-
-    this.doc.moveDown(0.5);
-
-    this.doc.text('the right questions to ask, and a fair-price reference.', margin, this.doc.y, {
-      width: contentWidth,
-      align: 'center'
+  createCoverPage(submission, analysis) {
+    const brief = reportBrief(submission, analysis);
+    const doc = this.doc;
+    const ink = '#19212B';
+    const copper = '#A83F05';
+    doc.font('Helvetica-Bold').fontSize(26).fillColor(ink).text('DiagnosticPro Report');
+    doc.moveTo(72, doc.y + 4).lineTo(540, doc.y + 4).strokeColor(copper).stroke();
+    doc.moveDown(0.45).fontSize(12).text(brief.machine + '  /  ' + new Date().toISOString().slice(0, 10));
+    const label = text => doc.moveDown(0.8).font('Helvetica-Bold').fontSize(16).fillColor(copper).text(text);
+    label('Likely cause');
+    doc.font('Helvetica').fontSize(19).fillColor(ink).text(brief.cause);
+    doc.moveDown(0.35).font('Helvetica-Bold').fontSize(15).text(brief.confidence);
+    label('First step');
+    doc.font('Helvetica').fontSize(17).fillColor(ink).text(brief.next);
+    doc.moveDown(0.6).fontSize(12).text('AI second opinion. Confirm the findings with a qualified technician before approving work.');
+    label('Report index');
+    const top = doc.y + 10;
+    SECTION_ORDER.forEach(([key, title], i) => {
+      const left = i < 8 ? 72 : 314;
+      const y = top + i % 8 * 23;
+      doc.font('Helvetica').fillColor(copper).fontSize(15).text(title, left, y, { lineBreak: false });
+      doc.goTo(left, y, 220, 20, key);
     });
   }
 
@@ -648,7 +606,7 @@ class DiagnosticPDFGenerator {
       this.doc.addPage();
       this.pageCount = 1;
       console.log(`📄 Page 1: Cover page`);
-      this.createCoverPage(submission);
+      this.createCoverPage(submission, analysis);
 
       // Step 4: Initialize typography manager
       this.doc.addPage();
@@ -662,62 +620,26 @@ class DiagnosticPDFGenerator {
       // Step 6: Render diagnostic analysis sections
       this.typographer.renderHeading1('Comprehensive AI Diagnostic Analysis');
 
-      const sectionOrder = [
-        'primaryDiagnosis',
-        'differentialDiagnosis',
-        'diagnosticVerification',
-        'shopInterrogation',
-        'conversationScripting',
-        'costBreakdown',
-        'ripoffDetection',
-        'authorizationGuide',
-        'technicalEducation',
-        'oemPartsStrategy',
-        'negotiationTactics',
-        'likelyCausesRanked',
-        'recommendations',
-        'sourceVerification',
-        'nextStepsSummary'
-      ];
-
-      const sectionTitles = {
-        'primaryDiagnosis': '1. PRIMARY DIAGNOSIS',
-        'differentialDiagnosis': '2. DIFFERENTIAL DIAGNOSIS',
-        'diagnosticVerification': '3. DIAGNOSTIC VERIFICATION',
-        'shopInterrogation': '4. QUESTIONS FOR YOUR SHOP',
-        'conversationScripting': '5. CONVERSATION SCRIPTING',
-        'costBreakdown': '6. COST BREAKDOWN',
-        'ripoffDetection': '7. REVIEWING THE QUOTE',
-        'authorizationGuide': '8. AUTHORIZATION GUIDE',
-        'technicalEducation': '9. TECHNICAL EDUCATION',
-        'oemPartsStrategy': '10. OEM PARTS STRATEGY',
-        'negotiationTactics': '11. NEGOTIATION TACTICS',
-        'likelyCausesRanked': '12. LIKELY CAUSES (RANKED)',
-        'recommendations': '13. RECOMMENDATIONS',
-        'sourceVerification': '14. SOURCE VERIFICATION',
-        'nextStepsSummary': '15. NEXT STEPS SUMMARY'
-      };
-
       let renderedSections = 0;
-
-      sectionOrder.forEach(key => {
-        const content = analysis[key];
-        const title = sectionTitles[key];
-
-        if (content || key === 'nextStepsSummary') {
-          // Clean the content
-          const cleanedContent = this.validator.cleanSectionContent(content);
-
-          // Render section
-          this.typographer.renderSection({
-            title: title,
-            content: cleanedContent || this.getDefaultContent(key),
-            format: this.getFormatType(key)
-          });
-
-          renderedSections++;
+      for (const [key, title] of SECTION_ORDER) {
+        if (key === 'shopInterrogation' || key === 'conversationScripting') this.doc.addPage();
+        this.typographer.checkPageBreak(110);
+        this.doc.addNamedDestination(key, 'XYZ', 0, this.typographer.currentY, null);
+        if (key === 'shopInterrogation') {
+          this.typographer.renderParagraph(reportBrief(submission, analysis).machine);
         }
-      });
+        const content = this.validator.cleanSectionContent(analysis[key]);
+        this.typographer.renderSection({
+          title,
+          content: content?.length ? content : 'No content provided.',
+          format: this.getFormatType(key)
+        });
+        if (key === 'shopInterrogation' && this.typographer.currentY < 625) {
+          this.typographer.renderHeading2('Technician notes');
+          this.doc.moveTo(72, 680).lineTo(540, 680).moveTo(72, 710).lineTo(540, 710).stroke('#67717B');
+        }
+        renderedSections++;
+      }
 
       console.log(`📊 Rendered ${renderedSections} sections`);
 
@@ -738,7 +660,7 @@ class DiagnosticPDFGenerator {
       );
 
       // Step 8: Add headers and footers
-      this.addHeadersAndFooters();
+      this.addHeadersAndFooters(reportBrief(submission, analysis).ref);
 
       // Step 9: Finalize PDF
       const finalPageCount = this.doc.bufferedPageRange().count;
@@ -763,7 +685,7 @@ class DiagnosticPDFGenerator {
     }
   }
 
-  addHeadersAndFooters() {
+  addHeadersAndFooters(ref) {
     const range = this.doc.bufferedPageRange();
     const totalPages = range.count;
 
@@ -777,7 +699,7 @@ class DiagnosticPDFGenerator {
         .font('IBMMono')
         .fontSize(9)
         .fillColor('gray')
-        .text('DiagnosticPro — Proprietary AI Diagnostic Report', 54, 30, {
+        .text(`DiagnosticPro   /   Ref. ${ref}`, 54, 30, {
           align: 'center',
           lineBreak: false
         });
@@ -797,7 +719,7 @@ class DiagnosticPDFGenerator {
       // Page number
       this.doc
         .fontSize(9)
-        .text(`Page ${i + 1}`, this.doc.page.width - 126, this.doc.page.height - 30, {
+        .text(`Page ${i + 1} of ${totalPages}`, this.doc.page.width - 126, this.doc.page.height - 30, {
           lineBreak: false
         });
 
@@ -823,24 +745,7 @@ class DiagnosticPDFGenerator {
     return bulletListSections.includes(key) ? 'bullet_list' : 'narrative';
   }
 
-  getDefaultContent(key) {
-    const defaults = {
-      'nextStepsSummary': [
-        'Review the primary diagnosis and schedule the recommended diagnostic verification tests',
-        'Get a second quote using the cost breakdown and negotiation tactics provided in this report',
-        'Contact support@diagnosticpro.io if you need further assistance with your diagnosis'
-      ],
-      'primaryDiagnosis':
-        'Primary diagnosis pending detailed analysis of symptoms and error codes.',
-      'differentialDiagnosis': [
-        'Alternative cause 1: Component wear',
-        'Alternative cause 2: System malfunction',
-        'Alternative cause 3: Sensor failure'
-      ]
-    };
 
-    return defaults[key] || 'Analysis pending. Please consult with a certified technician.';
-  }
 }
 
 // ============================================
@@ -848,6 +753,7 @@ class DiagnosticPDFGenerator {
 // ============================================
 
 const {
+  SECTION_ORDER,
   canRenderWhiteglove,
   generateWhiteglovePDF,
 } = require('./reportWhiteglove.js');

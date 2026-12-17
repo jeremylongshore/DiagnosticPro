@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { CheckCircle, Download, Clock, AlertCircle, RefreshCw } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
 
 const PaymentSuccess = () => {
@@ -35,7 +34,7 @@ const PaymentSuccess = () => {
       }
     } else {
       setStatus('error');
-      setErrorMessage('No session ID or submission ID provided');
+      setErrorMessage('Open the original checkout link or contact support@diagnosticpro.io for help.');
     }
   }, []);
 
@@ -163,28 +162,24 @@ const PaymentSuccess = () => {
           icon: <CheckCircle className="h-8 w-8 text-green-500" />,
           title: "Report Ready!",
           description: "Your diagnostic report is downloading automatically.",
-          badge: <Badge className="bg-green-500/10 text-green-600 border-green-200">Ready</Badge>
         };
       case 'polling':
         return {
           icon: <RefreshCw className="h-8 w-8 text-blue-500 animate-spin" />,
           title: "Generating Report...",
           description: `Checking for report... (Attempt ${attemptCount}/30)`,
-          badge: <Badge className="bg-blue-500/10 text-blue-600 border-blue-200">Processing</Badge>
         };
       case 'timeout':
         return {
           icon: <Clock className="h-8 w-8 text-yellow-500" />,
           title: "Still Processing",
           description: errorMessage || "Report generation is taking longer than expected.",
-          badge: <Badge className="bg-yellow-500/10 text-yellow-600 border-yellow-200">Delayed</Badge>
         };
       case 'error':
         return {
           icon: <AlertCircle className="h-8 w-8 text-red-500" />,
-          title: "Error",
+          title: "We couldn’t open your report",
           description: errorMessage || "Unable to retrieve report.",
-          badge: <Badge className="bg-red-500/10 text-red-600 border-red-200">Error</Badge>
         };
       case 'checking':
       default:
@@ -192,7 +187,6 @@ const PaymentSuccess = () => {
           icon: <Clock className="h-8 w-8 text-muted-foreground" />,
           title: "Checking Status...",
           description: "Verifying your payment and report status.",
-          badge: <Badge className="bg-muted text-muted-foreground">Checking</Badge>
         };
     }
   };
@@ -200,32 +194,17 @@ const PaymentSuccess = () => {
   const statusInfo = getStatusInfo();
 
   return (
-    <section className="py-12 bg-muted/30">
+    <section className="delivery-page">
       <div className="container mx-auto px-4">
         <div className="max-w-2xl mx-auto text-center">
-          <div className="mb-8">
-            <div className="flex items-center justify-center mb-4">
-              {statusInfo.icon}
-            </div>
-            <div className="flex items-center justify-center mb-4">
-              {statusInfo.badge}
-            </div>
-            <h1 className="text-3xl md:text-4xl font-bold mb-4">Payment Successful!</h1>
-            <p className="text-lg text-muted-foreground">
-              {statusInfo.description}
-            </p>
-          </div>
-
-          <Card className="shadow-lg mb-6">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-center mb-4">
-                {statusInfo.icon}
+          <a href="/" className="delivery-brand">Diagnostic<span>Pro</span></a>
+          <Card className="delivery-paper mb-6">
+            <CardContent className="p-6 sm:p-10">
+              <div role="status" aria-atomic="true">
+                <div className="flex justify-center mb-5">{statusInfo.icon}</div>
+                <h1>{statusInfo.title}</h1>
+                <p className="text-muted-foreground my-5">{statusInfo.description}</p>
               </div>
-              <h2 className="text-xl font-semibold mb-2">{statusInfo.title}</h2>
-              <p className="text-muted-foreground mb-4">
-                {statusInfo.description}
-              </p>
-
               {diagnosticId && (
                 <div className="bg-muted p-4 rounded-lg mb-4">
                   <p className="text-sm font-medium">Submission ID:</p>
@@ -234,12 +213,13 @@ const PaymentSuccess = () => {
               )}
 
               {status === 'ready' && viewUrl && (
-                <div className="mt-4">
+                <div className="mt-4 flex flex-wrap gap-3 items-center justify-center">
+                  {downloadUrl && <a className="underline py-3" href={downloadUrl}>Download PDF</a>}
                   <a
                     href={viewUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                    className="inline-flex items-center px-4 py-3 bg-primary text-primary-foreground rounded-md hover:bg-primary-hover"
                   >
                     <Download className="h-4 w-4 mr-2" />
                     View Report in Browser

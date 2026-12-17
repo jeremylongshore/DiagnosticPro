@@ -2,13 +2,14 @@
  * Whiteglove-grade diagnostic PDF renderer.
  *
  * Matches /whiteglove-pdf standards (booktabs tables, titlesec spacing,
- * widow/orphan penalties, emoji strip, 11pt US Letter, 1in margins) by
+ * widow/orphan penalties, emoji strip, 12pt US Letter, 0.8in margins) by
  * building markdown from the analysis object and rendering via
  * pandoc + xelatex (or tectonic when PDF_ENGINE=tectonic).
  *
  * Runtime deps (in container or host): pandoc, xelatex|tectonic, python3.
  */
 
+const { reportBrief } = require('./reportBrief');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -110,14 +111,22 @@ function buildReportMarkdown(submission, analysis) {
     .join(' ');
 
   const lines = [];
-  // Do NOT use a leading "% title" line — pandoc treats it as document title
-  // and burns half a page of empty space above the report body.
-  lines.push(`# DiagnosticPro Report`);
-  lines.push('');
-  lines.push(`**Submission:** \`${id}\`  `);
-  lines.push(`**Date:** ${date}  `);
-  if (equip) lines.push(`**Equipment:** ${escapeMd(equip)}  `);
-  lines.push('');
+  const brief = reportBrief(submission, analysis);
+  const plain = text => text.replace(/[\\`*_{}[\]<>$#|~^]/g, '\\$&').replace(/\s+/g, ' ');
+  lines.push('\\hypersetup{colorlinks=true,linkcolor=copper}', '', '# DiagnosticPro Report', '');
+  lines.push('\\renewcommand{\\reportid}{' + brief.ref + '}', '');
+  lines.push(`**${plain(brief.machine)}** · ${date}`, '');
+  lines.push('## Likely cause', '', '\\begingroup\\LARGE\\raggedright', '',
+    plain(brief.cause), '', '\\par\\endgroup', '', '\\begingroup\\Large', '', `**${brief.confidence}**`, '', '\\par\\endgroup', '');
+  lines.push('## First step', '', '\\begingroup\\Large\\raggedright', '',
+    plain(brief.next), '', '\\par\\endgroup', '');
+  lines.push('\\begingroup\\Large', '', '**[Repair costs](#costBreakdown)** · **[Shop questions](#shopInterrogation)** · **[Next steps](#nextStepsSummary)**', '', '\\par\\endgroup', '');
+  lines.push('AI second opinion. Confirm the findings with a qualified technician before approving work.', '');
+  lines.push('## Report index', '', '\\reportindexstart', '');
+  for (const [key, title] of SECTION_ORDER) {
+    lines.push(`[${title}](#${key})  `);
+  }
+  lines.push('', '\\reportindexend', '', '\\clearpage', '');
   lines.push('## Customer & equipment summary');
   lines.push('');
   // Single whiteglove caption (booktabs longtable). Do not also rely on the
@@ -183,8 +192,7 @@ function buildReportMarkdown(submission, analysis) {
     lines.push('');
   }
 
-  lines.push('---');
-  lines.push('');
+  lines.push('\\clearpage', '');
   lines.push('## Comprehensive diagnostic analysis');
   lines.push('');
   lines.push(
@@ -195,7 +203,14 @@ function buildReportMarkdown(submission, analysis) {
 
   for (const [key, title] of SECTION_ORDER) {
     const content = analysis?.[key];
-    lines.push(`## ${title}`);
+    if (key === 'shopInterrogation' || key === 'conversationScripting') lines.push('\\clearpage', '');
+    lines.push('\\Needspace{7\\baselineskip}', '');
+    lines.push(`## ${title} {#${key}}`);
+    if (key === 'shopInterrogation') {
+      lines.push('', `**${plain(brief.machine)}** · ${date}`, '',
+        'Ask the technician to record the test results and quote parts and labor separately.', '',
+        '\\begingroup\\raggedright\\renewcommand{\\tightlist}{\\setlength{\\itemsep}{1em}}', '');
+    }
     lines.push('');
     const bulletKeys = new Set([
       'differentialDiagnosis',
@@ -211,6 +226,9 @@ function buildReportMarkdown(submission, analysis) {
       'nextStepsSummary',
     ]);
     lines.push(bulletKeys.has(key) ? asBulletBlock(content) : asNarrative(content));
+    if (key === 'shopInterrogation') {
+      lines.push('', '\\endgroup', '', '\\shopnotes', '');
+    }
     lines.push('');
   }
 
@@ -226,7 +244,7 @@ function buildReportMarkdown(submission, analysis) {
       'Verify all findings with qualified technicians and follow manufacturer service procedures.',
   );
   lines.push('');
-  lines.push(`© ${new Date().getFullYear()} Intent Solutions Inc. / DiagnosticPro. All rights reserved.`);
+  lines.push(`© ${new Date().getFullYear()} intentsolutions.io LLC / DiagnosticPro. All rights reserved.`);
   lines.push('');
 
   return lines.join('\n');
@@ -266,11 +284,12 @@ function renderWhiteglovePdf(markdown, filePath) {
       `--include-in-header=${header}`,
       `--resource-path=${path.join(here, 'latex')}`,
       '-V',
-      'geometry:margin=1in',
+      'geometry:margin=0.8in',
       '-V',
       'documentclass=article',
       '-V',
-      'fontsize=11pt',
+      'fontsize=12pt',
+      '-V', 'papersize=letter',
     ];
 
     const run = spawnSync('pandoc', args, {

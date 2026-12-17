@@ -53,22 +53,14 @@ const About = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main>
+      <main className="about-guide">
         <header className="border-b border-border/70">
-          <div className="container mx-auto max-w-5xl px-4 py-16 md:py-24">
-            <h1 className="font-display text-4xl font-bold tracking-tight md:text-6xl">
-              About DiagnosticPro
-            </h1>
-            <p className="mt-6 max-w-4xl text-xl leading-relaxed text-foreground md:text-2xl">
-              DiagnosticPro is an AI repair-diagnostics product that turns equipment symptoms and
-              supporting evidence into a documented diagnostic second opinion for equipment owners,
-              repair operators, shop owners, and technicians deciding what to verify before
-              authorizing work.
-            </p>
-            <p className="mt-5 max-w-3xl leading-relaxed text-muted-foreground">
-              Each report ranks likely causes, identifies checks to run, outlines repair paths, and
-              provides pricing context. The report is informational and does not replace a qualified
-              technician&apos;s physical inspection.
+          <div className="about-intro">
+          <div>
+            <h1>About DiagnosticPro</h1>
+            <p className="mt-5 text-xl">A second opinion for the moment a shop hands you an estimate and you’re deciding what to approve.</p>
+            <p className="mt-4 text-muted-foreground">
+              Tell us what your equipment is doing. Our AI report ranks likely causes, explains repair costs and gives you questions to take to your technician. You’ll still need a physical inspection to confirm the problem.
             </p>
             <a
               href="/#diagnostic-form"
@@ -77,7 +69,17 @@ const About = () => {
               Start a diagnosis
             </a>
           </div>
+          <img src="/assets/meter.webp" alt="Multimeter, test leads and spark plugs on a workbench" width="1200" height="800" />
+          </div>
         </header>
+        <nav className="about-nav" aria-label="On this page">
+          <a href="#what-diagnosticpro-does">Product</a>
+          <a href="#diagnosticpro-users">Who uses it</a>
+          <a href="#diagnosticpro-team">Team</a>
+          <a href="#diagnosticpro-process">Process</a>
+          <a href="#diagnosticpro-facts">Key facts</a>
+          <a href="#diagnosticpro-faq">FAQ</a>
+        </nav>
 
         <section
           aria-labelledby="what-diagnosticpro-does"
@@ -500,16 +502,19 @@ const About = () => {
                 </div>
               ))}
             </div>
-            <p className="mt-6 leading-relaxed">
-              Explore <a href="https://intentsolutions.io/about/">Intent Solutions</a>,{" "}
-              <a href="https://learn.intentsolutions.io/page/about-us">Learn</a>,{" "}
-              <a href="https://demos.intentsolutions.io/about/">Demos</a>,{" "}
-              <a href="https://oma.intentsolutions.io/about/">Omarchy</a>,{" "}
-              <a href="https://tonsofskills.com/about/">Tons of Skills</a>,{" "}
-              <a href="https://startaitools.com/about/">Start AI Tools</a>,{" "}
-              <a href="https://diagnosticpro.io/about/">DiagnosticPro</a>, and{" "}
-              <a href="https://hustlestats.io/about">HustleStats</a>.
-            </p>
+            <details className="about-links">
+              <summary>More from Intent Solutions</summary>
+              <div>
+                <a href="https://intentsolutions.io/about/">Intent Solutions</a>
+                <a href="https://learn.intentsolutions.io/page/about-us">Learn</a>
+                <a href="https://demos.intentsolutions.io/about/">Demos</a>
+                <a href="https://oma.intentsolutions.io/about/">Omarchy</a>
+                <a href="https://tonsofskills.com/about/">Tons of Skills</a>
+                <a href="https://startaitools.com/about/">Start AI Tools</a>
+                <a href="https://diagnosticpro.io/about/">DiagnosticPro</a>
+                <a href="https://hustlestats.io/about">HustleStats</a>
+              </div>
+            </details>
           </div>
         </section>
       </main>
