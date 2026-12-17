@@ -32,7 +32,7 @@ const Privacy = () => {
             <p>Your information is used to:</p>
             <ul className="list-disc pl-6 space-y-2">
               <li>Generate your AI diagnostic analysis</li>
-              <li>Deliver your analysis report via email</li>
+              <li>Provide access to your report after payment</li>
               <li>Process payments securely</li>
               <li>Improve our service (using anonymized data)</li>
             </ul>
