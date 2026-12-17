@@ -14,3 +14,9 @@ The customer is deciding whether to approve a repair. The first screen should ma
 ## Verification
 
 Run the frontend lint, typecheck, Jest, production build and local Playwright suite. Check narrow phone, tablet and desktop layouts, keyboard operation, reduced motion, and the return from review to editing. The local workbench test intercepts submission and stops before payment.
+
+## Below the starter
+
+The intake headings and checklist share the same order. Use the graphite checklist to show progress without repeating contact information. Keep the scanner walkthrough and the equipment examples below the form. Both illustrations are AI-generated and load lazily. The four crops in `public/assets/equipment.webp` follow the tab order from top left to bottom right. The tabs use Radix keyboard navigation and never modify the form.
+
+Separate illustrative costs from the sample recommendation when the symptom differs. The price panel covers one report. Keep proposed packs and the free worksheet outside that panel. The shared footer uses local section links on intake routes to preserve unsent work.

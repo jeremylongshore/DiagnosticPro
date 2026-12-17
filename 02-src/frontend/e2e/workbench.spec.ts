@@ -7,9 +7,9 @@ test('starter questions work with the keyboard and wrap around', async ({ page }
   const pin = page.getByRole('radio', { name: 'Solenoid' });
   await expect(pin).toBeChecked();
   await pin.press('ArrowRight');
-  await expect(page.locator('figcaption')).toContainText('$490');
+  await expect(page.locator('.starter figcaption')).toContainText('$490');
   await page.getByRole('button', { name: 'Next question' }).click();
-  await expect(page.locator('figcaption')).toContainText('$250');
+  await expect(page.locator('.starter figcaption')).toContainText('$250');
   await page.getByRole('button', { name: 'Next question' }).click();
   await expect(pin).toBeChecked();
 });
@@ -35,4 +35,29 @@ test('mobile navigation preserves equipment, review and edit preserve the draft'
   await expect(page.getByRole('heading', { name: 'Confirm your details' })).toBeVisible();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.locator('#description')).toHaveValue('Click when starting');
+});
+
+test('sample reports work by keyboard and pricing returns to the same draft', async ({ page }) => {
+  await page.goto('/');
+  const description = page.locator('#description');
+  await description.fill('The motor runs hot');
+  await page.getByRole('link', { name: /Explore sample reports/ }).click();
+  const panel = page.getByRole('tabpanel');
+  await expect(panel).toContainText('P0420');
+  await page.getByRole('tab', { name: 'Automotive' }).press('ArrowRight');
+  await expect(panel).toContainText('Outboard overheating');
+  await page.getByRole('tab', { name: 'HVAC' }).click();
+  await panel.locator('summary').click();
+  await expect(panel.getByText('$800–$2,800')).toBeVisible();
+  await page.getByRole('tab', { name: 'Diesel' }).click();
+  await expect(panel).toContainText('particulate filter');
+  await page.locator('#pricing button').click();
+  await expect(page.locator('#equipment-types')).toBeInViewport();
+  await expect(description).toHaveValue('The motor runs hot');
+});
+
+test('footer opens the sample section from a different route', async ({ page }) => {
+  await page.goto('/terms');
+  await page.getByRole('link', { name: 'Sample reports', exact: true }).click();
+  await expect(page.getByRole('tablist', { name: 'Sample reports' })).toBeInViewport();
 });

@@ -1,69 +1,63 @@
-import { Car, Ship, Thermometer, Wrench } from "lucide-react";
+import * as Tabs from "@radix-ui/react-tabs";
+import { Car, Ship, Fan, Truck } from "lucide-react";
+import ProblemSection from "./ProblemSection";
 
 const examples = [
   {
-    icon: Car,
-    title: "Automotive: P0420",
-    blurb:
-      "Shop quotes a converter. Report covers O2 sensors, exhaust leaks, and the tests that should happen before a $1,200+ cat.",
+    name: "Automotive", icon: Car, title: "Check engine light · P0420",
+    quote: "The shop recommends a catalytic converter for $1,200 or more.",
+    check: "The report flags exhaust leaks and oxygen sensor readings to review before replacing the converter.",
+    question: "Can you show me the sensor readings and explain how you ruled out an exhaust leak?",
   },
   {
-    icon: Ship,
-    title: "Marine: overheating",
-    blurb:
-      "Marina quotes impeller + thermostat. Report prioritizes raw-water intake blockage and cooling path checks first.",
+    name: "Marine", icon: Ship, title: "Outboard overheating",
+    quote: "The marina recommends replacing the impeller and thermostat.",
+    check: "The report starts with the raw-water intake and follows the cooling path to identify where flow may be restricted.",
+    question: "Did you find a blockage in the intake, and what did the water flow test show?",
   },
   {
-    icon: Thermometer,
-    title: "HVAC: short cycling",
-    blurb:
-      "Company quotes a compressor. Report highlights coil airflow and capacitor failure patterns with a verification sequence.",
+    name: "HVAC", icon: Fan, title: "AC keeps switching off",
+    quote: "The technician recommends a new compressor.",
+    check: "The report covers airflow across the coils and capacitor performance, two checks that can help explain short cycling.",
+    question: "What did you measure at the capacitor, and did you check airflow across the coils?",
   },
   {
-    icon: Wrench,
-    title: "Diesel: DPF / derate",
-    blurb:
-      "Dealer quotes full DPF work. Report walks sensor paths, regen failure modes, and what to verify before authorizing major parts.",
+    name: "Diesel", icon: Truck, title: "Truck losing power",
+    quote: "The dealer recommends a new diesel particulate filter (DPF).",
+    check: "The report compares the order of the fault codes with sensor readings and the history of filter regeneration.",
+    question: "Which code appeared first, and what prevented the last regeneration from finishing?",
   },
-];
+] as const;
 
-const SuccessStories = () => {
+export default function SuccessStories() {
   return (
-    <section id="examples" className="py-16 md:py-24 border-b border-border/70">
-      <div className="container mx-auto px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="mb-12 md:mb-16 max-w-5xl">
-            <h2 className="section-title mb-5">
-              <span className="block">One report.</span>{" "}
-              <span className="block">Equipment-specific guidance.</span>
-            </h2>
-            <p className="text-[length:var(--text-lead)] text-muted-foreground leading-snug max-w-2xl">
-              Each run is a long-form analysis for your exact machine and symptoms, not a generic
-              article with your model name pasted in. These examples show the kind of guidance a
-              report gives.
-            </p>
-          </div>
-
-          <div className="border-t border-border">
-            {examples.map(({ icon: Icon, title, blurb }) => (
-              <article
-                key={title}
-                className="grid gap-3 md:grid-cols-12 md:gap-x-12 py-8 border-b border-border"
-              >
-                <div className="flex items-center gap-3 md:col-span-5 min-w-0">
-                  <Icon className="h-5 w-5 shrink-0 text-primary" strokeWidth={1.75} aria-hidden />
-                  <h3 className="item-title">{title}</h3>
-                </div>
-                <p className="md:col-span-7 text-base text-muted-foreground leading-relaxed">
-                  {blurb}
-                </p>
-              </article>
+    <section id="examples" className="manual">
+      <div className="manual-width">
+        <h2>What would you ask the shop?</h2>
+        <p className="case-intro">Choose a machine to see an example from a report.</p>
+        <Tabs.Root defaultValue="Automotive">
+          <Tabs.List aria-label="Sample reports" className="case-tabs">
+            {examples.map(({ name, icon: Icon }) => (
+              <Tabs.Trigger value={name} key={name}><Icon size={20} aria-hidden />{name}</Tabs.Trigger>
             ))}
-          </div>
-        </div>
+          </Tabs.List>
+          {examples.map(({ name, title, quote, check, question }, i) => (
+            <Tabs.Content key={name} value={name} className="case">
+              <div className="machine" aria-hidden>
+                <img loading="lazy" alt="" src="/assets/equipment.webp"
+                  style={{ left: i % 2 ? "-100%" : 0, top: i > 1 ? "-100%" : 0 }} />
+              </div>
+              <div>
+                <h3>{title}</h3>
+                <p>{quote}</p>
+                <p>{check}</p>
+                <blockquote>“{question}”</blockquote>
+                {name !== "Marine" && <ProblemSection equipment={name} />}
+              </div>
+            </Tabs.Content>
+          ))}
+        </Tabs.Root>
       </div>
     </section>
   );
-};
-
-export default SuccessStories;
+}
