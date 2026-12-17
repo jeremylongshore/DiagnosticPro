@@ -38,7 +38,7 @@ const Hero = () => {
                 variant="hero"
                 size="lg"
                 className="min-w-48 cursor-pointer self-start"
-                onClick={scrollToForm}
+                data-umami-event="start-click" onClick={scrollToForm}
               >
                 Start Diagnosis - $4.99
               </Button>
@@ -71,6 +71,15 @@ const Hero = () => {
                 </div>
               ))}
             </dl>
+            <details className="border-b py-4">
+              <summary data-umami-event="sample-click" className="cursor-pointer font-medium text-primary">Preview a quote review</summary>
+              <div className="mt-4 space-y-3 text-sm">
+                <p className="font-semibold">Illustrative excerpt · fictional estimate</p>
+                <p>The shop quotes $740 for a starter. The driver reports an intermittent click. The estimate lists $490 for the part and $250 for labor, with no test readings.</p>
+                <p><strong>Ask the advisor</strong> “What did the battery load and cable voltage drop tests show? How many labor hours are included, and does the diagnostic fee apply toward the repair?”</p>
+                <a className="inline-block underline" href="/shops" target="_blank" rel="noopener noreferrer">Prepare a free shop worksheet</a>
+              </div>
+            </details>
           </div>
         </div>
       </div>

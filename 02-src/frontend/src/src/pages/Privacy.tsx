@@ -18,7 +18,7 @@ const Privacy = () => {
               <li>Contact information (name, email, phone)</li>
               <li>Payment information (processed securely by Stripe)</li>
               <li>
-                <strong>Sound clips</strong> stay in your browser. We receive and store the measurement summary with your submission and include it in AI analysis.</li>
+                <strong>Sound clips</strong> stay in your browser. Recording starts only when you choose Record sound and allow microphone access. You can preview or discard a recording before using it. We receive and store the measurement summary with your submission and include it in AI analysis.</li>
               <li><strong>My garage</strong> saves equipment details and repair notes in this browser when you choose Save. Use Forget saved details to remove a profile. Loaded details are submitted with your form.</li>
               <li><strong>Optional photos</strong> you choose to attach to your submission (up to three per
                 submission, JPEG/PNG/WebP, max 2 MB each). Photo attachments are entirely optional; you
@@ -32,7 +32,7 @@ const Privacy = () => {
             <p>Your information is used to:</p>
             <ul className="list-disc pl-6 space-y-2">
               <li>Generate your AI diagnostic analysis</li>
-              <li>Deliver your analysis report via email</li>
+              <li>Provide access to your report after payment</li>
               <li>Process payments securely</li>
               <li>Improve our service (using anonymized data)</li>
             </ul>

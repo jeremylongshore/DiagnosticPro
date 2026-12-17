@@ -30,7 +30,7 @@ const Header = ({ showPartner = true }: HeaderProps) => {
             </span>
           </a>
 
-          <nav className="hidden md:flex items-center gap-6 absolute left-1/2 -translate-x-1/2">
+          <nav className="hidden lg:flex items-center gap-6 absolute left-1/2 -translate-x-1/2">
             <a
               href="/#diagnostic-form"
               className="inline-flex min-h-11 items-center text-[0.8125rem] text-muted-foreground hover:text-foreground active:text-primary transition-colors duration-200"
@@ -42,6 +42,11 @@ const Header = ({ showPartner = true }: HeaderProps) => {
               className="inline-flex min-h-11 items-center text-[0.8125rem] text-muted-foreground hover:text-foreground active:text-primary transition-colors duration-200"
             >
               How it works
+            </a>
+            <a
+              href="/shops" className="inline-flex min-h-11 items-center text-[0.8125rem] text-muted-foreground hover:text-foreground"
+            >
+              Shop worksheet
             </a>
             <a
               href="/#pricing"

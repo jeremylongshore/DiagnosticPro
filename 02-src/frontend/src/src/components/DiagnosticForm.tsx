@@ -743,7 +743,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
 
               {/* Submit */}
               <div className="pt-6 text-center">
-                <Button size="lg" className="min-w-48" disabled={busy} onClick={handleSubmit}>
+                <Button size="lg" className="min-w-48" data-umami-event="review-click" disabled={busy} onClick={handleSubmit}>
                   Review
                 </Button>
                 <p className="text-sm text-muted-foreground mt-4">

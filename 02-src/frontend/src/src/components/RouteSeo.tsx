@@ -34,6 +34,10 @@ const PUBLIC_METADATA = {
     description:
       "Know what is wrong before you authorize repairs. Get an AI-assisted second opinion for cars, trucks, boats, HVAC, farm equipment, and more for $4.99.",
   },
+  "/shops": {
+    title: "Free printable repair shop intake sheet | DiagnosticPro",
+    description: "Prepare symptoms, repair history and questions before a service visit. Print a free worksheet or share the blank form at your service counter.",
+  },
   "/about": ABOUT_METADATA,
   "/terms": {
     title: "Terms of Service | DiagnosticPro",

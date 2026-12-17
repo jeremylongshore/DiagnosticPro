@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+test.use({ launchOptions: {args: ['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']} });
 function tone(hz: number) {
   const b = Buffer.alloc(32044);
   b.write('RIFF');
@@ -53,4 +54,23 @@ test('mobile garage and sound survive review edits without submitting recordings
   await expect(page.locator('#description')).toHaveValue('Whine at idle');
   await page.getByText('Remove sound').click();
   await expect(clip).toBeVisible();
+});
+
+test.describe('microphone', () => {
+  test('preview, discard and measure without submitting', async ({ page }) => {
+    await page.goto('/');
+    const record = page.getByRole('button', {name:'Record sound'});
+    await record.click();
+    await expect(page.getByRole('button',{name:'Review', exact:true})).toBeDisabled();
+    await page.getByRole('button',{name:'Discard'}).click();
+    await record.click();
+    const stop = page.getByRole('button',{name:'Stop recording'});
+    await expect(stop).toBeVisible();
+    await page.waitForTimeout(1700);
+    await stop.click();
+    await expect(page.getByLabel('Recording preview')).toBeVisible();
+    await page.getByRole('button',{name:'Use recording'}).click();
+    await expect(page.getByText('Included in analysis')).toBeVisible();
+    await expect(page.getByRole('button',{name:'Review', exact:true})).toBeEnabled();
+  });
 });
