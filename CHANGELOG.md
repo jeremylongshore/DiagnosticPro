@@ -5,12 +5,57 @@ All notable changes to DiagnosticPro will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-> **Current repository note (2026-08-14):** The active production path is the
-> self-hosted VPS deployment documented in `README.md` and
-> `.github/workflows/deploy.yml`: Caddy, Docker Compose, Express, SQLite, local
-> report/evidence volumes, Stripe, and an OpenAI-compatible LLM. Entries below
-> that mention Firebase Hosting, Firestore, Cloud Run, GCS, or Vertex AI record
-> prior release history and are not instructions for the current runtime.
+## [Unreleased]
+
+### Deployed 2026-12-17
+
+#### Added
+
+- Record, preview or discard up to 20 seconds of sound, or choose an audio
+  file. The browser sends a measurement summary with the diagnostic form
+  and keeps the recording local.
+- Save named equipment profiles in **My garage** on the same browser.
+  Reuse mileage, hours and repair notes on later visits.
+- Prepare a [free printable shop worksheet](https://diagnosticpro.io/shops/)
+  and share its blank form by QR code. The homepage also includes a fictional
+  quote review, and the review screen offers a copyable shop conversation starter.
+- Added a read-only [support report](000-docs/081-DR-REFF-customer-operations.md)
+  for submission counts, payment records and cases awaiting reports.
+- Added shop and fleet inquiry links and click tracking. Checkout still
+  sells one report for $4.99.
+
+#### Changed
+
+- Guided prompts help customers describe noises, shop quotes and maintenance
+  questions. Report instructions now distinguish quoted work from verified
+  findings and explain the limits of sound measurements.
+- Review shows the submission before payment. Editing keeps the form and
+  sound summary. Photos and documents must be attached again after edits.
+
+#### Fixed
+
+- Equipment-specific answers now reach analysis. An omitted model is
+  submitted as unknown, and customers must select an equipment type.
+- The Stripe Buy Button receives the submission ID when it renders.
+- Documents no longer count against the photo limit.
+- Direct visits to the worksheet now receive pre-rendered HTML, fixing
+  the production 404 for counter QR scans.
+
+Changes shipped in [#60](https://github.com/jeremylongshore/DiagnosticPro/pull/60),
+[#61](https://github.com/jeremylongshore/DiagnosticPro/pull/61) and
+[#62](https://github.com/jeremylongshore/DiagnosticPro/pull/62).
+
+### Earlier changes since 2.2.0
+
+- Moved production to a self-hosted VPS running Caddy, Docker Compose,
+  Express and SQLite. Reports and private uploads use persistent storage.
+  Analysis uses an OpenAI-compatible provider.
+- Added submission-scoped access for photos and work orders. Text extraction
+  supports PDF, DOCX, TXT, CSV and JSON. Scanned PDFs still need OCR.
+- Added frontend lint and type checks to CI.
+
+See the [README](README.md) for current setup and deployment instructions.
+Earlier releases below describe the infrastructure in use at the time.
 
 ## [2.2.0] - 2026-03-27
 
@@ -110,7 +155,7 @@ This release completely rebuilds the PDF generation system to fix critical issue
 - Implemented controlled page creation with `autoFirstPage: false`
 - Reduced average PDF size from 36 pages to 12-15 pages
 
-## [Unreleased] - Photo Upload System (Feature Branch)
+## Archived photo upload experiment - 2025-10-14
 
 **Branch**: `feature/photo-upload-identity-system`
 **Status**: ⏸️ PAUSED - Infrastructure deployed, code rolled back
@@ -384,15 +429,10 @@ Key setup requirements:
 - PDF generation: <5 seconds
 - Customer satisfaction: >4.5/5 target
 
-## 🔮 Future Roadmap
+## Original 2025 roadmap (historical)
 
 - File upload for diagnostic photos/videos
 - Multi-equipment support expansion
 - Advanced analytics and reporting
 - Mobile app development
 - API partnerships with repair shops
-
----
-
-**Next Release**: v1.1.0 (planned for Q4 2025)
-*Generated automatically by Release System*

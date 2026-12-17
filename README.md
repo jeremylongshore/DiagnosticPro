@@ -7,11 +7,16 @@ Intent Solutions is a Claude Partner Network Select Services Partner.
 <!-- intent-select-partner:end -->
 
 
-DiagnosticPro turns a vehicle or equipment problem into a structured,
-AI-assisted diagnostic report. A customer describes the problem, optionally
-adds photos or a work order, pays through Stripe, and receives a downloadable
-PDF with likely causes, verification steps, questions for a repair shop, cost
-context, and next actions.
+DiagnosticPro helps owners explain a problem and decide what to ask before
+authorizing repairs. Start with a symptom, a sound, a trouble code or a shop
+estimate.
+
+- **[Prepare a free shop worksheet](https://diagnosticpro.io/shops/)** to print
+  or save as a PDF. The QR code opens a blank copy. Answers stay on the page
+  and do not carry over to a paid report.
+- **[Get a diagnostic report for $4.99](https://diagnosticpro.io/)** for one
+  issue. The AI-assisted PDF covers likely causes, verification steps,
+  estimated costs and questions specific to your case.
 
 <div align="center">
 
@@ -25,6 +30,31 @@ context, and next actions.
 > DiagnosticPro is decision support, not a certified diagnosis. A qualified
 > technician should verify safety-critical findings before repair.
 
+## Using the diagnostic form
+
+**Add a sound.** Describe when the noise occurs. On supported browsers,
+choose **Record sound**, allow microphone access, then preview or discard
+the recording. Recording stops after 20 seconds. You can also choose a
+1–30 second audio file up to 5 MiB. Record only from a safe spot while
+parked. Never recreate a fault to capture it.
+
+The browser measures the first audio channel and shows the summary before
+submission. Only the measurements go into the analysis. The recording stays
+on the device. Background noise and microphone settings can affect the
+readings, so a sound alone cannot confirm a failed part.
+
+**Reuse equipment details.** Open **My garage**, give the equipment a
+nickname and select **Save equipment**. The browser stores equipment type,
+make, model, year, mileage or hours, and previous repairs. On a return visit,
+select the saved profile and check the mileage and repair history. Profiles
+are visible to anyone using that browser and do not sync across devices.
+**Forget saved details** deletes the local profile only.
+
+**Review before paying.** The review screen includes a free conversation
+starter to copy for a service advisor. Editing preserves the form and sound
+summary but creates a new submission on the next review. Attach photos and
+documents after your final edits.
+
 ## Product flow
 
 1. The customer completes the diagnostic form for a vehicle, machine, or other
@@ -35,7 +65,8 @@ context, and next actions.
    text-bearing documents such as work orders, PDFs, DOCX files, TXT, CSV, or
    JSON. Attachments are private and are only changeable while the submission
    is pending.
-4. Stripe Checkout handles the current $4.99 one-off purchase.
+4. The Stripe Buy Button passes the submission ID to Checkout for the
+   $4.99 one-time purchase.
 5. A verified payment webhook marks the submission paid and queues the
    analysis. The backend sends the form data and any usable evidence to an
    OpenAI-compatible LLM.
@@ -66,7 +97,8 @@ but marked `needs_ocr` and are not represented as understood text.
 
 ## Current scope and limitations
 
-- The production frontend's primary paid path is Stripe Checkout at $4.99.
+- Checkout sells individual reports. The shop and fleet links collect
+  inquiries about proposed multi-report packs. They do not sell credits.
 - Whop membership and webhook endpoints remain in the backend, but the current
   frontend comments identify the Whop UI as deferred; do not treat it as the
   primary customer flow without verifying the deployed build.
@@ -151,7 +183,7 @@ corepack enable
 cd 02-src/frontend
 pnpm install --frozen-lockfile
 
-cd ../../backend/services/backend
+cd ../backend/services/backend
 npm ci
 ```
 
@@ -189,11 +221,15 @@ cd 02-src/frontend
 pnpm dev
 ```
 
-Vite serves the frontend on its normal development port. For a local frontend
-build that calls a backend at a different origin, set `VITE_API_BASE` (or
-`VITE_API_GATEWAY_URL`) before starting Vite. For the production self-hosted
-build, leave the API base empty so the browser uses same-origin paths behind
-Caddy:
+Vite serves the interface at `http://localhost:8080`. Start the backend in a
+second terminal on port 8081 using the instructions below. For an integrated
+browser session, use a local reverse proxy that serves Vite and forwards the
+[API paths](#api-surface) to the backend on the same origin. The Express
+CORS allowlist excludes localhost, so pointing `VITE_API_BASE` directly at
+port 8081 will fail in a browser. The local Playwright tests use mocked
+submissions and can run without a proxy.
+
+For production, leave the API base empty so requests go through Caddy.
 
 ```bash
 VITE_API_BASE= pnpm build
@@ -212,7 +248,7 @@ set -a
 set +a
 mkdir -p .data/reports .data/uploads
 NODE_ENV=development \
-PORT=8080 \
+PORT=8081 \
 DB_PATH="$PWD/.data/diagnosticpro.db" \
 REPORTS_DIR="$PWD/.data/reports" \
 EVIDENCE_UPLOADS_DIR="$PWD/.data/uploads" \
@@ -222,7 +258,7 @@ npm run dev
 Check the service with:
 
 ```bash
-curl http://127.0.0.1:8080/healthz
+curl http://127.0.0.1:8081/healthz
 ```
 
 ### Run Docker Compose
@@ -269,6 +305,18 @@ The evidence token is returned once by `/saveSubmission`. The backend stores
 only its SHA-256 hash. Evidence mutations fail after payment, and the raw
 private upload paths are never served as static files.
 
+## Customer support
+
+From `02-src/backend/services/backend/`, set `DB_PATH` to an existing
+DiagnosticPro SQLite database and run `node scripts/customer-ops.js 30`.
+The read-only report covers submissions created in the last 30 days and
+lists up to 100 paid cases whose reports are still pending or failed.
+A ready report indicates generation, not a confirmed download. Reconcile
+payment records with Stripe before counting sales.
+
+See the [support guide](000-docs/081-DR-REFF-customer-operations.md) for
+individual lookups, payment filters and evidence handling.
+
 ## Quality gates
 
 Run commands from the directory shown.
@@ -280,8 +328,7 @@ cd 02-src/frontend
 pnpm test
 pnpm run build
 pnpm run lint
-npx tsc --noEmit
-pnpm exec prettier --check "src/**/*.{ts,tsx,js,jsx,json,css,md}"
+pnpm run typecheck
 ```
 
 Local browser tests run Playwright against the built frontend preview server:
@@ -290,6 +337,10 @@ Local browser tests run Playwright against the built frontend preview server:
 pnpm run build
 pnpm run test:e2e
 ```
+
+The [sound tests](02-src/frontend/e2e/sound.spec.ts) use a synthetic tone
+and a simulated microphone. The [worksheet tests](02-src/frontend/e2e/shops.spec.ts)
+check print output and the HTML served to a direct QR visit.
 
 The live journey suite targets a deployed site and must never be pointed at a
 production Stripe live-key surface with test-payment flags:
@@ -315,9 +366,8 @@ production Docker image also installs the PDF toolchain used for document
 parsing and report generation.
 
 The root [`Makefile`](Makefile) contains convenience targets, but several of
-them still assume a root-level `package.json`. The frontend test/build and
-backend test commands above match CI; lint, type, and formatting commands are
-additional local checks.
+them still assume a root-level `package.json`. CI runs frontend lint, type
+checks, tests and builds, plus backend tests with coverage.
 
 ## Deployment
 
@@ -330,6 +380,10 @@ frontend build and backend syntax gates pass. The reusable VPS workflow then:
 4. checks the production `/healthz` endpoint; and
 5. verifies that `test.diagnosticpro.io` is healthy, on the same commit, and
    exposes the evidence-document route.
+
+The frontend build renders static HTML for `/about/` and `/shops/`. After a
+deploy, check the [counter QR destination](https://diagnosticpro.io/shops/?source=counter)
+directly. A healthy API alone cannot confirm that Caddy serves the worksheet.
 
 Deployment authority and required GitHub/VPS configuration live in
 [`deploy.yml`](.github/workflows/deploy.yml) and the Intent Solutions
@@ -355,6 +409,7 @@ repository also contains a short [`SECURITY_QUICK_REFERENCE.md`](SECURITY_QUICK_
 
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — contribution expectations
 - [`tests/TESTING.md`](tests/TESTING.md) — testing strategy and test surfaces
+- [Product decisions and proposed packages](000-docs/080-PP-PROD-repair-decision.md)
 - [`01-docs/`](01-docs/) — technical documentation and guides
 - [`docs/`](docs/) — published documentation sources
 - [`CHANGELOG.md`](CHANGELOG.md) — project change history
