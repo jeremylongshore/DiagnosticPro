@@ -152,7 +152,7 @@ export async function listEvidence(
   evidenceToken = ''
 ): Promise<EvidenceItem[]> {
   const r = await transport.list(submissionId, evidenceToken);
-  return (r.evidence || []).filter((e) => e.status !== 'deleted');
+  return (r.evidence || []).filter((e) => e.status !== 'deleted' && e.kind === 'photo');
 }
 
 export async function listDocumentEvidence(

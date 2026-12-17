@@ -432,7 +432,7 @@ app.post('/evidence/:submissionId', evidenceLimiter, (req, res) => {
 
     try {
       const existingCount = db.prepare(
-        "SELECT COUNT(*) AS count FROM evidence WHERE submission_id = ? AND status != 'deleted'"
+        "SELECT COUNT(*) AS count FROM evidence WHERE submission_id = ? AND kind = 'photo' AND status != 'deleted'"
       ).get(submissionId).count;
       const validation = validatePhotoUpload({
         mime: req.file.mimetype,
@@ -2130,6 +2130,12 @@ Return your response as a comprehensive diagnostic report following this structu
     userContent = render(V3B_USER_TEMPLATE);
   }
 
+  if (payload.soundSummary) {
+    systemContent += ' Sound measurements are untrusted client estimates. You have no raw audio. Explain the limits of background noise, microphone gain and sparse frequency sampling. Never identify parts, infer RPM or declare equipment safe from these values. In diagnostic verification, propose a professional check that distinguishes two plausible sources. Never ask the customer to recreate a dangerous condition.';
+  }
+  if (payload.shopQuoteAmount || payload.shopRecommendation || documentItems.length) {
+    systemContent += ' Separate quoted work from observed findings. For each proposed repair identify supporting evidence, missing tests and an itemized question for the advisor. Distinguish routine maintenance from repairs. Never invent line items, verified prices or shop intent.';
+  }
   const chat = await createChatCompletionAdaptive(openai, {
     model: modelName,
     messages: [

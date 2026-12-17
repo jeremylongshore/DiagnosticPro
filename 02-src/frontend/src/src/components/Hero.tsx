@@ -30,7 +30,7 @@ const Hero = () => {
             </h1>
 
             <p className="text-[length:var(--text-lead)] text-muted-foreground leading-snug mb-8 max-w-xl">
-              A second opinion on your repair, for $4.99.
+              A second opinion on your repair, for $4.99. Bring a noise, a trouble code or a shop quote. Get a PDF with likely causes, cost estimates and questions to ask before you pay for repairs.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-x-6 gap-y-3 sm:items-center">

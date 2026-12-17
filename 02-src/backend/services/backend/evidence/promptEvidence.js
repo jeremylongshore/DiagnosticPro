@@ -114,9 +114,15 @@ function buildCustomerDataBlock(payload = {}, detectedCodes = [], photoItems = [
   const base = [
     `- Vehicle: ${payload.make || 'N/A'} ${payload.model || 'N/A'} ${payload.year || 'N/A'}`,
     `- Equipment Type: ${payload.equipmentType || 'N/A'}`,
+    ...(typeof payload.equipmentDetails === "string" && payload.equipmentDetails.trim()
+      ? [`- Equipment details: ${payload.equipmentDetails.replace(/\s+/g, " ").slice(0, 1000)}`]
+      : []),
     `- Mileage/Hours: ${payload.mileageHours || 'N/A'}`,
     `- Serial Number: ${payload.serialNumber || 'N/A'}`,
     `- Problem: ${payload.problemDescription || 'N/A'}`,
+    ...(typeof payload.soundSummary === 'string' && payload.soundSummary.trim()
+      ? [`- Sound measurements (unverified): ${payload.soundSummary.replace(/\s+/g, ' ').slice(0, 240)}`]
+      : []),
     `- Symptoms: ${payload.symptoms || 'N/A'}`,
     `- Extracted Error Codes: ${codes.length ? codes.join(', ') : 'None auto-detected'}`,
     `- Raw Error/Code Text: ${payload.errorCodes || 'None provided'}`,
