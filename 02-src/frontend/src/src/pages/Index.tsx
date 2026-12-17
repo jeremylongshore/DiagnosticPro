@@ -19,7 +19,7 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
   // The browser may resolve a footer link before this lazy route mounts.
   useEffect(() => {
     const target = window.location.hash.slice(1);
-    if (["how-it-works", "examples", "pricing", "shops"].includes(target)) {
+    if (["walkthrough", "how-it-works", "examples", "pricing", "shops"].includes(target)) {
       document.getElementById(target)?.scrollIntoView();
     }
   }, []);
