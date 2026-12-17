@@ -261,3 +261,76 @@
 @media (max-width: 640px) {
   #diagnostic-form :is(input, textarea) { font-size: 1rem; }
 }
+
+/* Shared with the prerendered About route and the standalone payment return. */
+:root {
+  --service-ink: 216 21% 12%;
+  --service-accent: 21 97% 54%;
+}
+.about-guide, .checkout-layout, .delivery-page { color: hsl(var(--service-ink)); overflow-wrap: anywhere; }
+.about-intro, .checkout-layout {
+  display: grid;
+  margin-inline: auto;
+  max-width: 1152px;
+  grid-template-columns: minmax(0,1fr) minmax(340px, .7fr);
+  gap: 2rem 4%;
+}
+.about-intro { width: 91%; align-items: center; padding-block: clamp(2.25rem,5vw,5rem); grid-template-columns: repeat(2,minmax(0,1fr)); }
+.about-intro img { mix-blend-mode: multiply; }
+.about-guide h1, .delivery-page h1, .checkout-layout h2, .about-guide h2 {
+  font: 700 clamp(2rem,3.8vw,3.5rem)/1.07 var(--font-body);
+  letter-spacing: -.04em;
+}
+.about-guide h1 { font-size: clamp(2.25rem,5vw,4.8rem); }
+.about-nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 2rem; background: hsl(var(--service-ink)); color: hsl(var(--card)); padding: .5rem 4%; }
+.about-nav a { display: inline-flex; min-height: 44px; align-items: center; font-size: .9rem; }
+.about-nav a:hover { text-decoration: underline; text-underline-offset: .3rem; }
+.about-guide > section { padding-block: clamp(2rem,4vw,4rem); }
+.about-guide > section:nth-of-type(even) { background: hsl(var(--secondary)); }
+.about-guide h2 { font-size: clamp(1.7rem,3vw,2.6rem); scroll-margin-top: 6rem; }
+.about-guide h3 { font-family: var(--font-body); }
+.about-guide > section:first-of-type h3 { border-top: 2px solid hsl(var(--primary)); padding-top: 1rem; }
+.about-guide table { min-width: 0; table-layout: fixed; }
+.about-guide th { font-family: var(--font-body); }
+.about-guide :is(td,th) { overflow-wrap: anywhere; }
+.checkout-intro { grid-column: 1/-1; max-width: 68ch; }
+.checkout-details { min-width: 0; }
+.checkout-details > details { background: hsl(var(--card)); }
+.checkout-details h3, .checkout-total h3 { font-family: var(--font-body); }
+.checkout-details h3 { padding-top: .8rem; border-top: 1px solid hsl(var(--border)); }
+.checkout-total, .delivery-paper { border-top: 4px solid hsl(var(--primary)); box-shadow: none; }
+.checkout-total { align-self: start; position: sticky; top: 5rem; }
+.checkout-total h3 { font-size: 1.35rem; font-weight: 700; }
+.checkout-price { font: 700 3.8rem/1.3 var(--font-body); letter-spacing: -.04em; }
+.checkout-items { text-align: left; margin: 1.5rem 0; font-size: .94rem; }
+.checkout-items li { padding: .8rem 0; border-top: 1px solid hsl(var(--border)); }
+.checkout-items li::before { content: "✓"; color: hsl(var(--primary)); margin-right: .6rem; }
+.checkout-total stripe-buy-button { display: block; max-width: 100%; }
+.delivery-page { background: hsl(var(--secondary)); padding-block: clamp(2rem,7vw,6rem); min-height: 100svh; }
+.delivery-brand { display: block; text-align: center; font: 700 1.25rem var(--font-display); margin-bottom: 2rem; }
+.delivery-brand span { color: hsl(var(--primary)); }
+.delivery-page h1 { font-size: clamp(1.85rem,4vw,2.75rem); }
+.delivery-page button { min-height: 44px; }
+@media (max-width: 900px) {
+  .about-intro, .checkout-layout { grid-template-columns: minmax(0,1fr); max-width: 680px; }
+  .about-intro img { width: min(100%,420px); justify-self: center; }
+  .checkout-total { position: static; }
+}
+@media (max-height: 760px) { .checkout-total { position: static; } }
+@media (max-width: 600px) {
+  .about-guide :is(table,tbody,tr,th,td) { display: block; width: 100%; }
+  .about-guide th { padding-bottom: 0; }
+  .about-guide td { padding-top: .25rem; }
+  .about-nav { gap: 0 1.25rem; }
+  .checkout-total > div { padding-inline: .75rem; }
+}
+.review-fields > div { display: grid; grid-template-columns: 32% minmax(0,1fr); gap: 1rem; padding-block: .8rem; border-top: 1px solid hsl(var(--border)); }
+.review-fields dt { color: hsl(var(--muted-foreground)); font-size: .9rem; }
+.review-fields dd { white-space: pre-wrap; }
+.about-links { margin-top: 1rem; }
+.about-links summary { cursor: pointer; padding-block: .8rem; font-weight: 600; }
+.about-links div { display: flex; flex-wrap: wrap; column-gap: 1.5rem; }
+.about-links a { display: inline-flex; align-items: center; min-height: 44px; color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: .25em; }
+@media (max-width: 480px) {
+  .review-fields > div { grid-template-columns: minmax(0,1fr); gap: .2rem; }
+}

@@ -20,3 +20,9 @@ Run the frontend lint, typecheck, Jest, production build and local Playwright su
 The intake headings and checklist share the same order. Use the graphite checklist to show progress without repeating contact information. Keep the scanner walkthrough and the equipment examples below the form. Both illustrations are AI-generated and load lazily. The four crops in `public/assets/equipment.webp` follow the tab order from top left to bottom right. The tabs use Radix keyboard navigation and never modify the form.
 
 Separate illustrative costs from the sample recommendation when the symptom differs. The price panel covers one report. Keep proposed packs and the free worksheet outside that panel. The shared footer uses local section links on intake routes to preserve unsent work.
+
+## About, checkout and report delivery
+
+Keep product links, support and legal pages visible in the short footer. Secondary destinations live under the native More links disclosure. About also groups the related sites under a disclosure and keeps the facts table readable without horizontal scrolling.
+
+Review lists the supplied fields and places the order summary alongside them on desktop. Stripe owns the embedded purchase control. Show the actual retrieval state on return, including missing or delayed sessions. Keep a manual download available after automatic delivery. The report design and renderer comparison are recorded in `000-docs/082-AT-DSGN-report-layout.md` at the repository root.

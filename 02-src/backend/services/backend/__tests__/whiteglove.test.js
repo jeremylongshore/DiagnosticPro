@@ -81,3 +81,26 @@ describe('whiteglove report markdown (REQ-005 alignment)', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }, 120_000);
 });
+
+describe('report brief and shop handout', () => {
+  const { reportBrief } = require('../reportBrief');
+  test('shows the stated confidence without treating other percentages as confidence', () => {
+    expect(reportBrief(submission, analysis).confidence).toBe('AI confidence 88%');
+    expect(reportBrief(submission, { primaryDiagnosis: 'Valve fault — 72% confidence.' }).confidence).toBe('AI confidence 72%');
+    expect(reportBrief(submission, { primaryDiagnosis: 'Failed at 72% load.' }).confidence).toBe('Confidence not stated');
+  });
+
+  test('the answer comes before intake and every section has a destination', () => {
+    const md = buildReportMarkdown(submission, analysis);
+    expect(md.indexOf('Contaminated DEF')).toBeLessThan(md.indexOf('Customer & equipment'));
+    expect(md).toContain('[Repair costs](#costBreakdown)');
+    for (const [key] of SECTION_ORDER) {
+      expect(md).toContain('](#' + key + ')');
+      expect(md).toContain('{#' + key + '}');
+    }
+    const questions = md.split('\\clearpage').find(page => page.includes('## 4. Questions'));
+    expect(questions).toContain('Kenworth');
+    expect(questions).not.toContain(submission.email);
+    expect(questions).not.toContain('## 5.');
+  });
+});

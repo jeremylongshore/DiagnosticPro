@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { getEquipmentConfig } from "@/data/equipment-configs";
 import { Edit } from "lucide-react";
 import { startAnalysis } from "@/services/diagnostics";
 import { useToast } from "@/components/ui/use-toast";
@@ -203,13 +203,6 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
             "Your diagnostic information has been saved. You can now proceed with payment.",
         });
 
-        // Show the review and attachments after data is saved
-        setTimeout(() => {
-          document.getElementById("diagnostic-form")?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          });
-        }, 500);
       } catch (error: unknown) {
         const errorObj = error as Error;
         console.error("Critical error during data save:", errorObj);
@@ -252,21 +245,21 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
   return (
     <section id="diagnostic-form" className="py-14 md:py-16 border-b border-border/70">
       <div className="container mx-auto px-4">
-        <div className="max-w-3xl mx-auto">
-          <div className="mb-8 md:mb-10 max-w-xl">
+        <div className="checkout-layout">
+          <div className="checkout-intro">
             <h2 className="section-title mb-4">
               Confirm your details
             </h2>
             <p className="text-muted-foreground leading-relaxed">
-              Check the information below, attach photos or work-order documents if they help show the issue, then pay
-              $4.99 for your diagnostic report.
+              Review the details before you attach photos or work orders. You can edit your answers before paying.
             </p>
           </div>
 
-          <Card className="shadow-lg mb-6">
+          <div className="checkout-details">
+          <Card className="shadow-none mb-5">
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
-                Diagnostic Information Summary
+                Your submission
                 <Button variant="outline" size="sm" onClick={onEdit}>
                   <Edit className="h-4 w-4 mr-2" />
                   Edit
@@ -274,95 +267,37 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              {/* Equipment Information */}
-              <div>
-                <h3 className="font-semibold text-lg mb-3">Equipment Information</h3>
-                <div className="grid md:grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <span className="font-medium">Type:</span> {formData.equipmentType}
+              <dl className="review-fields">
+                {[
+                  ["Equipment", getEquipmentConfig(formData.equipmentType)?.displayName || formData.equipmentType],
+                  ["Model", [formData.year, formData.make, formData.model].filter(Boolean).join(" ")],
+                  ["Mileage / hours", formData.mileageHours],
+                  ["Serial number", formData.serialNumber],
+                  ["Details", formData.equipmentDetails],
+                  ["Problem", formData.problemDescription],
+                  ["Symptoms", formData.symptoms?.join(", ")],
+                  ["Error codes", formData.errorCodes],
+                  ["First noticed", formData.whenStarted],
+                  ["Frequency", formData.frequency],
+                  ["Urgency", formData.urgencyLevel],
+                  ["Environment", formData.locationEnvironment],
+                  ["Usage", formData.usagePattern],
+                  ["Previous repairs", formData.previousRepairs],
+                  ["Modifications", formData.modifications],
+                  ["Tests so far", formData.troubleshootingSteps],
+                  ["Shop quote", formData.shopQuoteAmount],
+                  ["Recommendation", formData.shopRecommendation],
+                  ["Sound measurements", formData.soundSummary],
+                  ["Name", formData.fullName],
+                  ["Email", formData.email],
+                  ["Phone", formData.phone],
+                ].map(([key, value]) => value && (
+                  <div key={String(key)}>
+                    <dt>{key}</dt>
+                    <dd>{value}</dd>
                   </div>
-                  <div>
-                    <span className="font-medium">Make:</span> {formData.make || "Not specified"}
-                  </div>
-                  <div>
-                    <span className="font-medium">Model:</span> {formData.model || "Not specified"}
-                  </div>
-                  <div>
-                    <span className="font-medium">Year:</span> {formData.year || "Not specified"}
-                  </div>
-                  <div>
-                    <span className="font-medium">Mileage/Hours:</span>{" "}
-                    {formData.mileageHours || "Not specified"}
-                  </div>
-                  <div>
-                    <span className="font-medium">Serial Number:</span>{" "}
-                    {formData.serialNumber || "Not specified"}
-                  </div>
-                </div>
-              </div>
-
-              {formData.equipmentDetails && <p className="text-sm break-words">{formData.equipmentDetails}</p>}
-              {/* Diagnostic Details */}
-              <div>
-                <h3 className="font-semibold text-lg mb-3">Diagnostic Details</h3>
-                <div className="space-y-2 text-sm">
-                  <div>
-                    <span className="font-medium">Error Codes:</span>{" "}
-                    {formData.errorCodes || "None reported"}
-                  </div>
-                  <div>
-                    <span className="font-medium">Symptoms:</span>
-                    {formData.symptoms?.length > 0 ? (
-                      <div className="flex flex-wrap gap-1 mt-1">
-                        {formData.symptoms.map((symptom: string, index: number) => (
-                          <Badge key={index} variant="secondary" className="text-xs">
-                            {symptom}
-                          </Badge>
-                        ))}
-                      </div>
-                    ) : (
-                      " None selected"
-                    )}
-                  </div>
-                  <div>
-                    <span className="font-medium">When Started:</span>{" "}
-                    {formData.whenStarted || "Not specified"}
-                  </div>
-                  <div>
-                    <span className="font-medium">Frequency:</span>{" "}
-                    {formData.frequency || "Not specified"}
-                  </div>
-                  <div>
-                    <span className="font-medium">Urgency:</span>{" "}
-                    {formData.urgencyLevel || "Normal"}
-                  </div>
-                </div>
-              </div>
-
-              {/* Problem Description */}
-              {formData.soundSummary && <p className="text-sm break-words"><strong>Sound measurements</strong> {formData.soundSummary}</p>}
-              {formData.problemDescription && (
-                <div>
-                  <h3 className="font-semibold text-lg mb-3">Problem Description</h3>
-                  <p className="text-sm bg-muted p-3 rounded">{formData.problemDescription}</p>
-                </div>
-              )}
-
-              {/* Contact Information */}
-              <div>
-                <h3 className="font-semibold text-lg mb-3">Contact Information</h3>
-                <div className="grid md:grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <span className="font-medium">Name:</span> {formData.fullName}
-                  </div>
-                  <div>
-                    <span className="font-medium">Email:</span> {formData.email}
-                  </div>
-                  <div>
-                    <span className="font-medium">Phone:</span> {formData.phone || "Not provided"}
-                  </div>
-                </div>
-              </div>
+                ))}
+              </dl>
             </CardContent>
           </Card>
 
@@ -389,25 +324,19 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
             </div>
           )}
 
+          </div>
           {/* Payment Section — Stripe $4.99 only */}
-          <Card ref={paymentSectionRef} className="shadow-lg">
+          <Card ref={paymentSectionRef} className="checkout-total">
             <CardContent className="p-6">
               <div className="text-center">
-                <div className="flex items-center justify-center gap-2 mb-4">
-                  <img
-                    src="https://js.stripe.com/v3/fingerprinted/img/stripe-badge-transparent@2x.png"
-                    alt="Powered by Stripe"
-                    className="h-6"
-                  />
-                  <span className="text-sm text-muted-foreground">
-                    Secure payments powered by Stripe
-                  </span>
-                </div>
-                <h3 className="text-xl font-semibold mb-4">AI Diagnostic Analysis</h3>
-                <div className="text-3xl font-bold text-primary mb-2">$4.99</div>
-                <p className="text-muted-foreground mb-6">
-                  Get your comprehensive AI-powered diagnostic report - instant download after payment
-                </p>
+                <h3>One diagnostic report</h3>
+                <p className="checkout-price">$4.99</p>
+                <p className="text-muted-foreground">One-time payment through Stripe</p>
+                <ul className="checkout-items">
+                  <li>15-section PDF for your equipment</li>
+                  <li>Likely causes and estimated costs</li>
+                  <li>Questions to take to your shop</li>
+                </ul>
                 {saveError ? (
                   <div className="space-y-4">
                     <div className="text-destructive text-sm bg-destructive/10 p-3 rounded-lg">
@@ -440,12 +369,12 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
                     </div>
                   </div>
                 ) : (
-                  <div className="text-muted-foreground">
+                  <div role="status" className="text-muted-foreground">
                     {isProcessing ? "Saving your data..." : "Preparing payment..."}
                   </div>
                 )}
                 <p className="text-xs text-muted-foreground mt-4">
-                  Secure payment processed by Stripe. After payment, you’ll get instant access to download your report.
+                  After payment, keep the report page open while we prepare your PDF.
                 </p>
                 <div className="text-xs text-muted-foreground mt-2">
                   By purchasing, you agree to our{" "}
