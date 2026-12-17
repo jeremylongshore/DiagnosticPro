@@ -22,7 +22,7 @@ const Header = ({ showPartner = true, localSections = false }: HeaderProps) => {
   const home = localSections ? "" : "/";
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-border/80 bg-background"
+      <header className="relative lg:sticky top-0 z-50 w-full border-b border-border/80 bg-background"
         onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
         onKeyDown={event => {
           if (open && event.key === "Escape") {
@@ -30,7 +30,7 @@ const Header = ({ showPartner = true, localSections = false }: HeaderProps) => {
             trigger.current?.focus();
           }
         }}>
-        <div className="w-[91%] max-w-[1280px] mx-auto h-16 flex items-center justify-between gap-1">
+        <div className="w-[91%] max-w-[1280px] mx-auto h-14 lg:h-16 flex items-center justify-between gap-1">
           <a href="/" className="flex items-center shrink-0">
             <Activity aria-hidden className="text-primary mr-2 hidden min-[370px]:block" />
             <span className="font-display text-base md:text-lg font-bold tracking-tight text-foreground">
