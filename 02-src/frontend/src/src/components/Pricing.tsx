@@ -45,7 +45,7 @@ const Pricing = () => {
           <aside id="shops" className="lg:col-span-12 border-t pt-6">
             <h3 className="font-display text-xl font-bold">Run a shop or manage several vehicles?</h3>
             <p className="my-3 max-w-2xl">Help drivers describe symptoms before drop-off. Try one report above or tell us how many reports you need each month. Multi-report packs are proposed. No charge to register interest.</p>
-            <a href="/shops" className="mr-6 underline">Free printable intake sheet</a>
+            <a href="/shops/" className="mr-6 underline">Free printable intake sheet</a>
             <a data-umami-event="pack-inquiry-click" className="text-primary underline" href="mailto:support@diagnosticpro.io?subject=DiagnosticPro%20report%20pack%20interest&amp;body=Shop%20or%20fleet%20name%3A%0AMonthly%20reports%3A%0ABiggest%20intake%20problem%3A">Ask about report packs</a>
           </aside>
         </div>

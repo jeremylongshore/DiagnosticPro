@@ -17,7 +17,8 @@ try {
   const body = renderToStaticMarkup(
     createElement(StaticRouter, { location: "/about" }, createElement(About))
   );
-  let html = await readFile("dist/index.html", "utf8");
+  const template = await readFile("dist/index.html", "utf8");
+  let html = template;
   const replaceOne = (pattern, replacement) => {
     assert.equal(
       [...html.matchAll(new RegExp(pattern.source, "g"))].length,
@@ -38,35 +39,46 @@ try {
           "'": "&#39;",
         })[c]
     );
-  const title = escape(ABOUT_METADATA.title);
-  const description = escape(ABOUT_METADATA.description);
-  replaceOne(/<div id="root"><\/div>/, `<div id="root">${body}</div>`);
-  replaceOne(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
-  replaceOne(
-    /<meta\s+name="description"[^>]*>/,
-    `<meta name="description" content="${description}">`
-  );
-  replaceOne(
-    /<link\s+rel="canonical"[^>]*>/,
-    '<link rel="canonical" href="https://diagnosticpro.io/about">'
-  );
-  for (const [attribute, name, content] of [
-    ["property", "og:title", title],
-    ["property", "og:description", description],
-    ["property", "og:url", "https://diagnosticpro.io/about"],
-    ["name", "twitter:title", title],
-    ["name", "twitter:description", description],
-  ]) {
+  async function publish(slug, body, metadata) {
+    html = template;
+    const title = escape(metadata.title);
+    const description = escape(metadata.description);
+    replaceOne(/<div id="root"><\/div>/, `<div id="root">${body}</div>`);
+    replaceOne(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
     replaceOne(
-      new RegExp(`<meta\\s+${attribute}="${name}"[^>]*>`),
-      `<meta ${attribute}="${name}" content="${content}">`
+      /<meta\s+name="description"[^>]*>/,
+      `<meta name="description" content="${description}">`
     );
+    replaceOne(
+      /<link\s+rel="canonical"[^>]*>/,
+      `<link rel="canonical" href="https://diagnosticpro.io/${slug}">`
+    );
+    for (const [attribute, name, content] of [
+      ["property", "og:title", title],
+      ["property", "og:description", description],
+      ["property", "og:url", `https://diagnosticpro.io/${slug}`],
+      ["name", "twitter:title", title],
+      ["name", "twitter:description", description],
+    ]) {
+      replaceOne(
+        new RegExp(`<meta\\s+${attribute}="${name}"[^>]*>`),
+        `<meta ${attribute}="${name}" content="${content}">`
+      );
+    }
+    await mkdir(`dist/${slug}`, { recursive: true });
+    await writeFile(`dist/${slug}/index.html`, html);
   }
   assert.equal((body.match(/<h1[ >]/g) || []).length, 1);
   assert.equal((body.match(/<h2[ >]/g) || []).length, 7);
   assert.ok(body.includes("<table") && body.includes('"@type":"FAQPage"'));
-  await mkdir("dist/about", { recursive: true });
-  await writeFile("dist/about/index.html", html);
+  await publish("about", body, ABOUT_METADATA);
+  const { default: Shops } = await vite.ssrLoadModule("/src/src/pages/Shops.tsx");
+  const { SHOP_METADATA } = await vite.ssrLoadModule("/src/src/lib/shopMetadata.ts");
+  const worksheet = renderToStaticMarkup(
+    createElement(StaticRouter, { location: "/shops" }, createElement(Shops))
+  );
+  assert.ok(worksheet.includes("shop-intake.png"));
+  await publish("shops", worksheet, SHOP_METADATA);
   console.log(
     "About page rendered: all eight sections, key facts, FAQ, and route metadata in static HTML."
   );

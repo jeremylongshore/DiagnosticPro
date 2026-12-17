@@ -24,6 +24,6 @@ A live positive order has a live Stripe session prefix, paid timestamp and recor
 
 ## Proposed pilot measurement
 
-The /shops worksheet is separate from paid intake. Print a blank copy, scan its QR code on another device and confirm the destination is /shops?source=counter. It carries no answers. Close the page after use on a shared computer. The browser or printer may retain copies.
+The /shops worksheet is separate from paid intake. Print a blank copy, scan its QR code on another device and confirm the destination is /shops/?source=counter. It carries no answers. Close the page after use on a shared computer. The browser or printer may retain copies.
 
 In development, the existing analytics script can count start-click, sample-click, review-click, worksheet-print-click, worksheet-report-click, pack-inquiry-click and shop-pilot-click. Each measures a click only. A blocked script loses the event. A print dialog can be canceled, and mail links can open without sending. Compare counts with actual inbound pilot replies and the paid cohort before expanding distribution. Event tags contain no contact, recording or repair details.
