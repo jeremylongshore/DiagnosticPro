@@ -12,7 +12,7 @@ try {
       main { padding:58px 56px }
       header { font-size:38px; font-weight:750; letter-spacing:-1.6px }
       span { color:#b94c08 }
-      h1 { font-size:68px; line-height:1.03; letter-spacing:-3px; margin:58px 0 24px }
+      h1 { font-size:61px; line-height:1.03; letter-spacing:-3px; margin:58px 0 24px }
       p { font-size:29px; line-height:1.35; margin:0; color:#424b56 }
       img { position:absolute; right:20px; top:98px; width:573px; mix-blend-mode:multiply }
       footer { position:absolute; inset:auto 0 0; display:flex; justify-content:space-between;
@@ -21,8 +21,8 @@ try {
     </style>
     <main>
       <header>Diagnostic<span>Pro</span></header>
-      <h1><span>Describe the<br>problem.</span> Know<br>what to check.</h1>
-      <p>Likely causes, tests and repair costs<br>for vehicles and equipment.</p>
+      <h1><span>Diagnose a<br>problem</span> or get a<br>second opinion.</h1>
+      <p>Start with symptoms or a work order.<br>Check likely causes and repair costs.</p>
       <img src="data:image/webp;base64,${starter}" alt="Exploded starter motor">
     </main>
     <footer>AI diagnostic report · $4.99 <small>diagnosticpro.io</small></footer>

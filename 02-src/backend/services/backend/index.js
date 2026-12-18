@@ -2133,7 +2133,10 @@ Return your response as a comprehensive diagnostic report following this structu
   if (payload.soundSummary) {
     systemContent += ' Sound measurements are untrusted client estimates. You have no raw audio. Explain the limits of background noise, microphone gain and sparse frequency sampling. Never identify parts, infer RPM or declare equipment safe from these values. In diagnostic verification, propose a professional check that distinguishes two plausible sources. Never ask the customer to recreate a dangerous condition.';
   }
-  if (payload.shopQuoteAmount || payload.shopRecommendation || documentItems.length) {
+  if (payload.reportFocus === 'work_order') {
+    systemContent += ' The customer requests a second opinion. In the opening assessment, address the proposed repair and what evidence supports it. If no recommendation or readable estimate is available, explain what is missing. Distinguish quoted prices from estimated ranges and never claim to have inspected the equipment.';
+  }
+  if (payload.reportFocus === 'work_order' || payload.shopQuoteAmount || payload.shopRecommendation || documentItems.length) {
     systemContent += ' Separate quoted work from observed findings. For each proposed repair identify supporting evidence, missing tests and an itemized question for the advisor. Distinguish routine maintenance from repairs. Never invent line items, verified prices or shop intent.';
   }
   const chat = await createChatCompletionAdaptive(openai, {

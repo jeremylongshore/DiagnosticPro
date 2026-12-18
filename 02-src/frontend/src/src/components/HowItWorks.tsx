@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Play } from "lucide-react";
 
 const steps = [
-  ["Describe the problem", "Choose your equipment and tell us what changed. Add trouble codes, a sound clip or a shop quote if you have one."],
+  ["Choose how to start", "Describe symptoms and add a sound or code, or tell us what your shop recommends and what you want checked."],
   ["Review and pay $4.99", "Check your details and attach any photos or work orders. Pay once through Stripe. There’s no subscription."],
   ["Plan your next step", "See what could explain the symptoms, which tests can narrow it down and what repairs might cost. Bring the PDF to a technician if you need help."],
 ];

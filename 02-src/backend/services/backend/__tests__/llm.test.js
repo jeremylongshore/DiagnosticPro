@@ -62,6 +62,14 @@ describe('callLLM with the OpenAI client mocked', () => {
     expect(result.detectedCodes).toEqual(['SPN3216/FMI4']);
   });
 
+  test('work order review explicitly assesses repairs even without a quote amount', async () => {
+    mockCreate.mockResolvedValue({ choices: [{ message: { content: 'report' } }] });
+    await callLLM({ ...semiPayload, reportFocus: 'work_order' });
+    await callLLM({ ...semiPayload, reportFocus: 'diagnosis' });
+    expect(mockCreate.mock.calls[0][0].messages[0].content).toContain('customer requests a second opinion');
+    expect(mockCreate.mock.calls[1][0].messages[0].content).not.toContain('customer requests a second opinion');
+  });
+
   test('sends the gpt-4o request with the documented sampling parameters', async () => {
     mockCreate.mockResolvedValue({ choices: [{ message: { content: 'report' } }] });
 

@@ -2,12 +2,12 @@
 
 ## Website positioning · December 17, 2026
 
-**Describe the problem. Know what to check.**
+**Diagnose a problem or get a second opinion.**
 
-Start with a symptom, sound or code. Show how the report helps owners
-compare likely causes, verification steps and repair costs. A customer
-with a shop estimate can also ask for a second opinion. Keep this use
-case in quote-specific examples and campaigns.
+Give both customers a clear starting point in the opening. Someone with a
+symptom needs likely causes and a way to narrow them down. Someone holding
+a work order needs to understand which findings support the recommended
+repairs and how the costs compare. Each path costs $4.99 for one AI report.
 
 The square Claude Select Services Partner badge identifies Intent
 Solutions as the builder. It makes no claim about the model used for

@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, CirclePlay, ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, Activity, ClipboardList, CirclePlay, ChevronLeft, ChevronRight } from "lucide-react";
 import IntentPartner from "./IntentPartner";
 import "../styles/workbench.css";
 
@@ -47,19 +46,27 @@ function StarterExample() {
   );
 }
 
-export default function Hero() {
+export default function Hero({ onStart }: { onStart: (reviewOrder: boolean) => void }) {
   return (
     <section className="workbench">
       <div className="bench-layout">
         <div className="bench-copy">
           <p className="instrument-label">Cars, trucks, boats, HVAC &amp; more</p>
-          <h1><span>Describe the problem.</span>{" "}<span>Know what to check.</span></h1>
-          <p className="bench-lead">Hear a rattle? Engine won’t start? Describe the symptoms and get an AI report with likely causes, tests and estimated repair costs. No shop quote needed.</p>
+          <h1><span>Diagnose a problem</span>{" "}or get a second opinion.</h1>
+          <div className="bench-paths">
+            <button type="button" data-umami-event="start-click" onClick={() => onStart(false)}>
+              <Activity aria-hidden />
+              <span><strong>Describe a problem</strong>Start with a symptom, sound or trouble code. See likely causes and what to check first.</span>
+              <ArrowRight aria-hidden />
+            </button>
+            <button type="button" data-umami-event="work-order-click" onClick={() => onStart(true)}>
+              <ClipboardList aria-hidden />
+              <span><strong>Review a work order</strong>Check your shop’s estimate, recommended repairs and costs before you approve the work.</span>
+              <ArrowRight aria-hidden />
+            </button>
+          </div>
           <div className="bench-actions">
-            <Button variant="hero" size="lg" data-umami-event="start-click"
-              onClick={() => { window.location.hash = "#diagnostic-form-flash"; }}>
-              Start Diagnosis - $4.99 <ArrowRight aria-hidden />
-            </Button>
+            <strong>$4.99 per AI report</strong>
             <a href="#walkthrough"><CirclePlay size={18} aria-hidden /> Watch how it works (1:09)</a>
           </div>
           <IntentPartner variant="inline" />

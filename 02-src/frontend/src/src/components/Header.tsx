@@ -85,7 +85,7 @@ const Header = ({ showPartner = true, localSections = false }: HeaderProps) => {
             onClick={() => { setOpen(false); scrollToForm(); }}
             className="inline-flex h-11 items-center rounded-md bg-foreground text-background px-2 sm:px-4 ml-auto lg:ml-0 text-[0.8125rem] font-medium shadow-none transition-colors duration-200 hover:bg-primary active:bg-primary-active cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            Start diagnosis
+            {localSections ? "Get started" : "Start diagnosis"}
           </button>
         </div>
       </header>

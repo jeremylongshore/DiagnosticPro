@@ -42,18 +42,37 @@
   text-wrap: balance;
 }
 .bench-copy h1 span:first-child { color: hsl(var(--primary)); }
-.bench-lead {
-  max-width: 46ch;
-  text-wrap: pretty;
-  font-size: clamp(1rem, 1.35vw, 1.2rem);
-  color: hsl(var(--muted-foreground));
-  line-height: 1.55;
+.bench-paths {
+  display: grid;
+  border-top: 1px solid hsl(var(--border));
 }
+.bench-paths button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: clamp(.625rem, 1.2vw, 1.25rem);
+  padding: 1rem .25rem;
+  border-bottom: 1px solid hsl(var(--border));
+  text-align: left;
+  font-size: clamp(.9375rem, 1.15vw, 1.0625rem);
+  color: hsl(var(--muted-foreground));
+  line-height: 1.45;
+}
+.bench-paths strong {
+  display: block;
+  margin-bottom: .2rem;
+  color: hsl(var(--bench-ink));
+  font-size: 1.2rem;
+  letter-spacing: -.02em;
+}
+.bench-paths svg { color: hsl(var(--primary)); }
+.bench-paths button:is(:hover,:focus-visible) { background: hsl(var(--primary) / .06); }
+.bench-paths button:focus-visible { outline: 2px solid hsl(var(--primary)); }
 .bench-actions, .bench-actions a, .report-strip a { display: flex; align-items: center; }
-.bench-actions { flex-wrap: wrap; gap: .5rem 1.6rem; margin-block: 2rem; }
+.bench-actions { flex-wrap: wrap; gap: .5rem 1.6rem; margin-block: 1rem; }
 .bench-actions a, .report-strip a { min-height: 44px; gap: .4rem; font-size: .9rem; font-weight: 600; }
 .bench-actions a:hover, .report-strip a:hover { text-decoration: underline; text-underline-offset: .3em; }
-.bench-actions button { min-height: 54px; gap: 1.2rem; }
+.bench-actions strong { font-size: 1rem; }
 .starter { min-width: 0; }
 .starter-art {
   position: relative;

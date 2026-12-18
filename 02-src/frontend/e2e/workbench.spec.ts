@@ -61,3 +61,34 @@ test('footer opens the sample section from a different route', async ({ page }) 
   await page.getByRole('link', { name: 'Sample reports', exact: true }).click();
   await expect(page.getByRole('tablist', { name: 'Sample reports' })).toBeInViewport();
 });
+
+test('phone users can choose a second opinion and review a recommendation without symptoms', async ({ page }) => {
+  await page.route('**/saveSubmission', route => route.fulfill({
+    json: { submissionId: 'local-only', evidenceToken: 'mock' },
+  }));
+  await page.route('**/evidence/**', route => route.fulfill({ json: { evidence: [] } }));
+  await page.route('https://js.stripe.com/**', route => route.abort());
+  await page.goto('/equipment/automotive');
+  const problem = page.getByRole('button', { name: /Describe a problem/ });
+  const order = page.getByRole('button', { name: /Review a work order/ });
+  await expect(problem).toBeInViewport();
+  await expect(order).toBeInViewport();
+  await order.click();
+  await expect(page.getByRole('heading', { name: 'Get a second opinion', exact: true })).toBeInViewport();
+  await page.locator('#shop-recommendation').fill('Replace the starter');
+  await page.locator('#quote-amount').fill('740');
+  await problem.click();
+  await expect(page.locator('#description')).toHaveAttribute('placeholder', /Describe the problem/);
+  await order.click();
+  await expect(page.locator('#quote-amount')).toHaveValue('740');
+  await page.locator('#full-name').fill('Example User');
+  await page.locator('#email').fill('example@example.com');
+  const saved = page.waitForRequest('**/saveSubmission');
+  await page.getByRole('button', { name:'Review', exact:true }).click();
+  expect((await saved).postDataJSON().payload).toMatchObject({
+    reportFocus:'work_order', shopQuoteAmount:'740', problemDescription:'Replace the starter',
+  });
+  await expect(page.getByTestId('document-attach-work-order')).toBeVisible();
+  await page.getByRole('button', { name:'Edit', exact:true }).click();
+  await expect(page.locator('#shop-recommendation')).toHaveValue('Replace the starter');
+});

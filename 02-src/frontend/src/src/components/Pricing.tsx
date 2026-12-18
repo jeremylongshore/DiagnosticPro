@@ -16,9 +16,9 @@ export default function Pricing() {
           <div>
             <h2>One diagnostic report</h2>
             <p className="price">$4.99</p>
-            <p>Pay once for one problem. No subscription.</p>
+            <p>Choose a diagnosis or a work order review. Pay once. No subscription.</p>
             <Button variant="hero" size="lg" onClick={() => document.getElementById("diagnostic-form")?.scrollIntoView()}>
-              Start Diagnosis - $4.99 <ArrowRight aria-hidden />
+              Start a report - $4.99 <ArrowRight aria-hidden />
             </Button>
           </div>
           <div>
