@@ -6,14 +6,15 @@ describe("Hero Component", () => {
   it("renders hero section with main heading", () => {
     const { getByText } = render(<Hero />);
 
-    expect(getByText("Know What's Wrong")).toBeInTheDocument();
-    expect(getByText("Before You Authorize Repairs")).toBeInTheDocument();
+    expect(getByText("Describe the problem.")).toBeInTheDocument();
+    expect(getByText("Know what to check.")).toBeInTheDocument();
   });
 
   it("displays the value proposition", () => {
     const { getByText } = render(<Hero />);
 
-    expect(getByText(/A second opinion on your repair, for \$4\.99/)).toBeInTheDocument();
+    expect(getByText(/No shop quote needed/)).toBeInTheDocument();
+    expect(getByText(/Clicks but won’t start/)).toBeInTheDocument();
   });
 
   it("shows the call-to-action button", () => {

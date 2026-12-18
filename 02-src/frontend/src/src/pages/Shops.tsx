@@ -42,7 +42,7 @@ export default function Shops() {
             <p className="text-sm">diagnosticpro.io/shops</p></div>
           </div>
           <div className="print:hidden">
-            <h2 className="mt-10 font-semibold text-lg">Need a second opinion?</h2>
+            <h2 className="mt-10 font-semibold text-lg">What could be wrong?</h2>
             <p className="mt-2 mb-3">The $4.99 AI report adds likely causes, verification steps and price ranges. Save your sheet first. Report intake starts separately.</p>
             <a data-umami-event="worksheet-report-click" href="/" target="_blank" rel="noopener noreferrer" className="underline text-primary">Explore a paid report</a>
             <h2 className="mt-10 font-semibold text-lg">For service advisors</h2>

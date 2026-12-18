@@ -5,7 +5,7 @@ const included = [
   "Likely causes ranked by your symptoms and codes",
   "Estimated parts and labor costs",
   "Tests to discuss before replacing parts",
-  "Questions to ask about your quote",
+  "Questions for a technician and an optional quote review",
 ];
 
 export default function Pricing() {

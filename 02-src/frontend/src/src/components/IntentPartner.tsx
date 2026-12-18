@@ -23,10 +23,10 @@ export default function IntentPartner({ variant = "band" }: IntentPartnerProps) 
         >
           <img
             className="intent-partner__image"
-            src="/assets/claude-select-partner.svg"
+            src="/assets/claude-select-chip.svg"
             alt="Claude Partner Network: Select Services Partner"
-            width={600}
-            height={190}
+            width={108}
+            height={108}
             decoding="async"
           />
         </a>

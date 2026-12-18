@@ -4,7 +4,7 @@ import { Play } from "lucide-react";
 const steps = [
   ["Describe the problem", "Choose your equipment and tell us what changed. Add trouble codes, a sound clip or a shop quote if you have one."],
   ["Review and pay $4.99", "Check your details and attach any photos or work orders. Pay once through Stripe. There’s no subscription."],
-  ["Take the PDF to your shop", "Compare likely causes and estimated costs. Use the questions in your report to find out which tests support the repair."],
+  ["Plan your next step", "See what could explain the symptoms, which tests can narrow it down and what repairs might cost. Bring the PDF to a technician if you need help."],
 ];
 
 export default function HowItWorks() {
@@ -57,7 +57,7 @@ function Walkthrough() {
         )}
       </div>
       <figcaption>
-        Follow a sample $4,800 truck repair quote from the first symptom to the PDF report.
+        Already have a quote? Watch a driver use DiagnosticPro for a second opinion on a $4,800 truck repair.
         {" "}<a href="/walkthrough/tour.mp4" download="DiagnosticPro.mp4">Download video</a>
       </figcaption>
     </figure>

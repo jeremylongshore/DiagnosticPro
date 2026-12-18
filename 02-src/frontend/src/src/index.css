@@ -200,19 +200,6 @@
   padding: 0;
   gap: 20px;
 }
-.intent-partner--inline .intent-partner__image {
-  width: 176px;
-}
-@media (max-width: 359px) {
-  .intent-partner--inline .intent-partner__inner {
-    align-items: flex-start;
-    gap: 8px;
-    padding: 0;
-  }
-  .intent-partner--inline .intent-partner__owner {
-    text-align: left;
-  }
-}
 
 /* Whop iframe embedded mode — hide site chrome (kept for deferred re-enable) */
 .whop-embedded header,

@@ -1,13 +1,22 @@
 # Positioning — DiagnosticPro
 
-## Last Updated
+## Website positioning · December 17, 2026
 
-2026-08-13 by /positioning-angles
+**Describe the problem. Know what to check.**
 
-Status: **proposed — awaiting selection.** Five angles below, one starred. Nothing here
-is committed until the owner picks a number.
+Start with a symptom, sound or code. Show how the report helps owners
+compare likely causes, verification steps and repair costs. A customer
+with a shop estimate can also ask for a second opinion. Keep this use
+case in quote-specific examples and campaigns.
 
----
+The square Claude Select Services Partner badge identifies Intent
+Solutions as the builder. It makes no claim about the model used for
+a report or the accuracy of a diagnosis.
+
+## Earlier campaign proposals · August 13, 2026
+
+The following five angles are historical campaign proposals. The website
+now leads with troubleshooting from the first symptom.
 
 ## Claim-safety rules for everything in this file
 

@@ -7,7 +7,7 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 16px;
   width: min(100%, 1200px);
   min-height: 88px;
@@ -37,36 +37,11 @@
 }
 .intent-partner__image {
   display: block;
-  width: 240px;
+  width: 108px;
   height: auto;
   max-width: 100%;
   margin: 0;
 }
 @media (max-width: 600px) {
-  .intent-partner__inner {
-    gap: 12px;
-    padding: 8px 16px;
-  }
-  .intent-partner__image {
-    width: 220px;
-  }
-  .intent-partner__owner {
-    font-size: 12px;
-  }
-  .intent-partner__owner strong {
-    font-size: 14px;
-  }
-}
-@media (max-width: 359px) {
-  .intent-partner__inner {
-    flex-direction: column;
-    gap: 6px;
-    padding-block: 10px;
-  }
-  .intent-partner__owner {
-    text-align: center;
-  }
-  .intent-partner__owner strong {
-    display: inline;
-  }
+  .intent-partner__inner { gap: 12px; padding: 8px 16px; }
 }

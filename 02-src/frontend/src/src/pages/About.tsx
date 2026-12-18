@@ -5,7 +5,7 @@ const faq = [
   {
     question: "What is DiagnosticPro, exactly?",
     answer:
-      "DiagnosticPro is an AI-assisted equipment diagnostic second-opinion service. It turns the symptoms, equipment details, codes, and optional supporting evidence you provide into a documented report with likely causes, verification steps, repair paths, pricing context, and questions to take to a shop.",
+      "DiagnosticPro helps you troubleshoot vehicles and equipment with AI. It turns the symptoms, equipment details, codes, and optional supporting evidence you provide into a documented report with likely causes, verification steps, repair paths, pricing context, and questions to take to a shop.",
   },
   {
     question: "Who is DiagnosticPro for?",
@@ -15,12 +15,12 @@ const faq = [
   {
     question: "How is DiagnosticPro different from other diagnostic options?",
     answer:
-      "DiagnosticPro produces a portable PDF second opinion from the evidence in one submission, with no subscription required.",
+      "You can start with a symptom alone. If you have a repair estimate, include it for a second opinion. One payment covers a PDF you can keep or share with a technician.",
   },
   {
     question: "How do I start?",
     answer:
-      "Describe the equipment and symptoms, add optional photos or documents, review the submission, and pay through Stripe. DiagnosticPro then processes the analysis and makes the report available through the report page and delivery flow.",
+      "Describe the equipment and symptoms, add optional sound measurements, photos or documents, review the submission, and pay through Stripe. DiagnosticPro then processes the analysis and makes the report available through the report page and delivery flow.",
   },
   {
     question: "What does it cost and are there contracts?",
@@ -58,7 +58,7 @@ const About = () => {
           <div className="about-intro">
           <div>
             <h1>About DiagnosticPro</h1>
-            <p className="mt-5 text-xl">A second opinion for the moment a shop hands you an estimate and you’re deciding what to approve.</p>
+            <p className="mt-5 text-xl">Start with what you notice, even if you haven’t visited a shop.</p>
             <p className="mt-4 text-muted-foreground">
               Tell us what your equipment is doing. Our AI report ranks likely causes, explains repair costs and gives you questions to take to your technician. You’ll still need a physical inspection to confirm the problem.
             </p>
@@ -194,7 +194,7 @@ const About = () => {
               Who uses DiagnosticPro
             </h2>
             <ul className="mt-8 list-disc space-y-3 pl-6 leading-relaxed text-muted-foreground marker:text-primary">
-              <li>Equipment owners reviewing a repair recommendation before authorizing work.</li>
+              <li>Equipment owners investigating a new symptom or reviewing a repair recommendation.</li>
               <li>
                 Independent repair operators who need a documented intake and diagnostic trail.
               </li>
@@ -224,8 +224,8 @@ const About = () => {
                 <p className="mt-3 max-w-3xl leading-relaxed text-muted-foreground">
                   Jeremy Longshore founded Intent Solutions in Gulf Shores, Alabama, and builds
                   production AI systems with an operator&apos;s focus on ownership, evidence, and
-                  recovery. He created DiagnosticPro to give repair decisions a written second
-                  opinion before money and equipment are committed.
+                  recovery. He created DiagnosticPro to help owners understand equipment problems
+                  and decide what to check before paying for repairs.
                 </p>
               </div>
               <div>
@@ -417,7 +417,7 @@ const About = () => {
                       Core Offering
                     </th>
                     <td className="py-4 text-muted-foreground">
-                      AI-assisted diagnostic second opinion delivered as a PDF
+                      AI-assisted troubleshooting and repair guidance in a PDF
                     </td>
                   </tr>
                   <tr>

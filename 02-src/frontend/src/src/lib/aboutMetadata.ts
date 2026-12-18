@@ -1,6 +1,6 @@
 // Shared by the browser SEO component and the static About build.
 export const ABOUT_METADATA = {
-  title: "About DiagnosticPro | AI Equipment Diagnostic Second Opinions",
+  title: "About DiagnosticPro | AI Vehicle and Equipment Diagnostics",
   description:
-    "DiagnosticPro turns equipment symptoms and optional evidence into a documented AI-assisted diagnostic second opinion before repairs are authorized.",
+    "Learn how DiagnosticPro turns your symptoms, sound measurements and trouble codes into a PDF with likely causes, verification steps and repair cost estimates.",
 };

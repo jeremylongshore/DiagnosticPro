@@ -22,7 +22,7 @@ for (const width of [390, 1440]) {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("About DiagnosticPro");
       await expect(page.locator("main h2")).toHaveText(headings);
       await expect(page).toHaveTitle(
-        "About DiagnosticPro | AI Equipment Diagnostic Second Opinions"
+        "About DiagnosticPro | AI Vehicle and Equipment Diagnostics"
       );
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",
