@@ -31,9 +31,9 @@ const EQUIPMENT_ALIASES: Record<string, string> = {
 
 const PUBLIC_METADATA = {
   "/": {
-    title: "AI Equipment Diagnostic Second Opinion | DiagnosticPro",
+    title: "AI Vehicle & Equipment Diagnostics | DiagnosticPro",
     description:
-      "Know what is wrong before you authorize repairs. Get an AI-assisted second opinion for cars, trucks, boats, HVAC, farm equipment, and more for $4.99.",
+      "Describe a noise, warning light or equipment problem. Get likely causes, checks and repair cost estimates in a $4.99 AI report. No shop quote needed.",
   },
   "/shops": SHOP_METADATA,
   "/about": ABOUT_METADATA,
@@ -92,8 +92,8 @@ function metadataForPath(pathname: string) {
 
     if (label) {
       return {
-        title: `${label} Diagnostic Second Opinion | DiagnosticPro`,
-        description: `Get an AI-assisted second opinion before authorizing repairs on ${label.toLowerCase()}. DiagnosticPro helps identify likely causes, fair price ranges, and questions to ask your shop.`,
+        title: `${label} Diagnostics | DiagnosticPro`,
+        description: `Troubleshoot ${label.toLowerCase()} from symptoms, sounds or trouble codes. Get likely causes, checks and estimated repair costs for $4.99.`,
         robots: "index,follow",
         canonicalPath: `/equipment/${canonicalSlug}`,
       };

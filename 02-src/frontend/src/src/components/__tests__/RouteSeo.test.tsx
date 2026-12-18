@@ -50,7 +50,7 @@ describe("RouteSeo", () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => expect(document.title).toContain("Diagnostic Second Opinion"));
+    await waitFor(() => expect(document.title).toContain("Cars and Automotive Equipment Diagnostics"));
     expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute(
       "href",
       "https://diagnosticpro.io/equipment/automotive"
