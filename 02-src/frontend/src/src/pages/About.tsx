@@ -58,7 +58,7 @@ const About = () => {
           <div className="about-intro">
           <div>
             <h1>About DiagnosticPro</h1>
-            <p className="mt-5 text-xl">Start with what you notice, even if you haven’t visited a shop.</p>
+            <p className="mt-5 text-xl">Find out what could be wrong or get a second opinion on a shop’s work order.</p>
             <p className="mt-4 text-muted-foreground">
               Tell us what your equipment is doing. Our AI report ranks likely causes, explains repair costs and gives you questions to take to your technician. You’ll still need a physical inspection to confirm the problem.
             </p>

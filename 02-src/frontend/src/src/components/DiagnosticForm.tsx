@@ -74,11 +74,13 @@ export interface FormData {
 
 interface DiagnosticFormProps {
   onFormSubmit: (formData: FormData) => void;
+  reviewOrder?: boolean;
+  onChangeReview?: (review: boolean) => void;
   draft?: FormData | null;
   initialEquipmentType?: string;
 }
 
-const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: DiagnosticFormProps) => {
+const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeReview, initialEquipmentType }: DiagnosticFormProps) => {
   const [equipmentType, setEquipmentType] = useState(draft?.equipmentType || initialEquipmentType || "");
   const [selectedMake, setSelectedMake] = useState(draft?.make || "");
   const [symptoms, setSymptoms] = useState<string[]>(draft?.symptoms || []);
@@ -183,8 +185,8 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
         previousRepairs: "",
         modifications: "",
         troubleshootingSteps: "",
-        shopQuoteAmount: "",
-        shopRecommendation: "",
+        shopQuoteAmount: equipmentType ? "" : prev.shopQuoteAmount,
+        shopRecommendation: equipmentType ? "" : prev.shopRecommendation,
       }));
     } else if (field === "make" && typeof value === "string") {
       setSelectedMake(value);
@@ -192,9 +194,33 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
     }
   };
 
+  const shopFields = (
+    <div className="grid md:grid-cols-2 gap-4">
+      <div className="space-y-2">
+        <Label htmlFor="quote-amount">Shop Quote Amount</Label>
+        <Input
+          id="quote-amount"
+          placeholder="$0.00"
+          type="number"
+          value={formData.shopQuoteAmount}
+          onChange={(e) => handleInputChange("shopQuoteAmount", e.target.value)}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="shop-recommendation">What the Shop Recommended</Label>
+        <Input
+          id="shop-recommendation"
+          placeholder="Parts or services recommended"
+          value={formData.shopRecommendation}
+          onChange={(e) => handleInputChange("shopRecommendation", e.target.value)}
+        />
+      </div>
+    </div>
+  );
+  const hasRecommendation = reviewOrder && !!formData.shopRecommendation.trim();
   const intake = [
     { label: "Equipment", ready: !!equipmentType, target: "equipment-types" },
-    { label: "Problem", ready: !!formData.problemDescription.trim() || symptoms.length > 0, target: "description" },
+    { label: reviewOrder ? "Shop details" : "Problem", ready: hasRecommendation || !!formData.problemDescription.trim() || symptoms.length > 0, target: "description" },
     { label: "Contact", ready: !!(formData.fullName.trim() && formData.email.trim()), target: "full-name" },
   ];
 
@@ -209,7 +235,12 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
     // there, with "Try Again" re-POSTing the same empty data in a loop.
     const hasProblemText = formData.problemDescription.trim().length > 0;
     const hasSymptoms = Array.isArray(formData.symptoms) && formData.symptoms.length > 0;
-    if (!hasProblemText && !hasSymptoms) {
+    if (!hasProblemText && !hasSymptoms && !hasRecommendation) {
+      if (reviewOrder) {
+        alert("Enter the shop’s recommendation or describe what you want checked.");
+        document.getElementById("description")?.focus();
+        return;
+      }
       alert("Please describe the problem or select at least one symptom before continuing.");
       return;
     }
@@ -225,7 +256,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
       const labels = values.map(v => field.options?.find(o => o.value === v)?.label || v);
       return [`${field.label}: ${labels.join(", ")}`];
     }).join(" · ");
-    onFormSubmit({ ...formData, equipmentDetails });
+    onFormSubmit({ ...formData, equipmentDetails, reportFocus: reviewOrder ? "work_order" : "diagnosis" });
   };
 
   // Listen for flash trigger from URL hash
@@ -314,14 +345,22 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
   };
 
   return (
-    <section className="py-8 md:py-16 border-b border-border/70" id="diagnostic-form">
+    <section className="py-8 md:py-16 border-b border-border/70" id="diagnostic-form" tabIndex={-1} aria-labelledby="intake-heading">
       <div className="container mx-auto px-4">
         <div className="max-w-6xl mx-auto grid gap-8 lg:grid-cols-12 lg:gap-x-12">
           <div className="min-w-0 intake-guide lg:col-span-4 lg:sticky lg:top-20 lg:self-start">
-            <h2 className="section-title mb-4">
-              Tell us what&apos;s going on
+            <h2 id="intake-heading" className="section-title mb-4">
+              {reviewOrder ? "Get a second opinion" : "Tell us what's going on"}
             </h2>
-            <p>Choose your equipment and describe what changed. Add a trouble code, sound clip or repair quote if you have one.</p>
+            <p>{reviewOrder
+              ? "Choose your equipment and tell us what the shop recommended. You can attach the estimate or work order on the review screen before paying."
+              : "Choose your equipment and describe what changed. Add a trouble code or sound clip if you have one."}</p>
+            {onChangeReview && (
+              <button type="button" className="min-h-11 text-sm text-primary underline underline-offset-4"
+                onClick={() => onChangeReview(!reviewOrder)}>
+                {reviewOrder ? "Switch to problem diagnosis" : "Get a second opinion on a work order"}
+              </button>
+            )}
             <div className="intake-progress">
               <div className="instrument-label">Report checklist <span>{intake.filter(item => item.ready).length} / 3</span></div>
               <ul aria-label="Report checklist">
@@ -442,25 +481,27 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
               <p className="text-sm text-muted-foreground">Unsure of the model? Leave it blank for a less specific report.</p>
               {/* Problem Description */}
               <div className="space-y-2">
-                <Label className="intake-title" htmlFor="description"><span aria-hidden>02</span>What’s the problem?</Label>
-                <div className="flex flex-wrap gap-2">
+                <Label className="intake-title" htmlFor="description"><span aria-hidden>02</span>{reviewOrder ? "What would you like checked?" : "What’s the problem?"}</Label>
+                {!reviewOrder && <div className="flex flex-wrap gap-2">
                   {["Noise", "Shop quote", "Maintenance"].map((intent, index) =>
                     <Button type="button" key={intent} variant="outline" size="sm" onClick={() => {
                       const prompt = ["I hear … when … It seems to come from …", "The shop recommends … for … I want to verify …", "Last service was … Current usage is … What should I check next?"][index];
                       setHint(prompt);
-                      if (index) setShowDetails(true);
+                      if (index === 1) onChangeReview?.(true);
+                      if (index === 2) setShowDetails(true);
                       document.getElementById("description")?.focus();
                     }}>{intent}</Button>)}
-                </div>
+                </div>}
                 <Textarea
                   id="description"
-                  placeholder={hint || "Describe the problem in detail: sounds, behaviors, and the conditions when it happens."}
+                  placeholder={reviewOrder ? "The shop quoted a new starter. What tests support that repair, and is the labor charge reasonable?" : hint || "Describe the problem in detail: sounds, behaviors, and the conditions when it happens."}
                   className="min-h-[100px]"
                   value={formData.problemDescription}
                   onChange={(e) => handleInputChange("problemDescription", e.target.value)}
                 />
               </div>
 
+              {reviewOrder && shopFields}
               <SoundPanel busy={busy} setBusy={setBusy} summary={String(formData.soundSummary || "")}
                 change={value => handleInputChange("soundSummary", value)} />
               {/* Contact Info */}
@@ -720,28 +761,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, initialEquipmentType }: Diagnosti
                       </div>
                     </div>
 
-                    {/* Shop Quote */}
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="quote-amount">Shop Quote Amount</Label>
-                        <Input
-                          id="quote-amount"
-                          placeholder="$0.00"
-                          type="number"
-                          value={formData.shopQuoteAmount}
-                          onChange={(e) => handleInputChange("shopQuoteAmount", e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="shop-recommendation">What the Shop Recommended</Label>
-                        <Input
-                          id="shop-recommendation"
-                          placeholder="Parts or services recommended"
-                          value={formData.shopRecommendation}
-                          onChange={(e) => handleInputChange("shopRecommendation", e.target.value)}
-                        />
-                      </div>
-                    </div>
+                    {!reviewOrder && shopFields}
 
                     {/* Phone */}
                     <div className="space-y-2">

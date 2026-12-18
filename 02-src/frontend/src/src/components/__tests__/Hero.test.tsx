@@ -1,37 +1,27 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import Hero from "../Hero";
 
 describe("Hero Component", () => {
-  it("renders hero section with main heading", () => {
-    const { getByText } = render(<Hero />);
-
-    expect(getByText("Describe the problem.")).toBeInTheDocument();
-    expect(getByText("Know what to check.")).toBeInTheDocument();
-  });
-
-  it("displays the value proposition", () => {
-    const { getByText } = render(<Hero />);
-
-    expect(getByText(/No shop quote needed/)).toBeInTheDocument();
+  it("introduces both customer needs at one price", () => {
+    const { getByRole, getByText } = render(<Hero onStart={jest.fn()} />);
+    expect(getByRole("heading", {level:1})).toHaveTextContent("Diagnose a problem or get a second opinion.");
+    expect(getByText("$4.99 per AI report")).toBeInTheDocument();
     expect(getByText(/Clicks but won’t start/)).toBeInTheDocument();
   });
 
-  it("shows the call-to-action button", () => {
-    const { getByText, queryByText } = render(<Hero />);
-
-    expect(getByText("Start Diagnosis - $4.99")).toBeInTheDocument();
-    expect(queryByText(/Join the Community/)).not.toBeInTheDocument();
-    expect(queryByText(/Login with Whop/i)).not.toBeInTheDocument();
+  it("opens the corresponding intake for each choice", () => {
+    const onStart = jest.fn();
+    const { getByRole } = render(<Hero onStart={onStart} />);
+    fireEvent.click(getByRole("button", {name:/Describe a problem/}));
+    expect(onStart).toHaveBeenLastCalledWith(false);
+    fireEvent.click(getByRole("button", {name:/Review a work order/}));
+    expect(onStart).toHaveBeenLastCalledWith(true);
   });
 
-  it("displays value summary stats", () => {
-    const { getByText } = render(<Hero />);
-
-    // Deliberately NOT a word count: length reads as homework, not value.
+  it("displays the report contents", () => {
+    const { getByText } = render(<Hero onStart={jest.fn()} />);
     expect(getByText("Questions to ask")).toBeInTheDocument();
     expect(getByText("15 sections")).toBeInTheDocument();
-    // Price appears in CTA and stats row
-    expect(getByText("Start Diagnosis - $4.99")).toBeInTheDocument();
   });
 });

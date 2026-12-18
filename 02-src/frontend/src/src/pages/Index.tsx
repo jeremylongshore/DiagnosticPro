@@ -14,6 +14,7 @@ const PaymentSuccess = lazy(() => import("@/components/PaymentSuccess"));
 
 const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
   const [currentStep, setCurrentStep] = useState<"form" | "review" | "success">("form");
+  const [reviewOrder, setReviewOrder] = useState(false);
   const [formData, setFormData] = useState<FormData | null>(null);
 
   // The browser may resolve a footer link before this lazy route mounts.
@@ -42,10 +43,17 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
   return (
     <div className="min-h-screen bg-background">
       <Header showPartner={false} localSections />
-      {currentStep === "form" && <Hero />}
+      {currentStep === "form" && <Hero onStart={review => {
+        setReviewOrder(review);
+        requestAnimationFrame(() => {
+          const form = document.getElementById("diagnostic-form");
+          form?.focus({ preventScroll: true });
+          form?.scrollIntoView();
+        });
+      }} />}
 
       {/* Product surface first — form is the product */}
-      {currentStep === "form" && <DiagnosticForm initialEquipmentType={initialEquipmentType} draft={formData} onFormSubmit={handleFormSubmit} />}
+      {currentStep === "form" && <DiagnosticForm reviewOrder={reviewOrder} onChangeReview={setReviewOrder} initialEquipmentType={initialEquipmentType} draft={formData} onFormSubmit={handleFormSubmit} />}
 
       <Suspense fallback={<p role="status" className="min-h-screen p-12">Loading report details…</p>}>
         {currentStep === "review" && formData && (

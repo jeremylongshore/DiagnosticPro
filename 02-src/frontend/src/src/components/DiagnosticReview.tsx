@@ -107,7 +107,9 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
           usagePattern: formData.usagePattern ?? "",
           equipmentDetails: formData.equipmentDetails || "",
           soundSummary: formData.soundSummary || "",
-          problemDescription: formData.problemDescription ?? "",
+          reportFocus: formData.reportFocus,
+          problemDescription: formData.problemDescription.trim() ||
+            (formData.reportFocus === "work_order" ? formData.shopRecommendation.trim() : ""),
           previousRepairs: formData.previousRepairs ?? "",
           modifications: formData.modifications ?? "",
           troubleshootingSteps: formData.troubleshootingSteps ?? "",
@@ -319,8 +321,9 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
               are non-blocking; the pay button stays enabled either way. */}
           {isDataSaved && submissionId && evidenceToken && (
             <div className="mb-6 space-y-4">
+              {formData.reportFocus === "work_order" && <DocumentAttachPanel submissionId={submissionId} evidenceToken={evidenceToken} />}
               <PhotoAttachPanel submissionId={submissionId} evidenceToken={evidenceToken} />
-              <DocumentAttachPanel submissionId={submissionId} evidenceToken={evidenceToken} />
+              {formData.reportFocus !== "work_order" && <DocumentAttachPanel submissionId={submissionId} evidenceToken={evidenceToken} />}
             </div>
           )}
 
@@ -329,7 +332,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
           <Card ref={paymentSectionRef} className="checkout-total">
             <CardContent className="p-6">
               <div className="text-center">
-                <h3>One diagnostic report</h3>
+                <h3>{formData.reportFocus === "work_order" ? "Work order review" : "One diagnostic report"}</h3>
                 <p className="checkout-price">$4.99</p>
                 <p className="text-muted-foreground">One-time payment through Stripe</p>
                 <ul className="checkout-items">
