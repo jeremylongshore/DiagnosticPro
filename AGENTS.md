@@ -1,88 +1,41 @@
-# Agent Instructions
+# Repository Guidelines
 
-This project uses **bd** (beads) for issue tracking. Run `bd onboard` to get started.
+## Project Structure & Module Organization
 
-## Quick Reference
+DiagnosticPro is a self-hosted equipment diagnostic application using React, Express, SQLite, Stripe, and an OpenAI-compatible model.
 
-```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --status in_progress  # Claim work
-bd close <id>         # Complete work
-bd dolt push          # Push beads data to the git remote
-```
+- `02-src/frontend/`: React 18, TypeScript, Vite, Tailwind, and shadcn/ui. Application code lives in `src/src/`; browser assets live in `public/`.
+- `02-src/backend/services/backend/`: Express API (`index.js`), SQLite schema (`db.js`), evidence handling, and PDF generation.
+- `01-docs/`, `000-docs/`, and `docs/`: project documentation. `05-scripts/`, `06-infrastructure/`, and `.github/workflows/` contain automation, infrastructure, and CI.
 
-## Landing the Plane (Session Completion)
+## Build, Test, and Development Commands
 
-**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
+From `02-src/frontend/` (Node 20, pnpm 10):
 
-**MANDATORY WORKFLOW:**
+- `pnpm install --frozen-lockfile` installs dependencies.
+- `pnpm dev` starts Vite on port 8080.
+- `pnpm run lint`, `pnpm run typecheck`, and `pnpm test` validate changes.
+- `pnpm run build` produces the production bundle and prerendered pages.
 
-1. **File issues for remaining work** - Create issues for anything that needs follow-up
-2. **Run quality gates** (if code changed) - Tests, linters, builds
-3. **Update issue status** - Close finished work, update in-progress items
-4. **PUSH TO REMOTE** - This is MANDATORY:
-   ```bash
-   git pull --rebase
-   bd dolt push
-   git push
-   git status  # MUST show "up to date with origin"
-   ```
-5. **Clean up** - Clear stashes, prune remote branches
-6. **Verify** - All changes committed AND pushed
-7. **Hand off** - Provide context for next session
+From `02-src/backend/services/backend/` (Node 24 in CI):
 
-**CRITICAL RULES:**
-- Work is NOT complete until `git push` succeeds
-- NEVER stop before pushing - that leaves work stranded locally
-- NEVER say "ready to push when you are" - YOU must push
-- If push fails, resolve and retry until it succeeds
+- `npm ci` installs dependencies; `npm run dev` starts the API.
+- `npx jest --coverage` runs backend tests with coverage enforcement.
 
+See `CLAUDE.md` for local environment setup and Docker commands. Use package-level commands because several root Makefile targets assume a root package manifest.
 
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:7510c1e2 -->
-## Beads Issue Tracker
+## Coding Style & Naming Conventions
 
-This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
+Use two-space indentation, TypeScript for frontend changes, PascalCase React components, camelCase functions, and `use`-prefixed hooks. Follow existing CommonJS patterns in backend JavaScript. Reuse shared UI components and follow ESLint and Prettier conventions.
 
-### Quick Reference
+## Testing Guidelines
 
-```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>         # Complete work
-```
+Frontend Jest and React Testing Library tests use `*.test.tsx`, `*.test.ts`, or `__tests__/`. Backend Jest and Supertest tests live in `__tests__/`, with a 60% global line coverage floor. After building, run `pnpm exec playwright test --project=chromium` for local browser tests. Use the configured test deployment and test credentials for live journeys.
 
-### Rules
+## Commit & Pull Request Guidelines
 
-- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
-- Run `bd prime` for detailed command reference and session close protocol
-- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
+Use focused branches and conventional commits such as `fix(mobile): correct header spacing`. Describe changes and validation in PRs, link related issues, and include screenshots for visual changes. Merging to `main` triggers deployment.
 
-**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/SYNC_CONCEPTS.md for details and anti-patterns.
+## Agent Workflow & Security
 
-## Session Completion
-
-**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
-
-**MANDATORY WORKFLOW:**
-
-1. **File issues for remaining work** - Create issues for anything that needs follow-up
-2. **Run quality gates** (if code changed) - Tests, linters, builds
-3. **Update issue status** - Close finished work, update in-progress items
-4. **PUSH TO REMOTE** - This is MANDATORY:
-   ```bash
-   git pull --rebase
-   git push
-   git status  # MUST show "up to date with origin"
-   ```
-5. **Clean up** - Clear stashes, prune remote branches
-6. **Verify** - All changes committed AND pushed
-7. **Hand off** - Provide context for next session
-
-**CRITICAL RULES:**
-- Work is NOT complete until `git push` succeeds
-- NEVER stop before pushing - that leaves work stranded locally
-- NEVER say "ready to push when you are" - YOU must push
-- If push fails, resolve and retry until it succeeds
-<!-- END BEADS INTEGRATION -->
+Run `bd prime`, create or claim beads before editing, and track follow-ups in Beads. Use `bd remember` for persistent knowledge. Validate changes, close completed beads, commit, rebase, run `bd dolt push` and `git push`, and verify remote status. Preserve unrelated changes. Use `.env.example` and keep plaintext secrets out of Git.
