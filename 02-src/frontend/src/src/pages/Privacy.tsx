@@ -34,7 +34,7 @@ const Privacy = () => {
               <li>Generate your AI diagnostic analysis</li>
               <li>Provide access to your report after payment</li>
               <li>Process payments securely</li>
-              <li>Improve our service (using anonymized data)</li>
+              <li>Measure how visitors find us with self-hosted Umami. We also save a source category with a submission and record when the server sends the report. The category can stay in your browser tab for 30 minutes. It contains no referring URL or search terms.</li>
             </ul>
           </section>
 

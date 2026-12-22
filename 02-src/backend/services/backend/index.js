@@ -323,7 +323,21 @@ app.get('/reports/download/:submissionId', (req, res) => {
   }
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="diagnostic-${submissionId}.pdf"`);
-  fs.createReadStream(filePath).pipe(res);
+  res.sendFile(path.resolve(filePath), (err) => {
+    if (err) {
+      if (!res.headersSent) res.sendStatus(err.status || 500);
+      else res.destroy();
+      return;
+    }
+    if (req.method === 'GET' && res.statusCode === 200) {
+      try {
+        db.prepare('UPDATE diagnostic_submissions SET delivered_at = ? WHERE id = ? AND delivered_at IS NULL')
+          .run(new Date().toISOString(), submissionId);
+      } catch {
+        console.error('Unable to record completed report delivery');
+      }
+    }
+  });
 });
 
 // Capture raw body for Stripe webhook signature verification
@@ -703,8 +717,8 @@ app.post('/saveSubmission', submissionLimiter, async (req, res) => {
 
     const stmt = db.prepare(`
       INSERT OR REPLACE INTO diagnostic_submissions
-      (id, status, price_cents, payload, req_id, ui_version, payload_key_count, evidence_token_hash, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, status, price_cents, payload, req_id, ui_version, payload_key_count, evidence_token_hash, acquisition_source, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     stmt.run(
       submissionId,
@@ -715,6 +729,8 @@ app.post('/saveSubmission', submissionLimiter, async (req, res) => {
       '1.0',
       Object.keys(payload).length,
       hashEvidenceToken(evidenceToken),
+      ['chatgpt', 'claude', 'perplexity', 'gemini', 'copilot', 'google', 'bing', 'brave', 'duckduckgo', 'referral']
+        .includes(req.body.acquisitionSource) ? req.body.acquisitionSource : 'unknown',
       now,
       now
     );

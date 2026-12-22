@@ -142,7 +142,7 @@ async function submitSeedViaUi(
       (r) => r.url().endsWith('/saveSubmission') && r.request().method() === 'POST',
       { timeout: 30_000 },
     ),
-    page.getByRole('button', { name: 'Review' }).click(),
+    page.getByRole('button', { name: 'Review', exact: true }).click(),
   ]);
   expect(saveRes.status()).toBe(200);
   const body = await saveRes.json();

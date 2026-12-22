@@ -1,3 +1,4 @@
+import { acquisitionSource } from "@/lib/acquisition";
 import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,16 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
   const [saveError, setSaveError] = useState<string | null>(null);
   const { toast } = useToast();
   const paymentSectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const src = "https://js.stripe.com/v3/buy-button.js";
+    if (document.querySelector(`script[src="${src}"]`)) return;
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.onerror = () => script.remove();
+    document.head.appendChild(script);
+  }, []);
 
   // Handle payment success and trigger analysis
   const handlePaymentSuccess = async () => {
@@ -122,6 +133,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
 
         // Prepare full submission data
         const submissionRequest = {
+          acquisitionSource: acquisitionSource(),
           payload,
           priceCents: 499,
           status: 'pending',

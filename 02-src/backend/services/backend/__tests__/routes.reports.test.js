@@ -254,6 +254,8 @@ describe('POST /analyzeDiagnostic (mock LLM full run)', () => {
     expect(res.headers['content-disposition']).toBe(`attachment; filename="diagnostic-${analyzedId}.pdf"`);
     expect(res.body.slice(0, 5).toString('ascii')).toBe('%PDF-');
     expect(res.body.length).toBeGreaterThan(10240);
+    const delivered = db.prepare('SELECT delivered_at FROM diagnostic_submissions WHERE id = ?').get(analyzedId);
+    expect(Date.parse(delivered.delivered_at)).toBeGreaterThan(0);
   });
 
   test('GET /reports/download/:id returns 404 for a missing report', async () => {

@@ -9,6 +9,7 @@ import { createServer } from "vite";
 // Middleware mode opens no HTTP listener. No browser or production service is needed.
 const vite = await createServer({
   appType: "custom",
+  optimizeDeps: { noDiscovery: true, include: [] },
   server: { middlewareMode: true, hmr: false, watch: null },
 });
 try {
@@ -18,6 +19,24 @@ try {
     createElement(StaticRouter, { location: "/about" }, createElement(About))
   );
   const template = await readFile("dist/index.html", "utf8");
+  await writeFile("dist/app-shell.html", template.replace("</head>", '<meta name="robots" content="noindex,nofollow"></head>'));
+  const manifest = JSON.parse(await readFile("dist/.vite/manifest.json", "utf8"));
+  function pageStyles(page) {
+    const files = new Set();
+    const visited = new Set();
+    function visit(key) {
+      if (visited.has(key)) return;
+      visited.add(key);
+      const chunk = manifest[key];
+      for (const file of chunk.css ?? []) files.add(file);
+      for (const dependency of chunk.imports ?? []) visit(dependency);
+    }
+    // Index is shared with EquipmentLanding, so Rollup gives it a hashed chunk key.
+    const entry = page === "Index" && !manifest["src/src/pages/Index.tsx"] ? "EquipmentLanding" : page;
+    visit(`src/src/pages/${entry}.tsx`);
+    return [...files].filter(file => !template.includes(`href="/${file}"`))
+      .map(file => `<link rel="stylesheet" href="/${file}">`).join("\n");
+  }
   let html = template;
   const replaceOne = (pattern, replacement) => {
     assert.equal(
@@ -39,8 +58,8 @@ try {
           "'": "&#39;",
         })[c]
     );
-  async function publish(slug, body, metadata) {
-    html = template;
+  async function publish(slug, body, metadata, page) {
+    html = template.replace("</head>", () => pageStyles(page) + "\n</head>");
     const title = escape(metadata.title);
     const description = escape(metadata.description);
     replaceOne(/<div id="root"><\/div>/, `<div id="root">${body}</div>`);
@@ -71,17 +90,37 @@ try {
   assert.equal((body.match(/<h1[ >]/g) || []).length, 1);
   assert.equal((body.match(/<h2[ >]/g) || []).length, 7);
   assert.ok(body.includes("<table") && body.includes('"@type":"FAQPage"'));
-  await publish("about", body, ABOUT_METADATA);
+  await publish("about", body, ABOUT_METADATA, "About");
   const { default: Shops } = await vite.ssrLoadModule("/src/src/pages/Shops.tsx");
   const { SHOP_METADATA } = await vite.ssrLoadModule("/src/src/lib/shopMetadata.ts");
   const worksheet = renderToStaticMarkup(
     createElement(StaticRouter, { location: "/shops" }, createElement(Shops))
   );
   assert.ok(worksheet.includes("shop-intake.png"));
-  await publish("shops", worksheet, SHOP_METADATA);
-  console.log(
-    "About page rendered: all eight sections, key facts, FAQ, and route metadata in static HTML."
-  );
+  await publish("shops", worksheet, SHOP_METADATA, "Shops");
+  const { EQUIPMENT_LABELS, metadataForPath } = await vite.ssrLoadModule("/src/src/lib/routeMetadata.ts");
+  const pages = { "": "Index", terms: "Terms", privacy: "Privacy", "acceptable-use": "AcceptableUse" };
+  const slugs = ["about", "shops", ...Object.keys(pages)];
+  for (const slug of Object.keys(EQUIPMENT_LABELS)) {
+    pages[`equipment/${slug}`] = "Index";
+    slugs.push(`equipment/${slug}`);
+  }
+  for (const [slug, page] of Object.entries(pages)) {
+    const { default: Page } = await vite.ssrLoadModule(`/src/src/pages/${page}.tsx`);
+    const props = slug.startsWith("equipment/") ? { initialEquipmentType: slug.slice(10) } : {};
+    const markup = renderToStaticMarkup(
+      createElement(StaticRouter, { location: "/" + slug }, createElement(Page, props))
+    );
+    assert.match(markup, /<h1[ >]/, slug || "homepage");
+    await publish(slug, markup, metadataForPath("/" + slug), page);
+  }
+  const urls = slugs.map(slug => `  <url><loc>https://diagnosticpro.io/${slug}</loc></url>`);
+  await writeFile("dist/sitemap.xml", [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls, "</urlset>", ""
+  ].join("\n"));
+  console.log(`Prerendered ${slugs.length} public routes and their sitemap.`);
 } finally {
   await vite.close();
 }

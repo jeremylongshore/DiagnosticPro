@@ -166,7 +166,7 @@ test('J1-02 real form submit persists a pending submission', async ({ page }) =>
       (r) => r.url().endsWith('/saveSubmission') && r.request().method() === 'POST',
       { timeout: 30_000 },
     ),
-    page.getByRole('button', { name: 'Review' }).click(),
+    page.getByRole('button', { name: 'Review', exact: true }).click(),
   ]);
   expect(saveRes.status()).toBe(200);
   const saved = await saveRes.json();
@@ -198,7 +198,7 @@ test('J1-03 pay CTA renders bound to the submission (client-reference-id)', asyn
       (r) => r.url().endsWith('/saveSubmission') && r.request().method() === 'POST',
       { timeout: 30_000 },
     ),
-    page.getByRole('button', { name: 'Review' }).click(),
+    page.getByRole('button', { name: 'Review', exact: true }).click(),
   ]);
   const ctaSubmissionId = (await saveRes.json()).submissionId;
 
