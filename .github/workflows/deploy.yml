@@ -48,7 +48,7 @@ jobs:
           version: 10
       - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
       - name: Frontend build (belt-and-suspenders before deploy)
         working-directory: 02-src/frontend
         run: |

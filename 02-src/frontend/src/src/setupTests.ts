@@ -1,4 +1,11 @@
 import "@testing-library/jest-dom";
+import { TextDecoder, TextEncoder } from "node:util";
+
+// React Router 7 uses the Encoding API, which jsdom does not expose.
+Object.defineProperties(globalThis, {
+  TextEncoder: { value: TextEncoder, configurable: true, writable: true },
+  TextDecoder: { value: TextDecoder, configurable: true, writable: true },
+});
 
 // Mock matchMedia
 Object.defineProperty(window, "matchMedia", {

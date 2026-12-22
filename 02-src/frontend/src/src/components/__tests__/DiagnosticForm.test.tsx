@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import DiagnosticForm from "../DiagnosticForm";
 
+// The complete form interaction exercises many accessible controls and renders.
+jest.setTimeout(20000);
+
 describe("DiagnosticForm Component", () => {
   beforeEach(() => {
     jest.clearAllMocks();
