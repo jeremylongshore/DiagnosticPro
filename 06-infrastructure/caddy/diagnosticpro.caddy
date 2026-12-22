@@ -34,6 +34,13 @@ diagnosticpro.io, www.diagnosticpro.io {
         reverse_proxy 127.0.0.1:8089
     }
 
+    @cars path /equipment/cars /equipment/cars/
+    @boats path /equipment/boats /equipment/boats/
+    @farm path /equipment/farm /equipment/farm/
+    redir @cars /equipment/automotive?{query} permanent
+    redir @boats /equipment/marine?{query} permanent
+    redir @farm /equipment/farm-ag?{query} permanent
+
     @private path /auth/* /report/* /success /payment-success /test-monitor
     header @private X-Robots-Tag "noindex, nofollow"
 
@@ -43,10 +50,10 @@ diagnosticpro.io, www.diagnosticpro.io {
         file_server
     }
 
-    @spa path / /about /terms /privacy /acceptable-use /equipment/*
+    @spa path / /shops /about /terms /privacy /acceptable-use /equipment/*
     handle @spa {
         root * /srv/diagnosticpro/dist
-        try_files {path} {path}/index.html /index.html
+        try_files {path} {path}/index.html =404
         file_server
     }
 
