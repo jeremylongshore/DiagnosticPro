@@ -6,11 +6,8 @@
 diagnosticpro.io, www.diagnosticpro.io {
     # Keep only the declared retrieval-agent label, timing and response status.
     # A user-agent can be spoofed; these counts describe requests, not verified identities.
-    log {
-        output file /var/log/caddy/diagnosticpro-crawlers.log {
-            roll_size 5MiB
-            roll_keep 4
-        }
+    log diagnosticpro_retrieval {
+        output stderr
         format filter {
             wrap json
             fields {
