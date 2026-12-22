@@ -239,23 +239,33 @@ test('J1-05 hosted checkout accepts the 4242 test card and redirects to /success
   expect(checkoutSessionId).toMatch(/^cs_test_/);
 
   await page.goto(checkoutUrl, { waitUntil: 'domcontentloaded' });
-  // Selectors verified against the real hosted-checkout DOM (probe 2026-07-02):
-  // direct inputs #email/#cardNumber/#cardExpiry/#cardCvc/#billingName/
-  // #billingPostalCode, card accordion radio, Link enrollment checkbox.
-  await page.locator('#email').fill(TEST_EMAIL);
-  const cardRadio = page.locator('#payment-method-accordion-item-title-card');
-  if ((await cardRadio.count()) && !(await cardRadio.isChecked())) await cardRadio.click();
-  await page.locator('#cardNumber').fill('4242 4242 4242 4242');
-  await page.locator('#cardExpiry').fill('12 / 34');
-  await page.locator('#cardCvc').fill('123');
-  await page.locator('#billingName').fill('Journey Probe');
-  const zipField = page.locator('#billingPostalCode');
-  if (await zipField.count()) await zipField.fill('30301');
-  // Decline Link enrollment — it makes phoneNumber required and blocks submit.
-  const linkPass = page.locator('#enableStripePass');
-  if ((await linkPass.count()) && (await linkPass.isChecked())) await linkPass.uncheck();
-
-  await page.locator('[data-testid="hosted-payment-submit-button"]').click();
+  // Stripe can assign a different frame name for each checkout. Locate the
+  // visible payment form on Stripe's origin using the field's semantic type.
+  const frames = () => page.frames().filter(frame =>
+    frame.url().startsWith('https://js.stripe.com/') || frame.url().startsWith('https://checkout.stripe.com/')
+  );
+  const emailSelector = 'input[autocomplete="email"]:visible, #email:visible';
+  async function findPaymentFrame() {
+    for (const frame of frames()) {
+      if (await frame.locator(emailSelector).count()) return frame;
+    }
+  }
+  await expect.poll(async () => Boolean(await findPaymentFrame()), { timeout: 60_000 }).toBe(true);
+  const form = (await findPaymentFrame())!;
+  await form.locator(emailSelector).first().fill(TEST_EMAIL);
+  const card = form.getByRole('button', { name: 'Card', exact: true });
+  const cardRadio = form.locator('#payment-method-accordion-item-title-card');
+  if (await card.isVisible()) await card.click();
+  else if (await cardRadio.isVisible() && !(await cardRadio.isChecked())) await cardRadio.click();
+  await form.locator('input[autocomplete="cc-number"]:visible, #cardNumber:visible').first().fill('4242 4242 4242 4242');
+  await form.locator('input[autocomplete="cc-exp"]:visible, #cardExpiry:visible').first().fill('12 / 34');
+  await form.locator('input[autocomplete="cc-csc"]:visible, #cardCvc:visible').first().fill('123');
+  await form.locator('input[autocomplete="cc-name"]:visible, #billingName:visible').first().fill('Journey Probe');
+  const zipField = form.locator('input[name="postalCode"]:visible, #billingPostalCode:visible').first();
+  if (await zipField.isVisible()) await zipField.fill('30301');
+  const linkPass = form.locator('input[name="linkOptIn"]:visible, #enableStripePass:visible').first();
+  if (await linkPass.isVisible() && await linkPass.isChecked()) await linkPass.uncheck();
+  await form.locator('[data-testid="payment-form-submit-button"]:visible, [data-testid="hosted-payment-submit-button"]:visible').first().click();
   await page.waitForURL(/\/success\?session_id=cs_/, { timeout: 90_000 });
   const url = new URL(page.url());
   expect(url.searchParams.get('session_id')).toBe(checkoutSessionId);
