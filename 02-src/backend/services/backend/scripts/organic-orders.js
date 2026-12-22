@@ -4,6 +4,7 @@ const Stripe = require('stripe');
 
 async function reconcile(days) {
   if (!Number.isInteger(days) || days < 1 || !process.env.DB_PATH) throw Error('Invalid reporting window or DB_PATH');
+  if (!/^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY || '')) throw Error('Live Stripe access required');
   const db = new Database(process.env.DB_PATH, { readonly: true, fileMustExist: true });
   const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
   const since = Math.floor(Date.now() / 1000) - days * 86400;

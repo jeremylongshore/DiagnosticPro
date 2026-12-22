@@ -16,8 +16,10 @@ PROMPTS = Path(__file__).with_name("prompts.csv")
 
 def score(text, citations):
     urls = sorted(set(citations))
+    prose = re.sub(r'https?://[^\s<>()\[\]"]+', '', text, flags=re.I)
+    prose = re.sub(r"\b(?:www\.)?diagnosticpro\.io\b", "", prose, flags=re.I)
     return {
-        "mentioned": bool(re.search(r"\bdiagnostic\s?pro\b", text, re.I)),
+        "mentioned": bool(re.search(r"\bdiagnostic\s?pro\b", prose, re.I)),
         "cited": any(urlsplit(url).hostname in ("diagnosticpro.io", "www.diagnosticpro.io") for url in urls),
         "citations": urls,
     }
