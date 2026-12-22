@@ -259,7 +259,7 @@ test('J1-05 hosted checkout accepts the 4242 test card and redirects to /success
   if (await zipField.isVisible()) await zipField.fill('30301');
   const linkPass = form.locator('input[name="linkOptIn"]');
   if (await linkPass.isVisible() && await linkPass.isChecked()) await linkPass.uncheck();
-  await form.getByRole('button', { name: /^Pay(?:$| )/ }).click();
+  await form.getByTestId('payment-form-submit-button').click();
   await page.waitForURL(/\/success\?session_id=cs_/, { timeout: 90_000 });
   const url = new URL(page.url());
   expect(url.searchParams.get('session_id')).toBe(checkoutSessionId);
