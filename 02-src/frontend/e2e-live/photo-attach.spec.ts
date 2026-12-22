@@ -135,7 +135,7 @@ test('P1-01 form submit + photo attach -> submission pending + 1 evidence row', 
 
   const [saveRes] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/saveSubmission') && r.request().method() === 'POST', { timeout: 30_000 }),
-    page.getByRole('button', { name: 'Review' }).click(),
+    page.getByRole('button', { name: 'Review', exact: true }).click(),
   ]);
   expect(saveRes.status()).toBe(200);
   const body = await saveRes.json();

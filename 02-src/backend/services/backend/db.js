@@ -134,6 +134,8 @@ const REQUIRED_COLUMNS = {
     whop_membership_id: 'TEXT',
     used_with_membership: 'INTEGER DEFAULT 0',
     charged: 'INTEGER',
+    acquisition_source: 'TEXT',
+    delivered_at: 'TEXT',
     evidence_token_hash: 'TEXT'
   },
   analyses: {

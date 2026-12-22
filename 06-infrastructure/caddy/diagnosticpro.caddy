@@ -4,6 +4,25 @@
 # owns. Missing static files and unknown paths must remain native 404s; serving
 # index.html for every URL creates Google Search Console soft-404s.
 diagnosticpro.io, www.diagnosticpro.io {
+    # Keep only the declared retrieval-agent label, timing and response status.
+    # A user-agent can be spoofed; these counts describe requests, not verified identities.
+    log diagnosticpro_retrieval {
+        output stderr
+        format filter {
+            wrap json
+            fields {
+                request delete
+                resp_headers delete
+                user_id delete
+            }
+        }
+    }
+    @other_agents not header_regexp User-Agent `(?i)\b(OAI-SearchBot|Claude-SearchBot|Claude-User)\b`
+    log_skip @other_agents
+    @retriever header_regexp bot User-Agent `(?i)\b(OAI-SearchBot|Claude-SearchBot|Claude-User)\b`
+    log_append @retriever crawler {re.bot.1}
+    encode zstd gzip
+
     @www host www.diagnosticpro.io
     redir @www https://diagnosticpro.io{uri} permanent
 
@@ -12,13 +31,26 @@ diagnosticpro.io, www.diagnosticpro.io {
         reverse_proxy 127.0.0.1:8089
     }
 
+    @cars path /equipment/cars /equipment/cars/
+    @boats path /equipment/boats /equipment/boats/
+    @farm path /equipment/farm /equipment/farm/
+    redir @cars /equipment/automotive?{query} permanent
+    redir @boats /equipment/marine?{query} permanent
+    redir @farm /equipment/farm-ag?{query} permanent
+
     @private path /auth/* /report/* /success /payment-success /test-monitor
     header @private X-Robots-Tag "noindex, nofollow"
 
-    @spa path / /terms /privacy /acceptable-use /success /payment-success /test-monitor /auth/* /report/* /equipment/*
+    handle @private {
+        root * /srv/diagnosticpro/dist
+        rewrite * /app-shell.html
+        file_server
+    }
+
+    @spa path / /shops /about /terms /privacy /acceptable-use /equipment/*
     handle @spa {
         root * /srv/diagnosticpro/dist
-        try_files {path} /index.html
+        try_files {path} {path}/index.html =404
         file_server
     }
 
@@ -26,4 +58,5 @@ diagnosticpro.io, www.diagnosticpro.io {
         root * /srv/diagnosticpro/dist
         file_server
     }
+    import security-headers
 }
