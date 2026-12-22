@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Update frontend and backend dependencies and lockfiles to address the release audit findings. Move the frontend CI build to Node 24 and support Node 22.22.2 or later on the deployment host.
+- Add narrowly scoped Gitleaks exceptions for verified mock OAuth values, public Stripe checkout identifiers, redaction markers and documented non-secret examples.
+
 ### Deployed 2026-12-17
 
 #### Added

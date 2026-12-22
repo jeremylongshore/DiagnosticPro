@@ -163,7 +163,7 @@ Production is a self-hosted deployment on the Intent Solutions VPS:
 
 ### Prerequisites
 
-- Node.js 20 for the frontend toolchain;
+- Node.js 24 for the frontend toolchain;
 - Node.js 24 for the backend, matching the Docker image and CI;
 - pnpm 10 for frontend installs and scripts;
 - npm for backend installs and scripts; and

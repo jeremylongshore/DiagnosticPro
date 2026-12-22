@@ -33,7 +33,7 @@ jobs:
           version: 10
       - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'pnpm'
           cache-dependency-path: ./02-src/frontend/pnpm-lock.yaml
       - name: Install dependencies
@@ -93,7 +93,7 @@ jobs:
           version: 10
       - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'pnpm'
           cache-dependency-path: ./02-src/frontend/pnpm-lock.yaml
       - name: Install backend deps
@@ -136,7 +136,7 @@ jobs:
           version: 10
       - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'pnpm'
           cache-dependency-path: ./02-src/frontend/pnpm-lock.yaml
       - name: Install frontend deps + Playwright

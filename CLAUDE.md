@@ -50,7 +50,7 @@ separate membership surface.
 
 ## Runtime and package boundaries
 
-- Frontend: Node 20 in CI, pnpm 10, React 18, TypeScript, Vite, Jest, and
+- Frontend: Node 24 in CI, pnpm 10, React 18, TypeScript, Vite, Jest, and
   Playwright. Vite's development server is configured for port `8080`.
 - Backend: Node `>=22` by package contract; CI and the production Docker image
   use Node 24. It is an Express service with better-sqlite3, Stripe, Multer,
@@ -262,7 +262,7 @@ against the imported app; contracts that need a live Stripe client spawn
 
 `.github/workflows/ci.yml` is the authoritative CI definition:
 
-- `frontend-test`: pnpm 10 + Node 20, frontend tests, production build, and
+- `frontend-test`: pnpm 10 + Node 24, frontend tests, production build, and
   advisory audit-harness run;
 - `backend-test`: Node 24, npm install, Poppler, Jest coverage, and PDF loader
   smoke check;

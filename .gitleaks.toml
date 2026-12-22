@@ -1,0 +1,55 @@
+# Keep the built-in detectors enabled; these reviewed matches are non-secret.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Literal redaction marker used in historical examples"
+regexes = ['^REDACTED_API_KEY$']
+
+[[allowlists]]
+description = "Mock OAuth values in tests"
+condition = "AND"
+paths = ['^02\-src/backend/services/backend/__tests__/routes\.whop\.test\.js$']
+regexes = ['^whop_at_7HqPz$', '^whop_at_badme1$', '^whop_at_revoked2$']
+
+[[allowlists]]
+description = "Published Stripe checkout identifiers or historical non-secret API examples"
+condition = "AND"
+paths = ['^02\-src/frontend/src/src/components/DiagnosticReview\.tsx$']
+regexes = ['^(?:pk_(?:live|test)_|buy_btn_)[A-Za-z0-9_]+$']
+
+[[allowlists]]
+description = "Published Stripe checkout identifiers or historical non-secret API examples"
+condition = "AND"
+paths = ['^deployment\-docs/0022\-ENT\-092525\-DOWNLOAD_PROOF\.md$']
+regexes = ['^invalid123$']
+
+[[allowlists]]
+description = "Published Stripe checkout identifiers or historical non-secret API examples"
+condition = "AND"
+paths = ['^deployment\-docs/0026\-ENT\-092525\-PAYMENT_RESOLUTION\.md$']
+regexes = ['^cfg\-enterprise\-corrected\-20250925\-1845$']
+
+[[allowlists]]
+description = "Published Stripe checkout identifiers or historical non-secret API examples"
+condition = "AND"
+paths = ['^deployment\-docs/0049\-FIX\-092625\-PAYMENT_SYSTEM_FIXED\.md$']
+regexes = ['^(?:pk_(?:live|test)_|buy_btn_)[A-Za-z0-9_]+$']
+
+[[allowlists]]
+description = "Published Stripe checkout identifiers or historical non-secret API examples"
+condition = "AND"
+paths = ['^deployment\-docs/0054\-FIX\-092625\-STRIPE\-BUTTON\-TROUBLESHOOTING\.md$']
+regexes = ['^(?:pk_(?:live|test)_|buy_btn_)[A-Za-z0-9_]+$']
+
+[[allowlists]]
+description = "Published Stripe checkout identifiers or historical non-secret API examples"
+condition = "AND"
+paths = ['^deployment\-docs/0058\-FIX\-092625\-COMPLETE\-FIELD\-PERSISTENCE\-FIX\.md$']
+regexes = ['^(?:pk_(?:live|test)_|buy_btn_)[A-Za-z0-9_]+$']
+
+[[allowlists]]
+description = "Published Stripe checkout identifiers or historical non-secret API examples"
+condition = "AND"
+paths = ['^deployment\-docs/0078\-BUY\-BUTTON\-INTEGRATION\.md$']
+regexes = ['^(?:pk_(?:live|test)_|buy_btn_)[A-Za-z0-9_]+$']
