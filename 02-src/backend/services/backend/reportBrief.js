@@ -1,23 +1,65 @@
-// Both renderers use the same short excerpts. Keep the full source sections intact.
-function excerpt(content, limit) {
-  const value = Array.isArray(content) ? content.find(item => String(item).trim()) : content;
-  const text = String(value || '').replace(/[*#`]/g, '').replace(/^\s*(?:[•-]|\d+\.)\s+/, '').trim();
-  const first = text.split(/\n|(?<=[.!?])\s+/)[0];
-  if (first.length <= limit) return first;
-  return first.slice(0, limit).replace(/\s+\S*$/, '') + '…';
+// Page one of the report. Both renderers use these fields, so the cause, its
+// confidence, the safety note and the first step can never stand in for each
+// other. The full sections stay intact later in the report.
+
+const clean = (text) => String(text || '').replace(/[*#`]/g, '').replace(/^\s*(?:[•-]|\d+\.)\s+/, '').trim();
+const asItems = (content) => (Array.isArray(content) ? content : String(content || '').split('\n'))
+  .map(clean).filter(Boolean);
+
+/** Whole sentences up to the limit; a single longer sentence ends in an ellipsis. */
+function excerpt(text, limit) {
+  let out = '';
+  for (const sentence of clean(text).split(/(?<=[.!?])\s+/)) {
+    if (out && out.length + sentence.length + 1 > limit) break;
+    out = out ? `${out} ${sentence}` : sentence;
+  }
+  return out.length <= limit ? out : `${out.slice(0, limit).replace(/[\s,;:]+\S*$/, '')}…`;
+}
+
+const SAFETY = /^(?:safety|urgency|urgent|warning|danger|do not (?:drive|operate|run|use)|stop (?:driving|operating|using))\b/i;
+const CAUSE = /^(?:(?:most likely |primary |likely )?(?:root )?cause|primary (?:fault|diagnosis))\b/i;
+const PERCENT = /(100|\d{1,2}(?:\.\d+)?)\s*%/;
+
+// "Root cause most likely: text" -> "text". Labels are short, so a colon deep in
+// a sentence is left alone.
+const dropLabel = (text) => text.replace(/^[^:.]{1,60}:\s+/, '');
+const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The top ranked cause with the percentage stated for that cause. */
+function rankedCause(analysis) {
+  const first = asItems(analysis?.likelyCausesRanked)[0] || '';
+  // "Primary cause (90%): text" puts the score inside the label.
+  const labelled = /^(?:primary|most likely|top)(?: cause)?\s*\((\d{1,3})%[^)]*\)\s*[:—–-]\s*(.+)$/i.exec(first);
+  if (labelled) return { text: labelled[2], score: labelled[1] };
+  const text = first.replace(/^(?:primary|most likely|top)(?: cause)?\s*[:—–-]\s*/i, '');
+  const score = PERCENT.exec(text);
+  if (!score) return null;
+  const before = text.slice(0, score.index).replace(/[\s,:(—–-]+(?:confidence)?[\s,:(—–-]*$/i, '');
+  return before.length > 3 ? { text: before, score: score[1] } : null;
+}
+
+function statedConfidence(diagnosis) {
+  const text = diagnosis.replace(/[*_]/g, '');
+  const score = /\bconfidence(?:\s+(?:level|score|of|is))?\s*[:=]?\s*(100|\d{1,2}(?:\.\d+)?)\s*%/i.exec(text)
+    || /\b(100|\d{1,2}(?:\.\d+)?)\s*%\s*confidence\b/i.exec(text);
+  return score && score[1];
 }
 
 function reportBrief(submission, analysis) {
-  const diagnosis = String(analysis?.primaryDiagnosis || '').replace(/[*_]/g, '');
-  const score = /\bconfidence(?:\s+(?:level|score|of|is))?\s*[:=]?\s*(100|\d{1,2}(?:\.\d+)?)\s*%/i.exec(diagnosis)
-    || /\b(100|\d{1,2}(?:\.\d+)?)\s*%\s*confidence\b/i.exec(diagnosis);
+  const diagnosis = asItems(analysis?.primaryDiagnosis);
+  const safety = diagnosis.find((item) => SAFETY.test(item));
+  const ranked = rankedCause(analysis);
+  const written = diagnosis.find((item) => CAUSE.test(item)) || diagnosis.find((item) => !SAFETY.test(item));
+  const cause = ranked ? ranked.text : dropLabel(written || '');
+  const score = ranked ? ranked.score : statedConfidence(String(analysis?.primaryDiagnosis || ''));
   const machine = [submission?.year, submission?.make, submission?.model].filter(Boolean).join(' ');
   return {
     machine: (machine || submission?.equipment_type || 'Equipment report').slice(0, 70),
     ref: String(submission?.id || '').replace(/[^a-z0-9]/gi, '').slice(-10) || 'unknown',
-    cause: excerpt(analysis?.primaryDiagnosis, 170) || 'No primary diagnosis provided.',
-    confidence: score ? 'AI confidence ' + score[1] + '%' : 'Confidence not stated',
-    next: excerpt(analysis?.nextStepsSummary, 145) || 'Review the findings with a qualified technician.',
+    cause: capital(excerpt(cause, 220)) || 'No primary diagnosis provided.',
+    confidence: score ? `AI confidence ${score}%` : 'Confidence not stated',
+    safety: safety ? capital(excerpt(dropLabel(safety), 400)) : '',
+    next: excerpt(asItems(analysis?.nextStepsSummary)[0], 240) || 'Review the findings with a qualified technician.',
   };
 }
 

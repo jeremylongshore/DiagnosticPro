@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Numbered lists inside a report section no longer cut that section short.
+- Page one of the report shows the top ranked cause with the confidence stated
+  for that cause. The safety note has its own heading instead of appearing as
+  the likely cause.
 
 ### Deployed 2026-12-17
 

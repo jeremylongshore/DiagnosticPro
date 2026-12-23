@@ -133,6 +133,9 @@ function buildReportMarkdown(submission, analysis) {
   lines.push(`**${plain(brief.machine)}** · ${date}`, '');
   lines.push('## Likely cause', '', '\\begingroup\\LARGE\\raggedright', '',
     plain(brief.cause), '', '\\par\\endgroup', '', '\\begingroup\\Large', '', `**${brief.confidence}**`, '', '\\par\\endgroup', '');
+  if (brief.safety) {
+    lines.push('## Safety', '', '\\begingroup\\large\\raggedright', '', plain(brief.safety), '', '\\par\\endgroup', '');
+  }
   lines.push('## First step', '', '\\begingroup\\Large\\raggedright', '',
     plain(brief.next), '', '\\par\\endgroup', '');
   lines.push('\\begingroup\\Large', '', '**[Repair costs](#costBreakdown)** · **[Shop questions](#shopInterrogation)** · **[Next steps](#nextStepsSummary)**', '', '\\par\\endgroup', '');
