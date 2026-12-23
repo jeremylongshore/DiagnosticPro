@@ -127,17 +127,20 @@ describe('queue rules', () => {
 });
 
 test('a retry still runs when the clock steps back while it waits', async () => {
+  // Its own database: a worker left over from another test could take the job.
+  const own = new (require('better-sqlite3'))(':memory:');
+  own.exec(db.prepare("SELECT sql FROM sqlite_master WHERE name = 'report_jobs'").get().sql);
   const realNow = Date.now;
-  const id = addSubmission('processing');
-  enqueueJob(db, id);
+  enqueueJob(own, 'a');
   const run = jest.fn().mockRejectedValueOnce(new Error('first try')).mockResolvedValue();
   const onError = () => { Date.now = () => realNow() - 60; };
   try {
-    createWorker({ db, run, onError, retryMs: 5 }).wake();
-    await until(() => jobRow(id).state === 'done', 'the retry', 3000);
+    createWorker({ db: own, run, onError, retryMs: 5 }).wake();
+    await until(() => own.prepare('SELECT state FROM report_jobs').get().state === 'done', 'the retry', 3000);
     expect(run).toHaveBeenCalledTimes(2);
   } finally {
     Date.now = realNow;
+    own.close();
   }
 });
 

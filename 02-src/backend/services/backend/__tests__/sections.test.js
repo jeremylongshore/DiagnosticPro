@@ -33,3 +33,22 @@ test.each([
 ])('accepts the heading style %s', (heading) => {
   expect(missingSections(completeReport().replace('4. QUESTIONS FOR YOUR SHOP', heading))).toEqual([]);
 });
+
+describe('links the model wrote from memory', () => {
+  const { withoutUncheckedLinks } = require('../reportSections.js');
+
+  test.each([
+    ['Owner support: https://www.trane.com/residential/en/owner-support/', 'Owner support: trane.com'],
+    ['See https://www.epa.gov/section608, then call.', 'See epa.gov, then call.'],
+    ['Visit https://yamahaoutboards.com.', 'Visit yamahaoutboards.com.'],
+    ['Read [the bulletin](https://static.nhtsa.gov/x?id=1) (www.example.org/a/b).', 'Read the bulletin (static.nhtsa.gov) (example.org).'],
+    ['Pay $4.99, part 90919-02258, 1/2 turn.', 'Pay $4.99, part 90919-02258, 1/2 turn.'],
+  ])('%s', (given, expected) => expect(withoutUncheckedLinks(given)).toBe(expected));
+
+  test('the sources section says nobody opened them, and the report stays complete', () => {
+    const report = withoutUncheckedLinks(completeReport());
+    expect(missingSections(report)).toEqual([]);
+    expect(parseFullAnalysis(report).sourceVerification[0]).toMatch(/not opened or checked/);
+    expect(report.match(/not opened or checked/g)).toHaveLength(1);
+  });
+});

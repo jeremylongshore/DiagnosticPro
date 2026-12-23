@@ -84,4 +84,24 @@ function missingSections(fullAnalysis) {
   return SECTIONS.filter(({ key }) => !parsed[key]).map(({ title }) => title);
 }
 
-module.exports = { SECTIONS, parseFullAnalysis, missingSections };
+const UNCHECKED_SOURCES = '- We have not opened or checked these sources. Ask the shop for the exact document it is relying on.';
+
+/**
+ * The model writes links from memory, and many lead nowhere. Keep the name of
+ * the site, drop the page address, and say the sources are unchecked.
+ */
+function withoutUncheckedLinks(text) {
+  const site = (url) => url.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split(/[/?#]/)[0];
+  const plain = text
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/gi, (_, label, url) => (/^https?:/i.test(label) ? site(url) : `${label} (${site(url)})`))
+    .replace(/(?:https?:\/\/|\bwww\.)[^\s<>()[\]"'*]+/gi, (url) => site(url) + (/[/?#]/.test(url.replace(/^https?:\/\//i, '')) ? /[.,;:!]*$/.exec(url)[0] : ''));
+  let last = 0;
+  return plain.split('\n').flatMap((line) => {
+    const heading = headingOf(line, last);
+    if (!heading) return [line];
+    last = heading.section.number;
+    return heading.section.key === 'sourceVerification' ? [line, UNCHECKED_SOURCES] : [line];
+  }).join('\n');
+}
+
+module.exports = { withoutUncheckedLinks, SECTIONS, parseFullAnalysis, missingSections };
