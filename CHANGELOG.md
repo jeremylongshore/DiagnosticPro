@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Report text is always typeset as plain text, the PDF renderer runs without
+  the server's environment, and it stops after two minutes. If it fails, the
+  simpler PDF is delivered instead.
+- Analysis starts only for paid or member submissions.
+
 ### Deployed 2026-12-17
 
 #### Added

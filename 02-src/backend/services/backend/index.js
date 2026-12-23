@@ -937,7 +937,7 @@ app.post('/analysisStatus', async (req, res) => {
 // ENDPOINT: Manual analyze diagnostic (idempotent)
 app.post('/analyzeDiagnostic', analysisLimiter, async (req, res) => {
   try {
-    const { submissionId, force } = req.body;
+    const { submissionId } = req.body;
 
     const row = db.prepare('SELECT * FROM diagnostic_submissions WHERE id = ?').get(submissionId);
     if (!row) {
@@ -949,13 +949,19 @@ app.post('/analyzeDiagnostic', analysisLimiter, async (req, res) => {
       payload: row.payload ? JSON.parse(row.payload) : {}
     };
 
-    // Allow re-trigger if force=true or stuck for >10 minutes
+    // Public route: a submission leaves 'pending' only through a verified
+    // payment or membership, so anything else has not been paid for.
+    if (!['paid', 'requeued', 'failed', 'processing', 'ready'].includes(row.status)) {
+      return res.status(402).json({ error: 'Payment required', code: 'PAYMENT_REQUIRED' });
+    }
+
+    // Allow re-trigger if stuck for >10 minutes
     const stuckThreshold = 10 * 60 * 1000;
     const isStuck = submissionData.status === 'processing' &&
       submissionData.processing_started_at &&
       (Date.now() - new Date(submissionData.processing_started_at).getTime()) > stuckThreshold;
 
-    if ((submissionData.status === 'processing' || submissionData.status === 'ready') && !force && !isStuck) {
+    if ((submissionData.status === 'processing' || submissionData.status === 'ready') && !isStuck) {
       // ok/path/analysisId are the fields the frontend startAnalysis() checks;
       // status/message kept for backward compat
       return res.json({
