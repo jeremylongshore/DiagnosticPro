@@ -26,11 +26,30 @@ function snapshot(db, days, email = '') {
   return { days, totals, cases };
 }
 
+// Real customers from finished form to download. Umami holds the steps before
+// this: visitors, then the "form-start" event.
+function funnel(db, days) {
+  return db.prepare(`WITH orders AS (
+    SELECT *, coalesce(stripe_session_id GLOB 'cs_live_*' AND amount_paid_cents > 0, 0) AS bought,
+      lower(trim(coalesce(json_extract(payload, '$.email'), ''))) AS email
+    FROM diagnostic_submissions WHERE julianday(created_at) >= julianday('now') - ?
+  ), marked AS (
+    SELECT *, email = '' OR email LIKE '%@intentsolutions.io' OR email LIKE '%@example.%' AS ours FROM orders
+  )
+  SELECT count(*) FILTER (WHERE ours) our_own_tests,
+    count(*) FILTER (WHERE NOT ours) form_finished,
+    count(*) FILTER (WHERE NOT ours AND bought) paid,
+    count(*) FILTER (WHERE NOT ours AND bought AND status = 'ready') report_ready,
+    count(*) FILTER (WHERE NOT ours AND bought AND delivered_at IS NOT NULL) downloaded,
+    count(*) FILTER (WHERE NOT ours AND bought AND status IN ('refunding', 'refunded')) refunded
+  FROM marked`).get(days);
+}
+
 if (require.main === module) {
   const days = Number(process.argv[2] || 30);
   if (!Number.isInteger(days) || days < 1 || !process.env.DB_PATH) throw Error('Set DB_PATH and supply positive whole days');
   const db = new Database(process.env.DB_PATH, { readonly: true, fileMustExist: true });
-  console.log(JSON.stringify(snapshot(db, days, (process.env.SUPPORT_EMAIL || '').trim().toLowerCase()), null, 2));
+  console.log(JSON.stringify({ funnel: funnel(db, days), ...snapshot(db, days, (process.env.SUPPORT_EMAIL || '').trim().toLowerCase()) }, null, 2));
   db.close();
 }
-module.exports = { snapshot };
+module.exports = { snapshot, funnel };

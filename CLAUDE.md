@@ -295,6 +295,12 @@ against the imported app; contracts that need a live Stripe client spawn
 Do not describe the live journey as a local unit test. It can create real
 submissions and must use the test target and test credentials.
 
+## Funnel
+
+Visitors and the `form-start` event are in Umami. Everything after that is counted
+from the database, without our own test orders:
+`docker exec diagnosticpro-backend node scripts/customer-ops.js 30`.
+
 ## Security invariants
 
 - Stripe and Whop webhook signatures must be verified in production.
