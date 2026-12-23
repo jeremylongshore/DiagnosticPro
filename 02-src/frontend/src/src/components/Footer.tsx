@@ -14,13 +14,13 @@ export default function Footer({ localSections = false }: { localSections?: bool
         <nav aria-label="Footer">
           <div className="footer-links">
             <a href={home + "#examples"}>Sample reports</a>
-            <a href="/questions/">Car repair questions</a>
             <a href="/shops/">Shop worksheet</a>
             <a href="/about">About</a>
           </div>
           <details>
             <summary>More links <ChevronDown aria-hidden size={16} /></summary>
             <div className="footer-more">
+              <a href="/questions/">Car repair questions</a>
               <a href={home + "#diagnostic-form"}>Start diagnosis</a>
               <a href={home + "#how-it-works"}>How it works</a>
               <a href={home + "#pricing"}>Pricing</a>
