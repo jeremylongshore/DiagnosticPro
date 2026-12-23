@@ -214,7 +214,7 @@ describe('POST /analyzeDiagnostic (mock LLM full run)', () => {
       message: 'Analysis started'
     });
 
-    // Route awaits processAnalysis, so by response time the record is terminal
+    await pollUntilStatus(analyzedId, 'ready');
     const sub = db.prepare('SELECT status, report_url FROM diagnostic_submissions WHERE id = ?').get(analyzedId);
     expect(sub.status).toBe('ready');
     expect(sub.report_url).toBe(`/reports/download/${analyzedId}`);

@@ -294,7 +294,8 @@ const DEFAULT_VISION_RESPONSE = JSON.stringify({
   caption: 'Coil-on-plug bank visible; P0301 highlighted on the OBD display.',
   ocr_text: 'P0301'
 });
-const DEFAULT_ANALYSIS_RESPONSE = '1. PRIMARY DIAGNOSIS\nP0301 cylinder 1 misfire, 88% confidence.\n2-15. Filler.';
+const { completeReport } = require('./helpers/complete-report.js');
+const DEFAULT_ANALYSIS_RESPONSE = completeReport('P0301 cylinder 1 misfire, 88% confidence.');
 function looksLikeVisionCall(body) {
   const msgs = body && body.messages;
   if (!Array.isArray(msgs)) return false;
@@ -312,6 +313,14 @@ const { getDb: getDbHandle } = require('../db');
 function rewireEvidenceUploads() {
   // env var already set at file-top
   return getDbHandle();
+}
+
+async function untilReady(submissionId) {
+  const read = getDbHandle().prepare('SELECT status FROM diagnostic_submissions WHERE id = ?');
+  for (let i = 0; i < 250 && read.get(submissionId).status !== 'ready'; i += 1) {
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  expect(read.get(submissionId).status).toBe('ready');
 }
 
 describe('post-pay vision-then-fuse end-to-end', () => {
@@ -347,6 +356,7 @@ describe('post-pay vision-then-fuse end-to-end', () => {
     dbHandle.prepare("UPDATE diagnostic_submissions SET status = 'paid' WHERE id = ?").run(submissionId);
     const analyze = await request(app).post('/analyzeDiagnostic').send({ submissionId });
     expect(analyze.status).toBe(200);
+    await untilReady(submissionId);
 
     // The vision call comes FIRST; then the analysis call carries photoItems.
     // mockCaptureCreate is called once for vision + once for analysis; the analysis
@@ -380,13 +390,12 @@ describe('post-pay vision-then-fuse end-to-end', () => {
 
     const analyze = await request(app).post('/analyzeDiagnostic').send({ submissionId });
     expect(analyze.status).toBe(200);
+    await untilReady(submissionId);
 
     const row = dbHandle.prepare('SELECT status, derived_json FROM evidence WHERE submission_id = ?').get(submissionId);
     expect(row.status).toBe('failed');
     expect(JSON.parse(row.derived_json).error).toBe('forced_vision_failure');
 
-    const subRow = dbHandle.prepare('SELECT status FROM diagnostic_submissions WHERE id = ?').get(submissionId);
-    expect(['ready', 'processing']).toContain(subRow.status);
   });
 
   test('ready work-order text is fused into the analysis prompt', async () => {
@@ -402,6 +411,7 @@ describe('post-pay vision-then-fuse end-to-end', () => {
 
     const analyze = await request(app).post('/analyzeDiagnostic').send({ submissionId });
     expect(analyze.status).toBe(200);
+    await untilReady(submissionId);
 
     const analysisCall = mockCaptureCreate.mock.calls.find((c) => !looksLikeVisionCall(c[0]));
     expect(analysisCall).toBeTruthy();

@@ -31,7 +31,7 @@ const analysis = {
 };
 
 describe('whiteglove report markdown (REQ-005 alignment)', () => {
-  test('emits all 15 section headings and the intake summary table', () => {
+  test('emits all 15 section headings and the intake summary table', async () => {
     const md = buildReportMarkdown(submission, analysis);
     expect(md).toContain('# DiagnosticPro Report');
     expect(md).toContain('| Field | Value |');
@@ -71,7 +71,7 @@ describe('whiteglove report markdown (REQ-005 alignment)', () => {
       recommendations: ['Replace doser and re-test'],
       sourceVerification: ['Paccar bulletin E197'],
     };
-    const result = generateWhiteglovePDF(submission, rich, out);
+    const result = await generateWhiteglovePDF(submission, rich, out);
     expect(result.bytes).toBeGreaterThan(8_000);
     const head = Buffer.alloc(5);
     const fd = fs.openSync(out, 'r');

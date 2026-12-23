@@ -14,6 +14,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   simpler PDF is delivered instead.
 - Analysis starts only for paid or member submissions.
 
+### Changed
+
+- Paid reports are queued in SQLite. A report that was running when the server
+  stopped is picked up again at the next start, and each one gets three tries.
+- A report is delivered only when the AI reply is complete and has all 15
+  sections. The text is saved before the PDF is made, so a failed PDF does not
+  need a second AI call.
+- PDFs are typeset without blocking other requests.
+- `POST /analyzeDiagnostic` answers as soon as the report is queued.
+
+### Fixed
+
+- Numbered lists inside a report section no longer cut that section short.
+
 ### Deployed 2026-12-17
 
 #### Added

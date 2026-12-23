@@ -18,8 +18,9 @@ delete process.env.LLM_FRAMEWORK_VERSION;
 // LLM isolated at the `openai` module boundary (no prod-code mock branch).
 // The openai client never touches global.fetch here, so the per-test Whop
 // fetch mocks below stay authoritative for Whop API traffic.
+const { completeReport } = require('./helpers/complete-report.js');
 const mockLlmCreate = jest.fn(async () => ({
-  choices: [{ message: { content: '1. PRIMARY DIAGNOSIS\nUnit-canned member-path report. Confidence 90%.\n\n15. NEXT STEPS SUMMARY\n- step' } }]
+  choices: [{ message: { content: completeReport('Unit-canned member-path report. Confidence 90%.') } }]
 }));
 jest.mock('openai', () =>
   jest.fn().mockImplementation(() => ({
