@@ -214,6 +214,8 @@ Core routes in `02-src/backend/services/backend/index.js`:
 | `POST`   | `/analyzeDiagnostic`                  | Queues or re-triggers analysis                                             |
 | `POST`   | `/analysisStatus`                     | Returns analysis status                                                    |
 | `GET`    | `/reports/content`                    | The report as data for the live page; needs `x-report-key`                 |
+| `POST`   | `/reports/shop-link`                  | Owner turns the shop's link on or off; needs `x-report-key`                |
+| `GET`    | `/reports/shop`                       | Machine and tests only, for the shop; needs `x-shop-key`                   |
 | `GET`    | `/reports/signed-url`                 | Trades `x-report-key` for one-hour PDF URLs when ready                     |
 | `GET`    | `/reports/download/:submissionId`     | Streams a local PDF; needs a signed URL                                    |
 | `GET`    | `/view/:submissionId`                 | Shows the PDF inline; needs a signed URL                                   |

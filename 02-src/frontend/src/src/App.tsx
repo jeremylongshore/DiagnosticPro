@@ -17,6 +17,7 @@ const AcceptableUse = React.lazy(() => import("./pages/AcceptableUse"));
 const NotFound = React.lazy(() => import("./pages/NotFound"));
 const PaymentSuccess = React.lazy(() => import("./components/PaymentSuccess"));
 const Report = React.lazy(() => import("./pages/Report"));
+const ShopReport = React.lazy(() => import("./pages/ShopReport"));
 const EquipmentLanding = React.lazy(() => import("./pages/EquipmentLanding"));
 // Whop OAuth callback kept for later; route not linked from the public UI.
 const AuthCallback = React.lazy(() => import("./pages/AuthCallback"));
@@ -58,6 +59,7 @@ const App = () => (
               <Route path="/success" element={<PaymentSuccess />} />
               <Route path="/payment-success" element={<PaymentSuccess />} />
               <Route path="/report/:reportId" element={<Report />} />
+              <Route path="/report/:reportId/shop" element={<ShopReport />} />
               <Route path="/equipment/:equipmentSlug" element={<EquipmentLanding />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

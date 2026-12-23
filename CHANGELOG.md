@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Owners can give the shop its own link, which shows only the tests, and turn it
+  off at any time.
 - The report opens as a live page: the decision, the next test, money on hold,
   quote lines, a message for the shop and a one-page sheet to print.
 - Each new report is also stored as checked data: the decision, tests with their

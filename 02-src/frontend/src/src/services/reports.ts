@@ -4,6 +4,11 @@
  * retired with the 2026 self-host migration.)
  */
 
+import { getEnv } from '../lib/env';
+
+// Empty means same origin: Caddy proxies the API paths.
+const apiBase = () => getEnv('VITE_API_GATEWAY_URL') || getEnv('VITE_API_BASE') || '';
+
 export type FailureStatus = 'failed' | 'refunding' | 'refunded';
 
 const REFUND_TIMING = 'Banks usually take 5 to 10 business days to show it.';
@@ -57,6 +62,7 @@ export interface ReportContent {
   problem: string;
   brief: { cause: string; confidence: string; safety: string; next: string };
   plan: ReportPlan | null;
+  shopKey: string | null;
   sections: Record<string, string | string[]>;
 }
 
@@ -71,14 +77,38 @@ export async function fetchReport(id: string, key: string): Promise<ReportConten
   }
 }
 
+export interface ShopContent { machine: string; tests: { name: string; how: string }[] }
+
+export const shopLink = (id: string, key: string) => `${window.location.origin}/report/${id}/shop#${key}`;
+
+/** Turn the shop's link on or off. Returns its key, or null when it is off. */
+export async function setShopLink(id: string, key: string, on: boolean): Promise<string | null> {
+  const response = await fetch(`${apiBase()}/reports/shop-link`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-report-key': key },
+    body: JSON.stringify({ submissionId: id, on })
+  });
+  if (!response.ok) throw new Error('That did not work. Try again in a minute.');
+  return (await response.json()).shopKey;
+}
+
+/** What the shop sees, 'off' when the owner closed the link, or null on a bad connection. */
+export async function fetchShop(id: string, key: string): Promise<ShopContent | 'off' | null> {
+  try {
+    const response = await fetch(`${apiBase()}/reports/shop?submissionId=${encodeURIComponent(id)}`, { headers: { 'x-shop-key': key } });
+    if (response.status === 403 || response.status === 404) return 'off';
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Trade the report key for PDF URLs that work for an hour. */
 export const fetchPdfUrls = (id: string, key: string) => privateGet('/reports/signed-url', id, key);
 
 async function privateGet(path: string, id: string, key: string): Promise<Response> {
-  const { getEnv } = await import('../lib/env');
-  const base = getEnv('VITE_API_GATEWAY_URL') || getEnv('VITE_API_BASE') || '';
   const apiKey = getEnv('VITE_API_KEY');
-  return fetch(`${base}${path}?submissionId=${encodeURIComponent(id)}`, {
+  return fetch(`${apiBase()}${path}?submissionId=${encodeURIComponent(id)}`, {
     headers: { 'x-report-key': key, ...(apiKey && { 'x-api-key': apiKey }) }
   });
 }
@@ -97,11 +127,7 @@ export async function downloadReport(id: string, key: string): Promise<void> {
  */
 export async function getDiagnosticStatus(diagnosticId: string): Promise<{ data: DiagnosticStatus | null; status: number; error?: string }> {
   try {
-    const { getEnv } = await import('../lib/env');
-    // Empty base = same-origin relative path (self-host: Caddy proxies API paths)
-    const apiBase = getEnv('VITE_API_GATEWAY_URL') || getEnv('VITE_API_BASE') || '';
-
-    const response = await fetch(`${apiBase}/analysisStatus`, {
+      const response = await fetch(`${apiBase()}/analysisStatus`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ submissionId: diagnosticId })

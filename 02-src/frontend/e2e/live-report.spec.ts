@@ -66,3 +66,38 @@ test('has no automated accessibility violations', async ({ page }) => {
   await page.getByRole('button', { name: 'Show the shop' }).click();
   expect(await found()).toEqual([]);
 });
+
+test('the owner can copy a shop link and turn it off', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const sent: unknown[] = [];
+  await page.route('**/reports/shop-link', (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { shopKey: route.request().postDataJSON().on ? 'shop_key' : null } });
+  });
+  await open(page);
+  await page.getByRole('button', { name: 'Copy shop link' }).click();
+  await expect(page.getByText('Shop link copied.')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/report\/diag_test\/shop#shop_key$/);
+  await page.getByRole('button', { name: 'Turn off shop link' }).click();
+  await expect(page.getByText('The shop link is off.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Turn off shop link' })).toHaveCount(0);
+  expect(sent).toEqual([{ submissionId: 'diag_test', on: true }, { submissionId: 'diag_test', on: false }]);
+});
+
+test('the shop page fits a phone, prints on one page and explains a closed link', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/analytics.intentsolutions.io/**', (route) => route.abort());
+  await page.route('**/reports/shop?*', (route) => route.request().headers()['x-shop-key'] === 'shop_key'
+    ? route.fulfill({ json: { machine: sample.machine, tests: sample.plan.tests } }) : route.fulfill({ status: 403, json: {} }));
+  await page.goto('/report/diag_test/shop#shop_key');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Please run these tests before quoting parts.');
+  await expect(page.getByText(firstTest.name)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/shop-390.png`, fullPage: true });
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
+  expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+  await page.goto('about:blank');
+  await page.goto('/report/diag_test/shop#old');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This link is turned off.');
+});
