@@ -291,3 +291,30 @@ test('P1-05 PDF download + text contains photo-evidence citation', async ({ requ
   ev('P1-05', { estimateHits });
   expect(estimateHits.length).toBeGreaterThanOrEqual(1);
 });
+
+test('P1-06 the private link opens the live report, and the shop link shows only the tests', async ({ browser, request }, testInfo) => {
+  test.skip(!PAY_READY, PAY_BLOCKED);
+  test.skip(!submissionId, 'no submission');
+  const owner = await browser.newPage({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  await owner.goto(`/report/${submissionId}#${await reportKeyFor(request, checkoutSessionId)}`);
+  await expect(owner.locator('.live-report h1')).toBeVisible();
+  await expect(owner.locator('.next-test')).toBeInViewport({ ratio: 1 });
+  const amounts = (await owner.locator('.quote').innerText()).match(/\$[\d,.]+/g) ?? [];
+  expect(amounts).toContain('$318.75');
+  await owner.screenshot({ path: testInfo.outputPath('live-report.png'), fullPage: true });
+
+  await owner.getByRole('button', { name: 'Copy shop link' }).click();
+  await expect(owner.getByText('Shop link copied.')).toBeVisible();
+  const shopUrl = await owner.evaluate(() => navigator.clipboard.readText());
+  const shop = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await shop.goto(shopUrl);
+  await expect(shop.getByRole('heading', { level: 1 })).toContainText('Please run these tests');
+  expect(await shop.locator('body').innerText()).not.toMatch(/\$|@|318\.75/);
+  await shop.screenshot({ path: testInfo.outputPath('shop.png'), fullPage: true });
+
+  await owner.getByRole('button', { name: 'Turn off shop link' }).click();
+  await expect(owner.getByText('The shop link is off.')).toBeVisible();
+  await shop.reload();
+  await expect(shop.getByRole('heading', { level: 1 })).toHaveText('This link is turned off.');
+  ev('P1-06', { amounts });
+});
