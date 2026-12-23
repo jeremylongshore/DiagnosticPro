@@ -9,9 +9,10 @@ import Pricing from "@/components/Pricing";
 import Footer from "@/components/Footer";
 import type { FormData } from "@/components/DiagnosticForm";
 import { loadDraft } from "@/lib/draft";
+import { load } from "@/lib/page";
 
-const DiagnosticReview = lazy(() => import("@/components/DiagnosticReview"));
-const PaymentSuccess = lazy(() => import("@/components/PaymentSuccess"));
+const DiagnosticReview = lazy(() => load(() => import("@/components/DiagnosticReview")));
+const PaymentSuccess = lazy(() => load(() => import("@/components/PaymentSuccess")));
 
 const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
   const [currentStep, setCurrentStep] = useState<"form" | "review" | "success">("form");
