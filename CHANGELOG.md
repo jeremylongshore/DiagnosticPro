@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The refund promise appears beside the pay button, and Privacy, Terms and About
+  now match it and describe what is sent to the AI provider.
 - Phone photos of any size are shrunk before the size check, and attachments
   upload as soon as they are chosen. Payment waits until uploads finish, and a
   failed upload says why and can be retried.

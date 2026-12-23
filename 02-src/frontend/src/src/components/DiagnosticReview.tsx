@@ -396,6 +396,10 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
                     {isProcessing ? "Saving your data..." : "Preparing payment..."}
                   </div>
                 )}
+                <p className="text-sm mt-4">
+                  <strong>Your money back.</strong> If we can&apos;t deliver your report, we refund you
+                  automatically. Not satisfied? Email support@diagnosticpro.io within 30 days for a full refund.
+                </p>
                 <p className="text-xs text-muted-foreground mt-4">
                   After payment, your report opens on the next page. We also email you a private link to it.
                 </p>
