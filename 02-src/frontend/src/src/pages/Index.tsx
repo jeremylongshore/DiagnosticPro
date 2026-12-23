@@ -8,14 +8,21 @@ import SuccessStories from "@/components/SuccessStories";
 import Pricing from "@/components/Pricing";
 import Footer from "@/components/Footer";
 import type { FormData } from "@/components/DiagnosticForm";
+import { loadDraft } from "@/lib/draft";
 
 const DiagnosticReview = lazy(() => import("@/components/DiagnosticReview"));
 const PaymentSuccess = lazy(() => import("@/components/PaymentSuccess"));
 
 const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
   const [currentStep, setCurrentStep] = useState<"form" | "review" | "success">("form");
-  const [reviewOrder, setReviewOrder] = useState(false);
-  const [formData, setFormData] = useState<FormData | null>(null);
+  // A draft for other equipment does not belong on this equipment's page.
+  const [saved] = useState(() => {
+    const draft = loadDraft();
+    const type = draft?.formData.equipmentType;
+    return !initialEquipmentType || !type || type === initialEquipmentType ? draft : null;
+  });
+  const [reviewOrder, setReviewOrder] = useState(saved?.reviewOrder ?? false);
+  const [formData, setFormData] = useState<FormData | null>(saved?.formData ?? null);
 
   // The browser may resolve a footer link before this lazy route mounts.
   useEffect(() => {

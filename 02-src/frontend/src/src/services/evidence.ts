@@ -53,6 +53,13 @@ function authHeaders(evidenceToken = ''): Record<string, string> {
   return headers;
 }
 
+// The server's own sentence when it sent one; never raw JSON or a status code.
+async function failure(res: Response, fallback: string): Promise<Error> {
+  if (res.status === 429) return new Error('Too many uploads at once. Wait a minute, then try again.');
+  const body = await res.json().catch(() => null);
+  return new Error(typeof body?.error === 'string' ? body.error : fallback);
+}
+
 async function listEvidenceRaw(submissionId: string, evidenceToken = ''): Promise<ListEvidenceResponse> {
   const res = await fetch(`${BASE}/evidence/${encodeURIComponent(submissionId)}`, {
     method: 'GET',
@@ -60,7 +67,7 @@ async function listEvidenceRaw(submissionId: string, evidenceToken = ''): Promis
     credentials: 'omit'
   });
   if (!res.ok) {
-    throw new Error(`list evidence failed: ${res.status} ${await res.text()}`);
+    throw await failure(res, 'Could not load your attachments.');
   }
   return (await res.json()) as ListEvidenceResponse;
 }
@@ -76,8 +83,7 @@ async function uploadEvidenceRaw(submissionId: string, blob: Blob, filename: str
     credentials: 'omit'
   });
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`upload evidence failed: ${res.status} ${text}`);
+    throw await failure(res, 'The upload did not finish.');
   }
   return (await res.json()) as { evidence: EvidenceItem };
 }
@@ -99,8 +105,7 @@ async function uploadDocumentRaw(
     credentials: 'omit'
   });
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`upload document failed: ${res.status} ${text}`);
+    throw await failure(res, 'The upload did not finish.');
   }
   return (await res.json()) as { evidence: EvidenceItem };
 }
@@ -112,7 +117,7 @@ async function deleteEvidenceRaw(submissionId: string, evidenceId: string, evide
     credentials: 'omit'
   });
   if (!res.ok && res.status !== 204) {
-    throw new Error(`delete evidence failed: ${res.status} ${await res.text()}`);
+    throw await failure(res, 'Could not remove that file. Try again.');
   }
 }
 

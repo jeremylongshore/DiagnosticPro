@@ -9,6 +9,7 @@ export interface CompressOptions {
   maxLongEdge?: number;
   mimeType?: 'image/jpeg' | 'image/webp' | 'image/png';
   quality?: number;
+  maxBytes?: number;
 }
 
 const DEFAULT_MAX_LONG_EDGE = 1280;
@@ -85,16 +86,16 @@ export async function compressImage(file: Blob | File, opts: CompressOptions = {
   });
 }
 
-/**
- * Validates the file before compression/upload. Pure.
- */
-export function validatePhotoFile(file: { type?: string; size?: number }): { ok: true } | { ok: false; error: string } {
-  const allowed = new Set(['image/jpeg', 'image/png', 'image/webp']);
-  if (!file.type || !allowed.has(String(file.type).toLowerCase())) {
-    return { ok: false, error: 'unsupported_mime' };
-  }
-  const size = Number(file.size);
-  if (!Number.isFinite(size) || size <= 0) return { ok: false, error: 'invalid_size' };
-  if (size > 2 * 1024 * 1024) return { ok: false, error: 'file_too_large' };
-  return { ok: true };
+export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+export const isPhoto = (file: { type?: string }) => PHOTO_TYPES.has(String(file.type).toLowerCase());
+
+/** Shrink a photo of any size to one the server accepts. Throws a message the customer can act on. */
+export async function preparePhoto(file: File, opts: CompressOptions = {}): Promise<Blob> {
+  if (!isPhoto(file)) throw new Error('Use a JPEG, PNG or WebP photo.');
+  if (!file.size) throw new Error('That photo is empty. Choose another one.');
+  const photo = await compressImage(file, opts);
+  if (photo.size > (opts.maxBytes ?? MAX_PHOTO_BYTES)) throw new Error('This browser could not shrink that photo. Try a smaller one.');
+  return photo;
 }

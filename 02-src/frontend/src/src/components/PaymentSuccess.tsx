@@ -3,6 +3,7 @@ import { CheckCircle, Download, Clock, AlertCircle, RefreshCw } from "lucide-rea
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
+import { clearDraft } from "@/lib/draft";
 import { FAILURE_COPY, isFailure } from "@/services/reports";
 
 const PaymentSuccess = () => {
@@ -18,6 +19,7 @@ const PaymentSuccess = () => {
     const urlParams = new URLSearchParams(window.location.search);
     const sessionId = urlParams.get('session_id');
     const submissionId = urlParams.get('submission_id');
+    if (sessionId || submissionId) clearDraft(); // this order is placed
 
     if (sessionId) {
       // New Buy Button flow: session_id → /checkout/session → client_reference_id

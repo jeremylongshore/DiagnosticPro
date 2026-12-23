@@ -224,7 +224,10 @@ Core routes in `02-src/backend/services/backend/index.js`:
 Evidence limits are three photos at 2 MiB each and five documents at 10 MiB
 each. Documents are parsed before prompt construction; extracted text is
 bounded. Scanned PDFs can be retained with `needs_ocr` status but are not
-treated as understood evidence. The evidence token is scoped to a submission,
+treated as understood evidence. A photo of a work order goes through the document
+route, waits as `uploaded`, and is transcribed after payment (`transcribe` in
+`evidence/vision.js`); if it cannot be read, the prompt tells the report to say
+so. The evidence token is scoped to a submission,
 hashed at rest, and mutations are rejected after payment.
 
 The SQLite schema and migrations are in `db.js`. Do not reintroduce Firestore

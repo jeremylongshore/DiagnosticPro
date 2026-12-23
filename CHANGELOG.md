@@ -14,8 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   simpler PDF is delivered instead.
 - Analysis starts only for paid or member submissions.
 
+### Added
+
+- A work order or estimate can be photographed. It is transcribed after payment,
+  and the report says so when a photo could not be read.
+- "Other" asks for the actual make, model, or setting.
+- The unfinished form survives a refresh, in that browser tab only.
+
 ### Changed
 
+- Phone photos of any size are shrunk before the size check, and attachments
+  upload as soon as they are chosen. Payment waits until uploads finish, and a
+  failed upload says why and can be retried.
 - Paid reports are queued in SQLite. A report that was running when the server
   stopped is picked up again at the next start, and each one gets three tries.
 - A report is delivered only when the AI reply is complete and has all 15

@@ -25,6 +25,9 @@ const DOCUMENT_MIME = new Set([
   'application/json'
 ]);
 
+// Photos of paperwork. Read by the vision model after payment, not on upload.
+const IMAGE_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
 const TEXT_MIME = new Set(['text/plain', 'text/csv', 'application/json']);
 const DOCUMENT_KIND = new Set(['work_order', 'document']);
 
@@ -95,7 +98,7 @@ function validateDocumentUpload({
   maxBytes = DEFAULT_MAX_DOCUMENT_BYTES,
   maxDocuments = DEFAULT_MAX_DOCUMENTS
 }) {
-  if (!mime || !DOCUMENT_MIME.has(String(mime).toLowerCase())) {
+  if (!mime || !(DOCUMENT_MIME.has(mime) || IMAGE_MIME.has(mime))) {
     return { ok: false, error: 'unsupported_mime' };
   }
   const size = Number(bytes);
@@ -258,6 +261,7 @@ async function extractDocumentText(
 }
 
 module.exports = {
+  IMAGE_MIME,
   DOCUMENT_MIME,
   DOCUMENT_KIND,
   DEFAULT_MAX_DOCUMENT_BYTES,

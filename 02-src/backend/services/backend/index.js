@@ -24,6 +24,7 @@ const {
 const {
   DEFAULT_MAX_DOCUMENT_BYTES,
   DEFAULT_MAX_DOCUMENTS,
+  IMAGE_MIME,
   normalizeDocumentKind,
   detectDocumentMime,
   validateDocumentUpload,
@@ -33,6 +34,7 @@ const {
   resolveVisionConfig,
   makeVisionProvider,
   describeImages,
+  transcribeDocuments,
   evidenceFileReader,
   applyVisionResults
 } = require('./evidence/vision.js');
@@ -453,7 +455,8 @@ app.post('/evidence/:submissionId/document', evidenceLimiter, (req, res) => {
         "SELECT COUNT(*) AS count FROM evidence WHERE submission_id = ? AND kind IN ('work_order', 'document') AND status != 'deleted'"
       ).get(submissionId).count;
 
-      const detectedMime = detectDocumentMime(
+      const imageMime = detectedImageMime(req.file.buffer);
+      const detectedMime = imageMime || detectDocumentMime(
         req.file.buffer,
         req.file.mimetype,
         req.file.originalname
@@ -469,7 +472,8 @@ app.post('/evidence/:submissionId/document', evidenceLimiter, (req, res) => {
         return evidenceError(res, status, validation.error.toUpperCase(), validation.error.replaceAll('_', ' '));
       }
 
-      const extracted = await extractDocumentText(
+      // A photo costs money to read, so it waits for payment.
+      const extracted = imageMime ? { ok: true, status: 'uploaded' } : await extractDocumentText(
         req.file.buffer,
         detectedMime,
         path.basename(req.file.originalname || 'document')
@@ -482,11 +486,11 @@ app.post('/evidence/:submissionId/document', evidenceLimiter, (req, res) => {
           submissionId,
           error: { code: extracted.error, message: extracted.detail || extracted.error }
         });
-        return evidenceError(res, 422, 'DOCUMENT_PARSE_FAILED', 'We could not read that document. Try a text-based PDF, DOCX, TXT, CSV, or JSON file.');
+        return evidenceError(res, 422, 'DOCUMENT_PARSE_FAILED', 'We could not read that document. Try a photo of it, or a text-based PDF, DOCX, TXT, CSV, or JSON file.');
       }
 
       const evidenceId = `ev_${crypto.randomUUID()}`;
-      const filename = `${evidenceId}${documentExtension(detectedMime)}`;
+      const filename = `${evidenceId}${evidenceExtension(detectedMime) || documentExtension(detectedMime)}`;
       const relativePath = path.join(submissionId, filename);
       const submissionDir = path.join(EVIDENCE_UPLOADS_DIR, submissionId);
       const filePath = path.join(submissionDir, filename);
@@ -1655,6 +1659,31 @@ async function processAnalysis(job, payload) {
     });
   }
 
+  // Photographed paperwork: read each page not already read by an earlier try.
+  const pages = db.prepare(
+    "SELECT id, kind, path, mime, original_name FROM evidence WHERE submission_id = ? AND kind IN ('work_order', 'document') AND mime LIKE 'image/%' AND status NOT IN ('ready', 'deleted') ORDER BY created_at ASC"
+  ).all(submissionId);
+  let unreadPages = [];
+  if (pages.length) {
+    try {
+      const cfg = resolveVisionConfig();
+      const { transcribe } = makeVisionProvider({
+        openai: new OpenAI({ apiKey: cfg.apiKey, baseURL: cfg.baseURL }), modelName: cfg.modelName
+      });
+      const results = await transcribeDocuments({
+        rows: pages,
+        readFile: evidenceFileReader(),
+        transcribe,
+        log: (e) => logStructured({ phase: 'documentPhoto', status: 'warn', reqId, submissionId, ...e })
+      });
+      applyVisionResults({ results, db });
+      unreadPages = results.filter((r) => !r.ok).map((r) => r.row);
+    } catch (err) {
+      unreadPages = pages;
+      logStructured({ phase: 'documentPhoto', status: 'degraded', reqId, submissionId, error: { message: err?.message || String(err) } });
+    }
+  }
+
   // Document evidence is parsed at upload time. Only bounded, successfully
   // extracted text is fused into the AI request; scanned PDFs remain visible
   // to the customer as `needs_ocr` but are never represented as if they were
@@ -1708,6 +1737,13 @@ async function processAnalysis(job, payload) {
       error: { message: documentErr?.message || String(documentErr) }
     });
   }
+
+  // The customer paid believing we read these, so the report has to say we did not.
+  documentItems.push(...unreadPages.map((row) => ({
+    kind: row.kind,
+    label: row.original_name || row.id,
+    unreadable: true
+  })));
 
   // Call the LLM (OpenAI gpt-4o via the OpenAI-compatible client). Evidence
   // flows into CUSTOMER_DATA_BLOCK through explicit provenance blocks.

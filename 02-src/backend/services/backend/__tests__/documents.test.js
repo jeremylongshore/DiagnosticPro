@@ -41,7 +41,7 @@ describe('document evidence helpers', () => {
       existingCount: 0
     })).toEqual({ ok: true });
     expect(validateDocumentUpload({
-      mime: 'image/png',
+      mime: 'image/gif',
       bytes: 1000,
       existingCount: 0
     })).toEqual({ ok: false, error: 'unsupported_mime' });

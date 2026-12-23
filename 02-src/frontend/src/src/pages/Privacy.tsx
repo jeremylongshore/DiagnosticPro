@@ -21,7 +21,7 @@ const Privacy = () => {
                 <strong>Sound clips</strong> stay in your browser. Recording starts only when you choose Record sound and allow microphone access. You can preview or discard a recording before using it. We receive and store the measurement summary with your submission and include it in AI analysis.</li>
               <li><strong>My garage</strong> saves equipment details and repair notes in this browser when you choose Save. Use Forget saved details to remove a profile. Loaded details are submitted with your form.</li>
               <li><strong>Optional photos</strong> you choose to attach to your submission (up to three per
-                submission, JPEG/PNG/WebP, max 2 MB each). Photo attachments are entirely optional; you
+                submission, JPEG/PNG/WebP, shrunk on your device before upload). Photo attachments are entirely optional; you
                 can complete a purchase without ever attaching an image.
               </li>
             </ul>

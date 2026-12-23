@@ -1,24 +1,18 @@
-import { validatePhotoFile } from "../imageCompress";
+import { MAX_PHOTO_BYTES, preparePhoto } from "../imageCompress";
 
-describe('validatePhotoFile', () => {
-  test('accepts jpeg/png/webp under 2 MiB', () => {
-    expect(validatePhotoFile({ type: 'image/jpeg', size: 1024 })).toEqual({ ok: true });
-    expect(validatePhotoFile({ type: 'image/png', size: 2 * 1024 * 1024 - 1 })).toEqual({ ok: true });
-    expect(validatePhotoFile({ type: 'image/webp', size: 500_000 })).toEqual({ ok: true });
+const file = (type: string, size: number) => new File([new Uint8Array(size)], "photo", { type });
+
+// jsdom has no canvas, so compression hands the file back untouched here. The
+// real shrink is covered in a browser by e2e/phone-intake.spec.ts.
+describe('preparePhoto', () => {
+  test.each(['image/jpeg', 'image/png', 'image/webp'])('accepts %s', async (type) => {
+    await expect(preparePhoto(file(type, 1024))).resolves.toBeInstanceOf(Blob);
   });
-
-  test('rejects unsupported mimes', () => {
-    expect(validatePhotoFile({ type: 'image/gif', size: 1024 })).toMatchObject({ ok: false, error: 'unsupported_mime' });
-    expect(validatePhotoFile({ type: '', size: 1024 })).toMatchObject({ ok: false, error: 'unsupported_mime' });
+  test('refuses other types and empty files with a reason', async () => {
+    await expect(preparePhoto(file('image/gif', 1024))).rejects.toThrow('JPEG, PNG or WebP');
+    await expect(preparePhoto(file('image/png', 0))).rejects.toThrow('empty');
   });
-
-  test('rejects oversize files (>= 2 MiB + 1)', () => {
-    expect(validatePhotoFile({ type: 'image/png', size: 2 * 1024 * 1024 + 1 })).toMatchObject({ ok: false, error: 'file_too_large' });
-  });
-
-  test('rejects zero/negative size', () => {
-    expect(validatePhotoFile({ type: 'image/png', size: 0 })).toMatchObject({ ok: false, error: 'invalid_size' });
-    expect(validatePhotoFile({ type: 'image/png', size: -5 })).toMatchObject({ ok: false, error: 'invalid_size' });
-    expect(validatePhotoFile({ type: 'image/png' })).toMatchObject({ ok: false, error: 'invalid_size' });
+  test('refuses a photo that is still too big after shrinking', async () => {
+    await expect(preparePhoto(file('image/png', MAX_PHOTO_BYTES + 1))).rejects.toThrow('could not shrink');
   });
 });
