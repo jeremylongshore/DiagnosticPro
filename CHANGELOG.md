@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The car repair question guide answers 40 owner questions with public references, checks to discuss with a shop and related questions.
 
+- Three full sample reports (semi, outboard, home AC) open from the front page
+  before payment. They replace the short written examples.
 - Public pages show at once and stay on screen while the app loads. Fonts come
   from our own site, phones get a smaller hero picture, and a page that loses
   its connection while loading tries again before showing an error.
@@ -64,6 +66,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A page whose first files are lost, as when a phone changes network, reloads
+  itself once and then offers a button instead of staying stuck.
 - Truck codes at the most severe level tell the owner to stop, not to limit use.
   A tripped AC breaker stays off until electrical faults are ruled out, and
   tests done with the power off come first.

@@ -19,7 +19,15 @@ try {
     createElement(StaticRouter, { location: "/about" }, createElement(About))
   );
   const template = await readFile("dist/index.html", "utf8");
-  await writeFile("dist/app-shell.html", template.replace("</head>", '<meta name="robots" content="noindex,nofollow"></head>'));
+  const shell = template.replace("</head>", '<meta name="robots" content="noindex,nofollow"></head>');
+  await writeFile("dist/app-shell.html", shell);
+  // Production serves only files that exist, so a sample needs its own to open
+  // from a shared link or a refresh.
+  const { samples } = await vite.ssrLoadModule("/src/src/data/samples/index.ts");
+  for (const { slug } of samples) {
+    await mkdir(`dist/sample/${slug}`, { recursive: true });
+    await writeFile(`dist/sample/${slug}/index.html`, shell);
+  }
   const manifest = JSON.parse(await readFile("dist/.vite/manifest.json", "utf8"));
   // The two fonts every page draws its first words with.
   const fonts = (await readdir("dist/assets")).filter(file => /^(inter|syne)-latin-wght-normal/.test(file));

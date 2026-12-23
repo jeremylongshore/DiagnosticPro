@@ -25,6 +25,10 @@ The intake headings and checklist share the same order. Use the graphite checkli
 
 Separate illustrative costs from the sample recommendation when the symptom differs. The price panel covers one report. Keep proposed packs and the free worksheet outside that panel. The shared footer uses local section links on intake routes to preserve unsent work.
 
+## Sample reports
+
+`data/samples/` holds three full reports. The owners and quotes are made up; the reports are what the production AI wrote, unedited. `/sample/:slug` opens them in the same page customers get, with a sample label on the first screen. Never edit a report's text by hand: generate it again. A technician reviews the repair advice before a new or regenerated sample goes live.
+
 ## About, checkout and report delivery
 
 Keep product links, support and legal pages visible in the short footer. Secondary destinations live under the native More links disclosure. About also groups the related sites under a disclosure and keeps the facts table readable without horizontal scrolling.
