@@ -106,13 +106,14 @@ function createWorker({ db, run, onError, log = () => {}, leaseMs = LEASE_MS, po
       error = err || new Error('unknown error');
     }
     clearInterval(heartbeat);
+    const now = Date.now();
     const outcome = db.transaction(() => {
-      const result = settleJob(db, job, error, { maxAttempts, retryMs });
+      const result = settleJob(db, job, error, { now, maxAttempts, retryMs });
       if (result === 'retry' || result === 'failed') onError(job, error, result);
       return result;
     })();
     log({ phase: 'reportJob', status: outcome, submissionId: job.submission_id, attempt: job.attempts, ...(error && { error: { message: error.message } }) });
-    if (outcome === 'retry') setTimeout(wake, retryMs * job.attempts + 1).unref();
+    if (outcome === 'retry') wakeAt(now + retryMs * job.attempts);
   }
 
   function tick() {
@@ -124,6 +125,14 @@ function createWorker({ db, run, onError, log = () => {}, leaseMs = LEASE_MS, po
         .catch((err) => log({ phase: 'reportJob', status: 'error', submissionId: job.submission_id, error: { message: err.message } }))
         .finally(() => { active -= 1; wake(); });
     }
+  }
+
+  // Timers and the wall clock can disagree, so check the time before waking: a
+  // job that is not due yet would otherwise be left for the next poll.
+  function wakeAt(due) {
+    const wait = due - Date.now();
+    if (wait > 0) setTimeout(() => wakeAt(due), wait).unref();
+    else wake();
   }
 
   function wake() {
