@@ -40,6 +40,7 @@ const {
 } = require('./evidence/vision.js');
 const { startSweeper } = require('./evidence/sweeper.js');
 const { parseFullAnalysis, missingSections } = require('./reportSections.js');
+const { makePlan } = require('./reportPlan.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
 const { oweRefund, createRefunder } = require('./refunds.js');
 const { queueEmail, mailTransport, createMailer } = require('./emails.js');
@@ -1520,6 +1521,7 @@ async function processAnalysis(job, payload) {
   const savedText = db.prepare('SELECT full_analysis FROM analyses WHERE id = ?').get(submissionId)?.full_analysis;
   if (savedText && missingSections(savedText).length === 0) {
     const detectedCodes = extractDiagnosticCodes(payload);
+    await savePlan(job, payload, savedText);
     return await deliverReport(job, { fullAnalysis: savedText, detectedCodes }, payload);
   }
 
@@ -1702,7 +1704,35 @@ async function processAnalysis(job, payload) {
   db.prepare('UPDATE analyses SET full_analysis = ?, sections = ?, updated_at = ? WHERE id = ?')
     .run(analysis.fullAnalysis, JSON.stringify(parseFullAnalysis(analysis.fullAnalysis)), new Date().toISOString(), submissionId);
 
+  await savePlan(job, payload, analysis.fullAnalysis);
   await deliverReport(job, analysis, payload);
+}
+
+// The report's decision as data (reportPlan.js). Optional: the paid report never
+// waits long for it or fails because of it.
+async function savePlan(job, payload, report) {
+  const { submission_id: submissionId, req_id: reqId } = job;
+  if (db.prepare('SELECT plan FROM analyses WHERE id = ?').get(submissionId)?.plan) return;
+  try {
+    const rows = db.prepare("SELECT kind, original_name, derived_json FROM evidence WHERE submission_id = ? AND status = 'ready' AND derived_json IS NOT NULL ORDER BY created_at ASC").all(submissionId)
+      .map((r) => ({ ...r, derived: JSON.parse(r.derived_json) }));
+    const customer = buildCustomerDataBlock(payload, extractDiagnosticCodes(payload),
+      rows.filter((r) => r.kind === 'photo').map((r) => toPhotoItem(r.derived)),
+      rows.filter((r) => r.kind !== 'photo').map((r) => ({ kind: r.kind, label: r.original_name, text: r.derived.text })));
+    const { apiKey, baseURL, model } = llmConfig();
+    const openai = new OpenAI({ apiKey, baseURL });
+    const complete = async (messages, responseFormat) => {
+      const chat = await createChatCompletionAdaptive(openai,
+        { model, messages, responseFormat, maxTokens: 4096, temperature: 0 }, { timeout: 60_000, maxRetries: 1 });
+      return chat.choices?.[0]?.message?.content || '';
+    };
+    const plan = await makePlan({ complete, report, customer, quotedTotal: payload.shopQuoteAmount });
+    if (!plan) throw new Error('The plan did not pass its checks');
+    if (ownsJob(db, job)) db.prepare('UPDATE analyses SET plan = ? WHERE id = ?').run(JSON.stringify(plan), submissionId);
+    logStructured({ phase: 'reportPlan', status: 'ok', reqId, submissionId, tests: plan.tests.length, quoteLines: plan.quote.length });
+  } catch (err) {
+    logStructured({ phase: 'reportPlan', status: 'skipped', reqId, submissionId, error: { message: err?.message || String(err) } });
+  }
 }
 
 function toPhotoItem(derived) {
@@ -1869,12 +1899,13 @@ function llmFrameworkVersion() {
 // then defensively retry once each on a param-shape 400 (either direction) —
 // mirroring the eval harness (tests/prompt-eval/lib/common.mjs) so production
 // sends the SAME request the judges scored. Any other error propagates.
-async function createChatCompletionAdaptive(openai, { model, messages, maxTokens, temperature }) {
+async function createChatCompletionAdaptive(openai, { model, messages, maxTokens, temperature, responseFormat }, options) {
   const usesMaxCompletionTokens = /^(gpt-5|o\d)/i.test(model);
   const state = { maxCompletion: usesMaxCompletionTokens, dropTemp: false };
 
   const build = () => {
     const body = { model, messages };
+    if (responseFormat) body.response_format = responseFormat;
     if (!state.dropTemp) body.temperature = temperature;
     if (state.maxCompletion) body.max_completion_tokens = maxTokens;
     else body.max_tokens = maxTokens;
@@ -1883,7 +1914,7 @@ async function createChatCompletionAdaptive(openai, { model, messages, maxTokens
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      return await openai.chat.completions.create(build());
+      return await openai.chat.completions.create(build(), options);
     } catch (err) {
       const msg = String(err?.message || '').toLowerCase();
       const is400 = err?.status === 400 || err?.statusCode === 400;
@@ -1899,7 +1930,7 @@ async function createChatCompletionAdaptive(openai, { model, messages, maxTokens
     }
   }
   // Final attempt with whatever adaptations stuck (let a real error surface).
-  return openai.chat.completions.create(build());
+  return openai.chat.completions.create(build(), options);
 }
 
 // FUNCTION: Call the LLM (OpenAI gpt-4o via the OpenAI-compatible client).
@@ -1909,15 +1940,20 @@ async function createChatCompletionAdaptive(openai, { model, messages, maxTokens
 // Keeps the exact same 15-section prompt contract and return shape.
 // opts.photoItems: optional derived vision captions fused into CUSTOMER_DATA_BLOCK.
 // opts.documentItems: optional bounded extracted text fused as untrusted evidence.
+function llmConfig() {
+  return {
+    apiKey: process.env.LLM_API_KEY || secrets.LLM_API_KEY ||
+            process.env.OPENAI_API_KEY || secrets.OPENAI_API_KEY ||
+            process.env.DEEPSEEK_API_KEY || secrets.DEEPSEEK_API_KEY ||
+            process.env.GROQ_API_KEY || secrets.GROQ_API_KEY,
+    baseURL: process.env.LLM_BASE_URL || 'https://api.openai.com/v1',
+    model: process.env.LLM_MODEL || 'gpt-4o'
+  };
+}
+
 async function callLLM(payload, opts = {}) {
   // OpenAI gpt-4o is the default. Override via LLM_BASE_URL / LLM_MODEL / LLM_API_KEY.
-  const apiKey = process.env.LLM_API_KEY || secrets.LLM_API_KEY ||
-                 process.env.OPENAI_API_KEY || secrets.OPENAI_API_KEY ||
-                 process.env.DEEPSEEK_API_KEY || secrets.DEEPSEEK_API_KEY ||
-                 process.env.GROQ_API_KEY || secrets.GROQ_API_KEY;
-
-  const baseURL = process.env.LLM_BASE_URL || 'https://api.openai.com/v1';
-  const modelName = process.env.LLM_MODEL || 'gpt-4o'; // OpenAI gpt-4o. Strong long-form structured diagnostic reports.
+  const { apiKey, baseURL, model: modelName } = llmConfig();
 
   const detectedCodes = extractDiagnosticCodes(payload);
   const photoItems = Array.isArray(opts.photoItems) ? opts.photoItems : [];

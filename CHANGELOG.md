@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Each new report is also stored as checked data: the decision, tests with their
+  outcomes, quote lines and a message for the shop.
 - The funnel can be read from form start to download, leaving out our own tests.
 - Customers get an email with their private report link when they pay and when
   the report is ready, and an email if the order is refunded.

@@ -14,10 +14,12 @@ process.env.LLM_API_KEY = 'sk-unit-test-fake-key-not-real';
 process.env.PDF_ENGINE = 'pdfkit';
 process.env.REPORT_RETRY_MS = '1';
 
-const { completeReport } = require('./helpers/complete-report.js');
-const mockCreate = jest.fn();
+const { completeReport, completePlan } = require('./helpers/complete-report.js');
+const mockCreate = jest.fn(); // reports and photo descriptions
+const mockPlan = jest.fn(); // the plan step that follows a report
+const mockIsPlan = (body) => body.response_format?.type === 'json_schema';
 jest.mock('openai', () => jest.fn().mockImplementation(() => ({
-  chat: { completions: { create: (...args) => mockCreate(...args) } },
+  chat: { completions: { create: (body) => (mockIsPlan(body) ? mockPlan(body) : mockCreate(body)) } },
 })));
 
 const request = require('supertest');
@@ -56,6 +58,8 @@ const start = (id) => request(app).post('/analyzeDiagnostic')
 beforeEach(() => {
   mockCreate.mockReset();
   mockCreate.mockResolvedValue(reply(completeReport()));
+  mockPlan.mockReset();
+  mockPlan.mockResolvedValue(reply(JSON.stringify(completePlan())));
 });
 afterAll(() => {
   closeDb();
@@ -163,6 +167,21 @@ describe('what reaches the customer', () => {
     await until(() => submission(id).status === 'ready', 'ready');
     expect(mockCreate).toHaveBeenCalledTimes(1);
     expect(fs.statSync(blocker).size).toBeGreaterThan(1000);
+    expect(mockPlan).toHaveBeenCalledTimes(1);
+    const { plan } = db.prepare('SELECT plan FROM analyses WHERE id = ?').get(id);
+    expect(JSON.parse(plan)).toMatchObject({ decision: 'no_quote', headline: 'Test the coil first.' });
+  });
+
+  test.each([
+    ['fails', () => Promise.reject(new Error('response_format is not supported'))],
+    ['is not usable', () => Promise.resolve(reply('{}'))],
+  ])('the report still arrives when the plan step %s', async (_name, answer) => {
+    mockPlan.mockImplementation(answer);
+    const id = addSubmission();
+    await start(id);
+    await until(() => submission(id).status === 'ready', 'ready');
+    expect(db.prepare('SELECT plan, last_error FROM analyses WHERE id = ?').get(id)).toEqual({ plan: null, last_error: null });
+    expect(mockCreate).toHaveBeenCalledTimes(1);
   });
 
   test('photo descriptions survive a retry without being paid for twice', async () => {
