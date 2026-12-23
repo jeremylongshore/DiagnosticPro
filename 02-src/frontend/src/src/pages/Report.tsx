@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { Download, CheckCircle, FileText, AlertCircle, RefreshCw, Clock, Share2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,28 +9,12 @@ import { useToast } from "@/hooks/use-toast";
 
 const Report = () => {
   const { reportId } = useParams<{ reportId: string }>();
+  const reportKey = useLocation().hash.slice(1);
   const [diagnosticStatus, setDiagnosticStatus] = useState<DiagnosticStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isPolling, setIsPolling] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const { toast } = useToast();
-
-  // Save report link to localStorage for easy access later
-  useEffect(() => {
-    if (reportId) {
-      try {
-        const savedReports = JSON.parse(localStorage.getItem('diagnosticpro_reports') || '[]');
-        const exists = savedReports.some((r: { id: string }) => r.id === reportId);
-        if (!exists) {
-          savedReports.unshift({ id: reportId, url: window.location.href, savedAt: new Date().toISOString() });
-          // Keep only last 10 reports
-          localStorage.setItem('diagnosticpro_reports', JSON.stringify(savedReports.slice(0, 10)));
-        }
-      } catch {
-        // localStorage not available, skip
-      }
-    }
-  }, [reportId]);
 
   const handleShareWithMechanic = async () => {
     const shareUrl = window.location.href;
@@ -129,7 +113,7 @@ const Report = () => {
 
     setIsDownloading(true);
     try {
-      await downloadReport(reportId);
+      await downloadReport(reportId, reportKey);
       toast({
         title: "Download Started",
         description: "Your report download should begin shortly.",
@@ -138,7 +122,7 @@ const Report = () => {
       console.error('Error downloading report:', error);
       toast({
         title: "Download Failed",
-        description: "Unable to download report. Please try again.",
+        description: error instanceof Error ? error.message : "Unable to download report. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -185,6 +169,15 @@ const Report = () => {
 
     switch (diagnosticStatus.status) {
       case 'ready':
+        if (!reportKey) {
+          return {
+            icon: <AlertCircle className="h-8 w-8 text-muted-foreground" />,
+            title: "Open your full report link",
+            description: "This report is finished, but this link is missing its last part. Use the full link from your payment page, or email support@diagnosticpro.io from the address on your order.",
+            badge: <Badge variant="secondary">Private</Badge>,
+            canDownload: false
+          };
+        }
         return {
           icon: <CheckCircle className="h-8 w-8 text-green-500" />,
           title: "Report Ready",

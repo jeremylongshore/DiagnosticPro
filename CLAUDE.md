@@ -213,9 +213,9 @@ Core routes in `02-src/backend/services/backend/index.js`:
 | `POST`   | `/stripeWebhookForward`               | Verifies Stripe events and queues paid analysis                            |
 | `POST`   | `/analyzeDiagnostic`                  | Queues or re-triggers analysis                                             |
 | `POST`   | `/analysisStatus`                     | Returns analysis status                                                    |
-| `GET`    | `/reports/signed-url`                 | Returns local report URLs when ready                                       |
-| `GET`    | `/reports/download/:submissionId`     | Streams a local PDF                                                        |
-| `GET`    | `/view/:submissionId`                 | Resolves a report view request                                             |
+| `GET`    | `/reports/signed-url`                 | Trades `x-report-key` for one-hour PDF URLs when ready                     |
+| `GET`    | `/reports/download/:submissionId`     | Streams a local PDF; needs a signed URL                                    |
+| `GET`    | `/view/:submissionId`                 | Shows the PDF inline; needs a signed URL                                   |
 | `POST`   | `/api/auth/whop-exchange`             | Retained Whop OAuth exchange                                               |
 | `GET`    | `/api/auth/whop-verify`               | Retained Whop membership verification                                      |
 | `POST`   | `/api/webhooks/whop`                  | Retained Whop webhook handler                                              |
@@ -229,6 +229,11 @@ route, waits as `uploaded`, and is transcribed after payment (`transcribe` in
 `evidence/vision.js`); if it cannot be read, the prompt tells the report to say
 so. The evidence token is scoped to a submission,
 hashed at rest, and mutations are rejected after payment.
+
+A report opens only with its key (`reportLinks.js`). `/checkout/session` returns
+the key for a paid session, and customers keep it as `/report/<id>#<key>`. For a
+lost link run `node scripts/report-link.js <id>` in the container; `--replace`
+closes the old one.
 
 The SQLite schema and migrations are in `db.js`. Do not reintroduce Firestore
 or GCS fields into the main flow without an explicit migration decision.

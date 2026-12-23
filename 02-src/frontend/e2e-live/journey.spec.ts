@@ -20,6 +20,7 @@
 // are skipped, so a red run always points at the exact broken step.
 
 import { test, expect } from '@playwright/test';
+import { getSignedUrls, reportKeyFor } from './report-access';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -309,7 +310,7 @@ test('J1-08 real LLM analysis completes to ready', async ({ request }) => {
 test('J1-09 signed-url endpoint returns the download + view contract', async ({ request }) => {
   test.skip(!PAY_READY, PAY_BLOCKED_REASON);
   test.skip(!submissionId, 'no submission');
-  const res = await request.get(`/reports/signed-url?submissionId=${encodeURIComponent(submissionId)}`);
+  const res = await getSignedUrls(request, submissionId, await reportKeyFor(request, checkoutSessionId));
   expect(res.status()).toBe(200);
   const body = await res.json();
   expect(body.downloadUrl).toContain('/reports/download/');
@@ -317,6 +318,14 @@ test('J1-09 signed-url endpoint returns the download + view contract', async ({ 
   downloadUrl = body.downloadUrl;
   viewUrl = body.viewUrl;
   ev('J1-09', { http: res.status(), downloadUrl, viewUrl });
+});
+
+test('J1-09b the order ID alone opens nothing', async ({ request }) => {
+  test.skip(!PAY_READY, PAY_BLOCKED_REASON);
+  test.skip(!submissionId, 'no submission');
+  for (const url of [`/reports/signed-url?submissionId=${submissionId}`, `/reports/download/${submissionId}`, `/view/${submissionId}`]) {
+    expect((await request.get(url)).status(), url).toBe(403);
+  }
 });
 
 test('J1-10 /success auto-downloads the real PDF report', async ({ page }, testInfo) => {
@@ -387,12 +396,13 @@ test('J2-02 member analysis runs free and delivers a real downloadable report', 
     data: { submissionId: whopSubmissionId },
   });
   expect(analyze.status()).toBe(200);
-  expect((await analyze.json()).status).toBe('processing');
+  const member = await analyze.json();
+  expect(member.status).toBe('processing');
 
   const reached = await pollStatus(request, whopSubmissionId, ['ready'], 360_000);
   expect(reached).toBe('ready');
 
-  const signed = await request.get(`/reports/signed-url?submissionId=${encodeURIComponent(whopSubmissionId)}`);
+  const signed = await getSignedUrls(request, whopSubmissionId, member.reportKey);
   expect(signed.status()).toBe(200);
   const { downloadUrl: memberDl } = await signed.json();
   const pdf = await request.get(memberDl);

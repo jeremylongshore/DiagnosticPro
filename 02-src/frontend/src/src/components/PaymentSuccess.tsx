@@ -4,13 +4,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { clearDraft } from "@/lib/draft";
-import { FAILURE_COPY, isFailure } from "@/services/reports";
+import { FAILURE_COPY, fetchPdfUrls, isFailure, reportLink } from "@/services/reports";
 
 const PaymentSuccess = () => {
   const [status, setStatus] = useState<string>('checking');
   const [diagnosticId, setDiagnosticId] = useState<string>('');
   const [downloadUrl, setDownloadUrl] = useState<string>('');
   const [viewUrl, setViewUrl] = useState<string>('');
+  const [privateLink, setPrivateLink] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
   const { toast } = useToast();
   const pollingRef = useRef<boolean>(false);
@@ -28,12 +29,8 @@ const PaymentSuccess = () => {
         fetchSubmissionIdFromSession(sessionId);
       }
     } else if (submissionId) {
-      // Legacy flow: submission_id directly
-      setDiagnosticId(submissionId);
-      if (!pollingRef.current) {
-        pollingRef.current = true;
-        startAutoDownload(submissionId);
-      }
+      // Old address without proof of payment: the report page explains.
+      window.location.replace(`/report/${encodeURIComponent(submissionId)}`);
     } else {
       setStatus('error');
       setErrorMessage('Open the original checkout link or contact support@diagnosticpro.io for help.');
@@ -44,14 +41,14 @@ const PaymentSuccess = () => {
     // Empty base = same-origin relative path (self-host: Caddy proxies API paths)
     const API_BASE = import.meta.env.VITE_API_GATEWAY_URL || import.meta.env.VITE_API_BASE || '';
     const API_KEY = import.meta.env.VITE_API_KEY || '';
-    const MAX_RETRIES = 3;
+    // The order is confirmed when Stripe's message reaches us, usually in seconds.
+    const MAX_RETRIES = 30;
     const RETRY_DELAY = 2000; // 2 seconds
 
     setStatus('checking');
 
     for (let retryCount = 0; retryCount < MAX_RETRIES; retryCount++) {
       try {
-        console.log(`🔍 Fetching session (attempt ${retryCount + 1}/${MAX_RETRIES}):`, sessionId);
 
         const response = await fetch(
           `${API_BASE}/checkout/session?id=${encodeURIComponent(sessionId)}`,
@@ -65,15 +62,14 @@ const PaymentSuccess = () => {
 
         if (response.ok) {
           const data = await response.json();
-          console.log('📦 Response data:', data);
 
           // Accept either submissionId or client_reference_id
           const submissionId = data.submissionId || data.client_reference_id;
 
-          if (submissionId) {
-            console.log('✅ Found submissionId:', submissionId);
+          if (submissionId && data.reportKey) {
             setDiagnosticId(submissionId);
-            startAutoDownload(submissionId);
+            setPrivateLink(reportLink(submissionId, data.reportKey));
+            startAutoDownload(submissionId, data.reportKey);
             return;
           }
         }
@@ -92,7 +88,7 @@ const PaymentSuccess = () => {
 
         if (retryCount >= MAX_RETRIES - 1) {
           setStatus('error');
-          setErrorMessage('Failed to retrieve checkout session details. Please refresh the page to try again.');
+          setErrorMessage('We have not received the payment confirmation yet. Refresh this page in a minute. If it still does not open, email support@diagnosticpro.io.');
           return;
         }
 
@@ -104,10 +100,7 @@ const PaymentSuccess = () => {
     }
   };
 
-  const startAutoDownload = async (submissionId: string) => {
-    // Empty base = same-origin relative path (self-host: Caddy proxies API paths)
-    const API_BASE = import.meta.env.VITE_API_GATEWAY_URL || import.meta.env.VITE_API_BASE || '';
-    const API_KEY = import.meta.env.VITE_API_KEY || '';
+  const startAutoDownload = async (submissionId: string, key: string) => {
     // A report takes 1–3 minutes, longer when the server has to try again. Ten
     // minutes covers all three tries; three seconds stays under the rate limit.
     const MAX_ATTEMPTS = 200;
@@ -117,13 +110,7 @@ const PaymentSuccess = () => {
 
     for (let i = 0; i < MAX_ATTEMPTS; i++) {
       try {
-        const response = await fetch(
-          `${API_BASE}/reports/signed-url?submissionId=${encodeURIComponent(submissionId)}`,
-          {
-            method: 'GET',
-            headers: API_KEY ? { 'x-api-key': API_KEY } : {}
-          }
-        );
+        const response = await fetchPdfUrls(submissionId, key);
 
         if (response.ok) {
           const data = await response.json();
@@ -219,6 +206,13 @@ const PaymentSuccess = () => {
                   <p className="text-sm font-medium">Submission ID:</p>
                   <p className="text-sm font-mono">{diagnosticId}</p>
                 </div>
+              )}
+
+              {privateLink && !isFailure(status) && (
+                <p className="mb-4 text-sm">
+                  <a className="underline font-medium" href={privateLink}>Your private report link</a>{" "}
+                  <span className="text-muted-foreground">Save it to come back later. Anyone who has it can open the report.</span>
+                </p>
               )}
 
               {status === 'ready' && viewUrl && (

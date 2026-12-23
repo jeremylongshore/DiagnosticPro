@@ -15,6 +15,7 @@ const request = require('supertest');
 const { getDb, closeDb } = require('../db');
 const app = require('../index.js');
 const { oweRefund, createRefunder } = require('../refunds.js');
+const { reportKey } = require('../reportLinks.js');
 
 const db = getDb();
 let n = 0;
@@ -133,7 +134,7 @@ describe.each(['refunding', 'refunded'])('an order that is %s stays closed', (st
     expect(res.body).toEqual({ received: true, duplicate: true });
   });
   test('and the waiting page is told', async () => {
-    const res = await request(app).get('/reports/signed-url').query({ submissionId: id }).expect(400);
+    const res = await request(app).get('/reports/signed-url').query({ submissionId: id }).set('x-report-key', reportKey(db, id)).expect(400);
     expect(res.body.status).toBe(status);
   });
 });

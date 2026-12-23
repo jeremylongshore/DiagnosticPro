@@ -42,6 +42,7 @@ const { startSweeper } = require('./evidence/sweeper.js');
 const { parseFullAnalysis, missingSections } = require('./reportSections.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
 const { oweRefund, createRefunder } = require('./refunds.js');
+const { REPORT_KEY_HEADER, URL_LIFETIME_S, reportKey, holdsKey, pdfUrls, urlIsValid } = require('./reportLinks.js');
 const {
   EVIDENCE_TOKEN_HEADER,
   createEvidenceToken,
@@ -189,7 +190,7 @@ app.use(cors({
   origin: ['https://diagnosticpro.io', 'https://diagnostic-pro-prod.web.app', 'https://diagpro-gw-3tbssksx.uc.gateway.dev'],
   credentials: true,
   methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'x-api-key', 'x-dp-reqid', 'Authorization', 'x-whop-token', EVIDENCE_TOKEN_HEADER]
+  allowedHeaders: ['Content-Type', 'x-api-key', 'x-dp-reqid', 'Authorization', 'x-whop-token', EVIDENCE_TOKEN_HEADER, REPORT_KEY_HEADER]
 }));
 
 // Trust exactly ONE proxy hop: Caddy, which is the only thing that can reach us
@@ -228,8 +229,19 @@ app.get('/healthz', (req, res) => {
   });
 });
 
-// Local reports download (self-host, replaces GCS signed URLs)
-app.get('/reports/download/:submissionId', (req, res) => {
+// PDF routes take the signed, one-hour URLs that a report key buys.
+function signedUrlOnly(req, res, next) {
+  if (urlIsValid(db, req.params.submissionId, req.query)) return next();
+  return res.status(403).json({ error: 'This download link has expired. Open your report link again.', code: 'LINK_EXPIRED' });
+}
+
+function reportKeyOnly(req, res, next) {
+  const { submissionId } = req.query;
+  if (!submissionId || holdsKey(db, submissionId, req.get(REPORT_KEY_HEADER))) return next();
+  return res.status(403).json({ error: 'Open the full report link you were given', code: 'REPORT_KEY_REQUIRED' });
+}
+
+app.get('/reports/download/:submissionId', signedUrlOnly, (req, res) => {
   const fs = require('fs');
   const path = require('path');
   const { submissionId } = req.params;
@@ -903,7 +915,7 @@ app.post('/analyzeDiagnostic', analysisLimiter, async (req, res) => {
 });
 
 // ENDPOINT: Stable view URL - streams PDF or redirects to signed URL
-app.get('/view/:submissionId', async (req, res) => {
+app.get('/view/:submissionId', signedUrlOnly, async (req, res) => {
   const phase = 'stableViewUrl';
   const submissionId = req.params.submissionId;
 
@@ -1019,6 +1031,8 @@ app.get('/checkout/session', async (req, res) => {
       });
     }
 
+    const paidWith = db.prepare('SELECT stripe_session_id FROM diagnostic_submissions WHERE id = ?').get(submissionId);
+
     // Return consistent response structure
     res.json({
       id: session.id,
@@ -1027,7 +1041,9 @@ app.get('/checkout/session', async (req, res) => {
       submissionId: submissionId,
       client_reference_id: submissionId,  // Alias for backward compatibility
       amount_total: session.amount_total,
-      customer_email: session.customer_details?.email
+      // Anyone who has an order ID can open, or even complete, another checkout
+      // for it. Only the session the webhook recorded as payment gets the key.
+      ...(paidWith?.stripe_session_id === session.id && { reportKey: reportKey(db, submissionId) })
     });
 
   } catch (error) {
@@ -1047,7 +1063,7 @@ app.get('/checkout/session', async (req, res) => {
 });
 
 // ENDPOINT: Get signed URLs (GET query param version for gateway)
-app.get('/reports/signed-url', async (req, res) => {
+app.get('/reports/signed-url', reportKeyOnly, async (req, res) => {
   const phase = 'getSignedUrl';
   let submissionId = req.query.submissionId;
 
@@ -1084,9 +1100,6 @@ app.get('/reports/signed-url', async (req, res) => {
     const reportsDir = process.env.REPORTS_DIR || path.join(process.cwd(), 'reports');
     const localFile = path.join(reportsDir, `${submissionId}.pdf`);
 
-    const downloadUrl = `/reports/download/${submissionId}`;
-    const viewUrl = `/view/${submissionId}`;  // uses the local serve we added
-
     logStructured({
       phase,
       status: 'ok',
@@ -1096,9 +1109,8 @@ app.get('/reports/signed-url', async (req, res) => {
     });
 
     res.json({
-      downloadUrl,
-      viewUrl,
-      expiresInSeconds: 3600,
+      ...pdfUrls(db, submissionId),
+      expiresInSeconds: URL_LIFETIME_S,
       local: true
     });
 
@@ -1134,8 +1146,7 @@ app.get('/reports/status', async (req, res) => {
     const localFile = path.join(reportsDir, `${submissionId}.pdf`);
 
     if (fs.existsSync(localFile)) {
-      const downloadUrl = `/reports/download/${submissionId}`;
-      return res.json({ status: 'ready', downloadUrl, viewUrl: downloadUrl, local: true });
+      return res.json({ status: 'ready' });
     }
 
     // Check DB status only
@@ -1252,89 +1263,6 @@ app.post('/reports/ensure', async (req, res) => {
       error: { code: 'ENSURE_ERROR', message: error.message }
     });
     res.status(500).json({ error: 'Failed to ensure report', code: 'ENSURE_ERROR' });
-  }
-});
-
-// ENDPOINT: Get signed download URL for completed PDF report (POST version for backward compat)
-app.post('/getDownloadUrl', async (req, res) => {
-  const phase = 'getDownloadUrl';
-  let submissionId = req.body.submissionId;
-
-  try {
-
-    if (!submissionId) {
-      return res.status(400).json({ error: 'submissionId is required' });
-    }
-
-    // Check if submission exists and is ready
-    const subRow = db.prepare('SELECT * FROM diagnostic_submissions WHERE id = ?').get(submissionId);
-    if (!subRow) {
-      return res.status(404).json({ error: 'Submission not found' });
-    }
-
-    const submissionData = subRow ? { ...subRow, payload: subRow.payload ? JSON.parse(subRow.payload) : {} } : {};
-    if (submissionData.status !== 'ready') {
-      return res.status(400).json({
-        error: 'Report not ready yet',
-        status: submissionData.status
-      });
-    }
-
-    // Check if analysis record exists
-    const analysisRow = db.prepare('SELECT report_path FROM analyses WHERE id = ?').get(submissionId);
-    if (!analysisRow) {
-      return res.status(404).json({ error: 'Analysis record not found' });
-    }
-
-    const reportPath = analysisRow.report_path; // Should be "reports/{submissionId}.pdf"
-
-    if (!reportPath) {
-      logStructured({
-        phase,
-        status: 'error',
-        reqId: req.reqId,
-        submissionId,
-        error: { code: 'MISSING_REPORT_PATH', message: 'Report path not found in analysis record' }
-      });
-      return res.status(404).json({
-        error: 'Report path not found',
-        code: 'MISSING_REPORT_PATH'
-      });
-    }
-
-    // Self-host: local FS URLs served by this backend (GCS signed URLs removed)
-    const downloadUrl = `/reports/download/${submissionId}`;
-    const viewUrl = `/view/${submissionId}`;
-
-    logStructured({
-      phase,
-      status: 'ok',
-      reqId: req.reqId,
-      submissionId,
-      storage: 'local'
-    });
-
-    res.json({
-      downloadUrl,
-      viewUrl,
-      expiresInSeconds: 900,
-      submissionId,
-      reportPath,
-      local: true
-    });
-
-  } catch (error) {
-    logStructured({
-      phase,
-      status: 'error',
-      reqId: req.reqId,
-      submissionId,
-      error: { code: 'DOWNLOAD_URL_ERROR', message: error.message }
-    });
-    res.status(500).json({
-      error: 'Failed to generate download URL',
-      code: 'DOWNLOAD_URL_ERROR'
-    });
   }
 });
 
@@ -2564,7 +2492,9 @@ app.post('/api/whop/analyze', checkWhopMember, async (req, res) => {
 
     // Check if already processing or ready
     if (submissionData.status === 'processing' || submissionData.status === 'ready') {
-      return res.json({ status: submissionData.status, message: 'Already processed' });
+      return res.json({ status: submissionData.status, message: 'Already processed',
+        // The email match above passes when either side has none, so check the member too.
+        ...(subRow.whop_user_id && subRow.whop_user_id === req.whopUser?.id && { reportKey: reportKey(db, submissionId) }) });
     }
 
     // Mark as paid via membership (SQLite)
@@ -2598,7 +2528,7 @@ app.post('/api/whop/analyze', checkWhopMember, async (req, res) => {
 
     queueReport(submissionId, req.reqId);
 
-    res.json({ status: 'processing', message: 'Analysis started (membership)' });
+    res.json({ status: 'processing', message: 'Analysis started (membership)', reportKey: reportKey(db, submissionId) });
 
   } catch (error) {
     logStructured({

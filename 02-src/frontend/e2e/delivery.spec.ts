@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 
+test.beforeEach(({ page }) => page.route('**/checkout/session?*', route => route.fulfill({
+  json: { submissionId: 'diag_test', reportKey: 'key_test' }
+})));
+
 test('footer stays compact and every secondary link is reachable', async ({ page }) => {
   await page.goto('/');
   const footer = page.locator('footer');
@@ -29,7 +33,7 @@ test('a completed report offers a manual download and a browser copy', async ({ 
   await page.route('**/download-test.pdf', route => route.fulfill({
     headers: { 'Content-Disposition': 'attachment; filename=sample.pdf' }, body: 'fixture'
   }));
-  await page.goto('/success?submission_id=local-only');
+  await page.goto('/success?session_id=cs_test_1');
   await expect(page.getByRole('link', { name: 'Download PDF' })).toHaveAttribute('href', '/download-test.pdf');
   await expect(page.getByRole('link', { name: 'View Report in Browser' })).toHaveAttribute('href', '/view-test.pdf');
 });
@@ -46,7 +50,7 @@ for (const [status, text] of [
       return route.fulfill({ status: 400, json: { error: 'Report not ready yet', status } });
     });
     await page.route('**/analysisStatus', route => route.fulfill({ json: { status } }));
-    await page.goto('/success?submission_id=diag_test');
+    await page.goto('/success?session_id=cs_test_1');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('We couldn’t finish your report');
     await expect(page.getByText(text)).toBeVisible();
     await expect(page.getByText('diag_test')).toBeVisible();
@@ -59,11 +63,37 @@ for (const [status, text] of [
   });
 }
 
+test('a report opens with its private link and explains itself without the key', async ({ page }) => {
+  let sentKey: string | undefined;
+  await page.route('**/analysisStatus', route => route.fulfill({ json: { status: 'ready' } }));
+  await page.route('**/reports/signed-url?*', route => {
+    sentKey = route.request().headers()['x-report-key'];
+    return route.fulfill({ json: { downloadUrl: '/download-test.pdf', viewUrl: '/view-test.pdf' } });
+  });
+  await page.route('**/download-test.pdf', route => route.fulfill({
+    headers: { 'Content-Disposition': 'attachment; filename=sample.pdf' }, body: 'fixture'
+  }));
+  // The page downloads by itself; let that finish before leaving it.
+  const automatic = page.waitForEvent('download');
+  await page.goto('/success?session_id=cs_test_1');
+  await automatic;
+  const link = await page.getByRole('link', { name: 'Your private report link' }).getAttribute('href');
+  expect(link).toMatch(/\/report\/diag_test#key_test$/);
+  sentKey = undefined;
+  await page.goto(link!);
+  await page.getByRole('button', { name: 'Download Report' }).click();
+  await expect.poll(() => sentKey).toBe('key_test');
+  await page.goto('about:blank');
+  await page.goto('/report/diag_test');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Open your full report link');
+  await expect(page.getByRole('button', { name: 'Download Report' })).toHaveCount(0);
+});
+
 test('a report still being written shows no attempt counter', async ({ page }) => {
   await page.route('**/reports/signed-url?*', route => route.fulfill({
     status: 400, json: { error: 'Report not ready yet', status: 'processing' }
   }));
-  await page.goto('/success?submission_id=diag_test');
+  await page.goto('/success?session_id=cs_test_1');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Writing your report');
   await expect(page.getByText(/attempt/i)).toHaveCount(0);
 });
