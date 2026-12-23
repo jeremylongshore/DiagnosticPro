@@ -57,6 +57,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Reports no longer print web addresses the AI wrote from memory. They name the
+  site and say the sources have not been checked.
+- Two tries at the same report can no longer overwrite each other's PDF, and an
+  empty PDF counts as a failed try.
 - Numbered lists inside a report section no longer cut that section short.
 - Page one of the report shows the top ranked cause with the confidence stated
   for that cause. The safety note has its own heading instead of appearing as

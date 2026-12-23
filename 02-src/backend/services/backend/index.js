@@ -39,7 +39,7 @@ const {
   applyVisionResults
 } = require('./evidence/vision.js');
 const { startSweeper } = require('./evidence/sweeper.js');
-const { parseFullAnalysis, missingSections } = require('./reportSections.js');
+const { withoutUncheckedLinks, parseFullAnalysis, missingSections } = require('./reportSections.js');
 const { makePlan } = require('./reportPlan.js');
 const { reportBrief } = require('./reportBrief.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
@@ -2168,7 +2168,7 @@ Return your response as a comprehensive diagnostic report following this structu
 
   // Return the full analysis text for PDF generation (exact same shape as before)
   return {
-    fullAnalysis: text,
+    fullAnalysis: withoutUncheckedLinks(text),
     summary: "Comprehensive 15-section diagnostic analysis completed",
     confidence: 0.92,
     root_causes: ["Detailed analysis provided in full report"],
@@ -2192,7 +2192,8 @@ async function generatePDFReport(submissionId, analysis, payload) {
   const generatePdfBuffer = () => {
     return new Promise(async (resolve, reject) => {
       try {
-        const tempPath = `/tmp/report_${submissionId}.pdf`;
+        // One file per try, so overlapping tries cannot overwrite each other.
+        const tempPath = `/tmp/report_${submissionId}_${crypto.randomUUID()}.pdf`;
 
         // Transform payload to match new generator's expected format
         const detectedCodes = Array.isArray(analysis?.detectedCodes) && analysis.detectedCodes.length
@@ -2240,6 +2241,7 @@ async function generatePDFReport(submissionId, analysis, payload) {
         const fs = require('fs');
         const pdfData = fs.readFileSync(tempPath);
         try { fs.unlinkSync(tempPath); } catch (_) { /* ignore */ }
+        if (pdfData.length < 1000) throw new Error('The PDF came out empty');
         resolve(pdfData);
 
       } catch (error) {
