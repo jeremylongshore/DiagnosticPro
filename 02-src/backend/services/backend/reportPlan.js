@@ -30,7 +30,7 @@ Write plain English at an eighth-grade level, speaking directly to the owner. St
 - why: at most 200 characters.
 - safety: two short sentences, at most 200 characters in total: what to stop or limit and why, then the main sign that means stop at once. Danger to people comes before damage to the equipment. Take it from the report's "Safety:" note. When the report says "Use until repaired:" instead, an empty string.
 - causes: up to 4, most likely first, with the confidence percentage the report states, or null.
-- tests: 1 to 4, in the order to do them, cheapest and most decisive first. name is at most 50 characters. how says what is measured and the expected reading. pass and fail each have a label of at most 14 characters, such as "In spec" and "Too high", and what that result means for the decision.
+- tests: 1 to 4, in the order to do them, cheapest and most decisive first. When the machine must stay off or stopped, tests that can be done that way come before any test that runs it. name is at most 50 characters. how says what is measured and the expected reading. pass and fail each have a label of at most 14 characters, such as "In spec" and "Too high", and what that result means for the decision.
 - quote: one entry per item the customer was quoted, with the quoted amount or null. Leave out totals and never list the report's own estimates. Empty when nothing was quoted. ask is the question to put to the shop.
 - message: at most 500 characters, polite, written by the owner to the shop, asking for the tests and readings before approving. No prices.`;
 
@@ -86,7 +86,7 @@ function checkPlan(raw, { report, customer, quotedTotal }) {
   const message = clean(raw.message, 700);
   if (!headline || !message || !causes.length || !tests.length) return null;
   return {
-    version: 1, decision: raw.decision, headline, why: clean(raw.why, 260), safety: clean(raw.safety, 300),
+    version: 1, decision: raw.decision, headline, why: clean(raw.why, 260), safety: clean(raw.safety, 450),
     causes, tests, quote: lines, money: money(lines, total), message,
   };
 }

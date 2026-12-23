@@ -76,6 +76,23 @@ describe('callLLM with the OpenAI client mocked', () => {
     expect(mockCreate.mock.calls[0][0].messages[0].content).toMatch(/keep using the equipment.*"Safety:".*"Use until repaired:"/);
   });
 
+  test('the most severe truck codes and tripped AC breakers call for stopping', async () => {
+    mockCreate.mockResolvedValue({ choices: [{ message: { content: 'report' } }] });
+    const system = async (payload) => { await callLLM(payload); return mockCreate.mock.calls.at(-1)[0].messages[0].content; };
+    expect(await system({ ...semiPayload, errorCodes: 'SPN 3251 FMI 0' })).toContain('stop-engine lamp');
+    expect(await system({ ...semiPayload, errorCodes: 'SPN 3251 FMI 16' })).not.toContain('stop-engine lamp');
+    const ac = { equipmentType: 'hvac', make: 'Trane', model: 'XR15' };
+    expect(await system({ ...ac, problemDescription: 'It trips its 40 amp breaker.' })).toContain('leave the unit off');
+    expect(await system({ ...ac, problemDescription: 'It barely cools.' })).not.toContain('leave the unit off');
+  });
+
+  test('maker facts that reports got wrong are stated for boats and air conditioners', async () => {
+    mockCreate.mockResolvedValue({ choices: [{ message: { content: 'report' } }] });
+    const prompt = async (payload) => { await callLLM(payload); return JSON.stringify(mockCreate.mock.calls.at(-1)[0].messages); };
+    expect(await prompt({ equipmentType: 'marine', make: 'Yamaha', model: 'F150' })).toContain('fresh water after every use');
+    expect(await prompt({ equipmentType: 'hvac', make: 'Trane', model: 'XR15' })).toContain('Below 0.5 megohm');
+  });
+
   test('sends the gpt-4o request with the documented sampling parameters', async () => {
     mockCreate.mockResolvedValue({ choices: [{ message: { content: 'report' } }] });
 
