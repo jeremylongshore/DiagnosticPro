@@ -72,8 +72,8 @@ jobs:
       # work, because the production image ships it and extractPdfText still
       # falls back to it when pdf-parse throws. Dropping it here would leave that
       # fallback untested in the one environment that can catch a regression.
-      - name: Install poppler-utils (matches the production image)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
+      - name: Install poppler-utils and pandoc (match the production image)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils pandoc
         working-directory: .
       - name: Install dependencies
         run: npm ci

@@ -763,7 +763,7 @@ const {
  *
  * Preferred path: /whiteglove-pdf standards (markdown → pandoc + xelatex,
  * booktabs/titlesec/widow-orphan). Fallback: legacy pdfkit generator when
- * pandoc/xelatex are unavailable (local unit tests without TeX).
+ * pandoc/xelatex are unavailable (local unit tests without TeX) or fail.
  *
  * Always writes `filePath` and resolves when the file is complete.
  * Returns { path, engine, bytes } for callers (no longer a Node stream).
@@ -773,12 +773,17 @@ async function generateDiagnosticProPDF(submission, analysis, filePath) {
 
   if (!forcePdfkit && canRenderWhiteglove()) {
     console.log('[pdf] engine=whiteglove (pandoc + LaTeX)');
-    const result = generateWhiteglovePDF(submission, analysis, filePath);
-    console.log(`[pdf] whiteglove wrote ${result.bytes} bytes via ${result.engine}`);
-    return { path: filePath, engine: result.engine, bytes: result.bytes };
+    try {
+      const result = generateWhiteglovePDF(submission, analysis, filePath);
+      console.log(`[pdf] whiteglove wrote ${result.bytes} bytes via ${result.engine}`);
+      return { path: filePath, engine: result.engine, bytes: result.bytes };
+    } catch (error) {
+      // A typesetting failure must not cost a paying customer their report.
+      console.error('[pdf] whiteglove failed, using pdfkit:', error.message.slice(0, 500));
+    }
   }
 
-  console.log('[pdf] engine=pdfkit (legacy fallback — install pandoc+xelatex for whiteglove)');
+  console.log('[pdf] engine=pdfkit (fallback)');
   const generator = new DiagnosticPDFGenerator();
   const stream = await generator.generatePDF(submission, analysis, filePath);
   await new Promise((resolve, reject) => {

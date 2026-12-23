@@ -50,11 +50,22 @@ function canRenderWhiteglove() {
   return Boolean(which('xelatex'));
 }
 
-function escapeMd(s) {
+function cleanText(s) {
   return String(s ?? '')
-    .replace(/\r\n/g, '\n')
+    .replace(/\r\n?/g, '\n')
     .replace(/[ \t]+\n/g, '\n')
     .trim();
+}
+
+// Customer and model text is data. The template around it needs raw TeX, so
+// pandoc must keep that extension on; escaping here is what stops the text from
+// reaching LaTeX as commands (\input, math), raw blocks ({=latex}) or local
+// and remote image loads. Ordinary emphasis and lists still render.
+function escapeMd(s) {
+  return cleanText(s)
+    .replace(/[\\${}<]/g, '\\$&')
+    .replace(/!\[/g, '\\!\\[')
+    .replace(/^([ \t]*)(-{3,}|\.{3})[ \t]*$/gm, '$1\\$2');
 }
 
 function asBulletBlock(content) {
@@ -89,14 +100,15 @@ function asNarrative(content) {
 }
 
 function fieldRow(label, value) {
-  const v = escapeMd(value);
+  // One line only: a line break would end the table row and its code span.
+  const v = cleanText(value).replace(/\s+/g, ' ');
   if (!v) return null;
   // Protect IDs / emails / serials so pandoc does not treat `_` as emphasis
   // (which produced "qa spacing kenworth" style broken text in the PDF).
   const needsCode = /[_@\\/]/.test(v) || /^diag_|^cs_|^sample_|^qa_/.test(v);
   const cell = needsCode
     ? `\`${v.replace(/`/g, "'")}\``
-    : v.replace(/\|/g, '\\|');
+    : escapeMd(v).replace(/\|/g, '\\|');
   return `| ${label} | ${cell} |`;
 }
 
@@ -250,6 +262,23 @@ function buildReportMarkdown(submission, analysis) {
   return lines.join('\n');
 }
 
+const RENDER_TIMEOUT_MS = 120_000;
+
+// The renderer handles untrusted text, so it never receives the server's
+// environment (API keys). TeX may not run commands, or read or write files
+// outside its own working and font directories.
+function rendererEnv(tmpDir) {
+  return {
+    PATH: process.env.PATH,
+    LANG: process.env.LANG || 'C.UTF-8',
+    HOME: tmpDir,
+    TMPDIR: tmpDir,
+    shell_escape: 'f',
+    openin_any: 'p',
+    openout_any: 'p',
+  };
+}
+
 /**
  * Render markdown to PDF using pandoc + whiteglove header.
  * @returns {{ engine: string, bytes: number }}
@@ -269,7 +298,10 @@ function renderWhiteglovePdf(markdown, filePath) {
   try {
     fs.writeFileSync(rawMd, markdown, 'utf8');
 
-    const pre = spawnSync('python3', [preprocess, rawMd, cleanMd], { encoding: 'utf8' });
+    const env = rendererEnv(tmpDir);
+    const pre = spawnSync('python3', [preprocess, rawMd, cleanMd], {
+      encoding: 'utf8', env, timeout: RENDER_TIMEOUT_MS, killSignal: 'SIGKILL',
+    });
     if (pre.status !== 0) {
       throw new Error(`whiteglove preprocess failed: ${pre.stderr || pre.stdout}`);
     }
@@ -278,6 +310,7 @@ function renderWhiteglovePdf(markdown, filePath) {
 
     const args = [
       cleanMd,
+      '--from=markdown-yaml_metadata_block-raw_html',
       '-o',
       filePath,
       `--pdf-engine=${engine}`,
@@ -295,8 +328,11 @@ function renderWhiteglovePdf(markdown, filePath) {
     const run = spawnSync('pandoc', args, {
       encoding: 'utf8',
       maxBuffer: 20 * 1024 * 1024,
-      env: process.env,
+      env,
+      timeout: RENDER_TIMEOUT_MS,
+      killSignal: 'SIGKILL',
     });
+    if (run.error) throw new Error(`pandoc failed: ${run.error.message}`);
     if (run.status !== 0) {
       throw new Error(`pandoc failed (${run.status}): ${run.stderr || run.stdout}`);
     }

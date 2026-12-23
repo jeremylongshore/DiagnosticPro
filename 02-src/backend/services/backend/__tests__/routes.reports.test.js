@@ -202,6 +202,7 @@ describe('POST /analyzeDiagnostic (mock LLM full run)', () => {
       }
     });
     analyzedId = save.body.submissionId;
+    db.prepare("UPDATE diagnostic_submissions SET status = 'paid' WHERE id = ?").run(analyzedId);
 
     const res = await request(app).post('/analyzeDiagnostic').send({ submissionId: analyzedId });
     expect(res.status).toBe(200);
@@ -232,8 +233,20 @@ describe('POST /analyzeDiagnostic (mock LLM full run)', () => {
     expect(fs.existsSync(pdfPath)).toBe(true);
   }, 60000);
 
-  test('repeat call is idempotent and reports Already processed', async () => {
-    const res = await request(app).post('/analyzeDiagnostic').send({ submissionId: analyzedId });
+  test.each([[false], [true]])('refuses an unpaid submission without calling the model (force=%s)', async (force) => {
+    const id = `diag_17304210000${force ? '11' : '10'}_abcdef01`;
+    insertSubmission(id, 'pending', { equipmentType: 'automotive', symptoms: 'Rough idle' });
+    mockCreate.mockClear();
+    const res = await request(app).post('/analyzeDiagnostic').send({ submissionId: id, force });
+    expect(res.status).toBe(402);
+    expect(res.body).toEqual({ error: 'Payment required', code: 'PAYMENT_REQUIRED' });
+    expect(mockCreate).not.toHaveBeenCalled();
+    expect(db.prepare('SELECT status FROM diagnostic_submissions WHERE id = ?').get(id).status).toBe('pending');
+    expect(fs.existsSync(path.join(process.env.REPORTS_DIR, `${id}.pdf`))).toBe(false);
+  });
+
+  test('repeat call is idempotent, even with force, and reports Already processed', async () => {
+    const res = await request(app).post('/analyzeDiagnostic').send({ submissionId: analyzedId, force: true });
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       ok: true,
