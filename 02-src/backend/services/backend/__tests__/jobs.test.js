@@ -126,6 +126,21 @@ describe('queue rules', () => {
   });
 });
 
+test('a retry still runs when the clock steps back while it waits', async () => {
+  const realNow = Date.now;
+  const id = addSubmission('processing');
+  enqueueJob(db, id);
+  const run = jest.fn().mockRejectedValueOnce(new Error('first try')).mockResolvedValue();
+  const onError = () => { Date.now = () => realNow() - 60; };
+  try {
+    createWorker({ db, run, onError, retryMs: 5 }).wake();
+    await until(() => jobRow(id).state === 'done', 'the retry', 3000);
+    expect(run).toHaveBeenCalledTimes(2);
+  } finally {
+    Date.now = realNow;
+  }
+});
+
 describe('what reaches the customer', () => {
   jest.setTimeout(30_000);
 
