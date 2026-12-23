@@ -228,3 +228,14 @@ Output stats (partial): mean 14,625 chars / 2,290 words / 7,845 completion token
 - Aggregation is deterministic from `scores/*.jsonl` (dedupe by case, keep last record) + `outputs/*.json`; regenerated 2026-07-02 after the deepseek-v4-pro grid completed. No API calls were made for this regeneration.
 - Judges: `node judge.mjs --candidate <cell> --judge {openai|deepseek}` (deepseek-chat added to `lib/common.mjs` MODELS + `judge.mjs` JUDGE_MODELS as the Anthropic-credit-exhaustion fallback).
 - Machine-readable summary: `RESULTS.json` alongside this file.
+
+## Appendix C — use-until-repaired instruction (2026-12-23)
+
+One system instruction was added in `callLLM`: open with whether the machine should stay in use. The benched v3-b template is unchanged. Both arms ran the production code on `gpt-5.4` over the same 9 cases, judged blind by `gpt-5.4` only.
+
+| | Before | After |
+|---|---|---|
+| Mean score | 89.0 | 88.3 |
+| Preferred | 4 | 5 |
+
+Quality is level; one judge and nine cases cannot show a small difference. In 17 further-checked replies (these 9, the three sample quotes, a harmless blower fault, and repeats), all 15 replies for real faults opened with a safety note and both replies for the harmless fault did not.

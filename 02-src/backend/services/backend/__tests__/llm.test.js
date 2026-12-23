@@ -70,6 +70,12 @@ describe('callLLM with the OpenAI client mocked', () => {
     expect(mockCreate.mock.calls[1][0].messages[0].content).not.toContain('customer requests a second opinion');
   });
 
+  test('every report must say whether the machine can stay in use', async () => {
+    mockCreate.mockResolvedValue({ choices: [{ message: { content: 'report' } }] });
+    await callLLM(semiPayload);
+    expect(mockCreate.mock.calls[0][0].messages[0].content).toMatch(/keep using the equipment.*"Safety:".*"Use until repaired:"/);
+  });
+
   test('sends the gpt-4o request with the documented sampling parameters', async () => {
     mockCreate.mockResolvedValue({ choices: [{ message: { content: 'report' } }] });
 

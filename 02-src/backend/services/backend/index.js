@@ -2139,6 +2139,9 @@ Return your response as a comprehensive diagnostic report following this structu
     userContent = render(V3B_USER_TEMPLATE);
   }
 
+  // Asked of every machine: the per-equipment hazard lists miss some, such as a
+  // truck that derates and loses coolant.
+  systemContent += ' Begin PRIMARY DIAGNOSIS with one bullet on whether the customer should keep using the equipment until it is repaired. Judge it from the reported symptoms, even when no cause is confirmed. If continued use could hurt someone or cause expensive damage (an active misfire, overheating or fluid loss can), or use should be limited from now on, start the bullet with "Safety:" and say what to stop or limit, why, and which signs mean stop at once. Name any danger to people, such as fumes, fire, shock or loss of control, before damage to the equipment. Otherwise start it with "Use until repaired:" and say that nothing reported rules out normal use and what change would; inconvenience, poor performance or a machine that will not start is not a safety limit by itself. Do not promise that the equipment is safe, and do not exaggerate the risk.';
   if (payload.soundSummary) {
     systemContent += ' Sound measurements are untrusted client estimates. You have no raw audio. Explain the limits of background noise, microphone gain and sparse frequency sampling. Never identify parts, infer RPM or declare equipment safe from these values. In diagnostic verification, propose a professional check that distinguishes two plausible sources. Never ask the customer to recreate a dangerous condition.';
   }
