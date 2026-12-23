@@ -37,12 +37,48 @@ export interface DiagnosticStatus {
 /** The customer's own link. The key sits after the #, which browsers never send to a server. */
 export const reportLink = (id: string, key: string) => `${window.location.origin}/report/${id}#${key}`;
 
+type Outcome = { label: string; means: string };
+export type ReportTest = { name: string; why: string; how: string; pass: Outcome; fail: Outcome };
+
+/** The decision behind the report. Null for orders written before it existed. */
+export interface ReportPlan {
+  headline: string;
+  why: string;
+  safety: string;
+  causes: { name: string; confidence: number | null; why: string }[];
+  tests: ReportTest[];
+  quote: { item: string; amount: number | null; verdict: 'supported' | 'ask' | 'not_supported'; ask: string }[];
+  money: { total: number; supported: number; hold: number } | null;
+  message: string;
+}
+
+export interface ReportContent {
+  machine: string;
+  problem: string;
+  brief: { cause: string; confidence: string; safety: string; next: string };
+  plan: ReportPlan | null;
+  sections: Record<string, string | string[]>;
+}
+
+/** The report itself, or null when only the PDF can be offered. */
+export async function fetchReport(id: string, key: string): Promise<ReportContent | null> {
+  try {
+    const response = await privateGet('/reports/content', id, key);
+    const report = response.ok ? await response.json() : null;
+    return report?.sections ? report : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Trade the report key for PDF URLs that work for an hour. */
-export async function fetchPdfUrls(id: string, key: string): Promise<Response> {
+export const fetchPdfUrls = (id: string, key: string) => privateGet('/reports/signed-url', id, key);
+
+async function privateGet(path: string, id: string, key: string): Promise<Response> {
   const { getEnv } = await import('../lib/env');
   const base = getEnv('VITE_API_GATEWAY_URL') || getEnv('VITE_API_BASE') || '';
   const apiKey = getEnv('VITE_API_KEY');
-  return fetch(`${base}/reports/signed-url?submissionId=${encodeURIComponent(id)}`, {
+  return fetch(`${base}${path}?submissionId=${encodeURIComponent(id)}`, {
     headers: { 'x-report-key': key, ...(apiKey && { 'x-api-key': apiKey }) }
   });
 }

@@ -1,0 +1,129 @@
+{
+  "machine": "2020 Toyota Camry",
+  "problem": "Shakes at idle and the check engine light is on.",
+  "brief": {
+    "cause": "Cylinder 1 ignition coil or boot leakage",
+    "confidence": "AI confidence 52%",
+    "safety": "Stop driving if the check engine light starts flashing or the shaking gets severe. An active misfire can quickly overheat and damage the catalytic converter.",
+    "next": "Ask for the coil swap result."
+  },
+  "plan": {
+    "version": 1,
+    "decision": "hold",
+    "headline": "Don't approve parts until coil tests are done.",
+    "why": "P0301 points to cylinder 1, but no coil swap, plug inspection, or compression test was shown. The injector quote is not justified yet.",
+    "safety": "Stop driving if the check engine light starts flashing or the shaking gets severe. An active misfire can quickly overheat and damage the catalytic converter.",
+    "causes": [
+      {
+        "name": "Cylinder 1 ignition coil or boot moisture leakage",
+        "confidence": 52,
+        "why": "Single-cylinder P0301, worse under load and on cold mornings, and started after rainy weather."
+      },
+      {
+        "name": "Worn or fouled cylinder 1 spark plug or plug well contamination",
+        "confidence": 28,
+        "why": "84,500 miles with no recent ignition service makes plug wear or tracking possible."
+      },
+      {
+        "name": "Cylinder 1 injector flow or electrical fault",
+        "confidence": 12,
+        "why": "Possible for a single-cylinder misfire, but no injector test results were provided."
+      },
+      {
+        "name": "Mechanical compression issue, vacuum leak, or wiring fault",
+        "confidence": 8,
+        "why": "Still possible because compression and other isolation tests were not done."
+      }
+    ],
+    "tests": [
+      {
+        "name": "Freeze-frame and misfire counters",
+        "why": "Confirm cylinder 1 is the main problem and when it happens.",
+        "how": "Read freeze-frame and per-cylinder misfire counts. Expected: cylinder 1 shows the dominant misfire count.",
+        "pass": {
+          "label": "Cyl 1 confirmed",
+          "means": "Supports targeted cylinder 1 diagnosis, not broad parts replacement."
+        },
+        "fail": {
+          "label": "Not isolated",
+          "means": "Do not approve parts until the fault is isolated better."
+        }
+      },
+      {
+        "name": "Swap cylinder 1 coil to another cylinder",
+        "why": "Quickest way to prove or rule out the coil.",
+        "how": "Move the cylinder 1 coil to another cylinder, clear codes, and road test. Expected: the misfire code moves with the coil.",
+        "pass": {
+          "label": "Misfire moved",
+          "means": "Approve only the failed coil; injector is not supported by this test."
+        },
+        "fail": {
+          "label": "Stayed cyl 1",
+          "means": "Hold parts approval and continue with plug and compression checks."
+        }
+      },
+      {
+        "name": "Inspect cylinder 1 plug and boot",
+        "why": "Check for wear, moisture, or tracking that can cause a cold/load misfire.",
+        "how": "Remove the plug and boot. Measure plug gap and inspect for carbon tracking, cracked porcelain, oil, coolant, rust, or water. Expected: no damage and gap in spec.",
+        "pass": {
+          "label": "In spec",
+          "means": "Plug is less likely the cause; do not jump to injector yet."
+        },
+        "fail": {
+          "label": "Wear or track",
+          "means": "Approve plugs if wear or damage is shown; coil may still be needed if leakage is present."
+        }
+      },
+      {
+        "name": "Compression test on all cylinders",
+        "why": "Rule out a mechanical problem before approving an injector.",
+        "how": "Measure compression on all cylinders. Expected: cylinder 1 is within about 10–15% of the others.",
+        "pass": {
+          "label": "Compression OK",
+          "means": "Mechanical fault is less likely; injector testing can be considered if ignition tests are inconclusive."
+        },
+        "fail": {
+          "label": "Low cyl 1",
+          "means": "Do not approve injector or broad ignition parts until the mechanical issue is addressed."
+        }
+      }
+    ],
+    "quote": [
+      {
+        "item": "Replace fuel injector cyl 1",
+        "amount": 318.75,
+        "verdict": "not_supported",
+        "ask": "What injector-specific test result proved cylinder 1 injector failure?"
+      },
+      {
+        "item": "Replace ignition coil cyl 1",
+        "amount": 146.2,
+        "verdict": "ask",
+        "ask": "Did the misfire move when you swapped the cylinder 1 coil to another cylinder?"
+      },
+      {
+        "item": "Induction service (BG-44K)",
+        "amount": 147.45,
+        "verdict": "not_supported",
+        "ask": "What test shows this service will fix P0301 on cylinder 1?"
+      }
+    ],
+    "money": {
+      "total": 1850,
+      "supported": 0,
+      "hold": 1850
+    },
+    "message": "Hi, before I approve parts on my 2020 Camry, please send the freeze-frame for P0301, the per-cylinder misfire counts, and the result of a cylinder 1 coil swap test. Please also send the cylinder 1 spark plug inspection notes or photos with the measured gap, and compression readings if the coil swap does not move the misfire. I want to approve only the repair that the test results support. Thanks."
+  },
+  "sections": {
+    "primaryDiagnosis": "- **Root cause:** cylinder 1 ignition fault.\n- Confidence: 52%.",
+    "shopInterrogation": [
+      "Did the misfire follow the coil?",
+      "What was the plug gap?"
+    ],
+    "nextStepsSummary": [
+      "Authorize the coil swap test."
+    ]
+  }
+}

@@ -41,6 +41,7 @@ const {
 const { startSweeper } = require('./evidence/sweeper.js');
 const { parseFullAnalysis, missingSections } = require('./reportSections.js');
 const { makePlan } = require('./reportPlan.js');
+const { reportBrief } = require('./reportBrief.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
 const { oweRefund, createRefunder } = require('./refunds.js');
 const { queueEmail, mailTransport, createMailer } = require('./emails.js');
@@ -1065,6 +1066,25 @@ app.get('/checkout/session', async (req, res) => {
 });
 
 // ENDPOINT: Get signed URLs (GET query param version for gateway)
+// The report as data, for the live page. No contact details: the owner does not
+// need them back, and the page may be shown to a shop.
+app.get('/reports/content', reportKeyOnly, (req, res) => {
+  const row = db.prepare(`SELECT s.status, s.payload, a.sections, a.plan FROM diagnostic_submissions s
+    LEFT JOIN analyses a ON a.id = s.id WHERE s.id = ?`).get(String(req.query.submissionId || ''));
+  if (!row) return res.status(404).json({ error: 'Submission not found' });
+  if (row.status !== 'ready' || !row.sections) return res.status(400).json({ error: 'Report not ready yet', status: row.status });
+  const payload = JSON.parse(row.payload || '{}');
+  const sections = JSON.parse(row.sections);
+  const { machine, cause, confidence, safety, next } = reportBrief({ ...payload, equipment_type: payload.equipmentType }, sections);
+  res.set('Cache-Control', 'no-store').json({
+    machine,
+    problem: String(payload.problemDescription || ''),
+    brief: { cause, confidence, safety, next },
+    plan: row.plan ? JSON.parse(row.plan) : null,
+    sections
+  });
+});
+
 app.get('/reports/signed-url', reportKeyOnly, async (req, res) => {
   const phase = 'getSignedUrl';
   let submissionId = req.query.submissionId;

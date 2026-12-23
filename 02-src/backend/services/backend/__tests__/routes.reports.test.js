@@ -445,3 +445,39 @@ describe('POST /reports/ensure', () => {
     expect(fs.existsSync(path.join(process.env.REPORTS_DIR, `${failedId}.pdf`))).toBe(true);
   }, 60000);
 });
+
+describe('GET /reports/content', () => {
+  const id = 'diag_1730423099001_c0ffee01';
+  const get = (key) => {
+    const req = request(app).get('/reports/content').query({ submissionId: id });
+    return key ? req.set('x-report-key', key) : req;
+  };
+  beforeAll(() => {
+    insertSubmission(id, 'ready', {
+      year: '2016', make: 'Honda', model: 'Accord', problemDescription: 'Shakes at idle',
+      fullName: 'Pat Private', email: 'pat@mail.test', phone: '555-0100',
+    });
+    db.prepare("INSERT INTO analyses (id, submission_id, status, sections, plan) VALUES (?, ?, 'ready', ?, ?)")
+      .run(id, id, JSON.stringify({ primaryDiagnosis: 'Coil 1 is failing.' }), JSON.stringify({ headline: 'Test the coil.' }));
+  });
+
+  test('needs the private key', async () => {
+    reportKey(db, id);
+    expect((await get()).status).toBe(403);
+    expect((await get('wrong')).status).toBe(403);
+  });
+
+  test('returns the report without contact details', async () => {
+    const res = await get(reportKey(db, id)).expect(200);
+    expect(res.body).toMatchObject({ machine: '2016 Honda Accord', problem: 'Shakes at idle', plan: { headline: 'Test the coil.' }, sections: { primaryDiagnosis: 'Coil 1 is failing.' } });
+    expect(res.text).not.toMatch(/Private|mail\.test|555/);
+    expect(res.headers['cache-control']).toBe('no-store');
+  });
+
+  test('an order from before plans existed still opens, and an unfinished one does not', async () => {
+    db.prepare('UPDATE analyses SET plan = NULL WHERE id = ?').run(id);
+    expect((await get(reportKey(db, id))).body.plan).toBeNull();
+    db.prepare("UPDATE diagnostic_submissions SET status = 'processing' WHERE id = ?").run(id);
+    expect((await get(reportKey(db, id))).status).toBe(400);
+  });
+});

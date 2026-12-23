@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The report opens as a live page: the decision, the next test, money on hold,
+  quote lines, a message for the shop and a one-page sheet to print.
 - Each new report is also stored as checked data: the decision, tests with their
   outcomes, quote lines and a message for the shop.
 - The funnel can be read from form start to download, leaving out our own tests.
@@ -30,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- "Share with Mechanic", which sent the owner's private link, is replaced by a
+  shop screen and printed sheet without prices or contact details.
 - Phone photos of any size are shrunk before the size check, and attachments
   upload as soon as they are chosen. Payment waits until uploads finish, and a
   failed upload says why and can be retried.
