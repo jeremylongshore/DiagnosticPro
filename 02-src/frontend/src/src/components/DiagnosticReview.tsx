@@ -26,6 +26,11 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
   const [orderId, setOrderId] = useState<string | null>(null);
   const [paymentInitiated, setPaymentInitiated] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [photosBusy, setPhotosBusy] = useState(false);
+  const [documentsBusy, setDocumentsBusy] = useState(false);
+  // The server locks attachments once payment lands, so an upload still on its
+  // way would be lost. Payment waits for it.
+  const uploading = photosBusy || documentsBusy;
   const { toast } = useToast();
   const paymentSectionRef = useRef<HTMLDivElement>(null);
 
@@ -329,13 +334,11 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
             <p className="text-sm">Select the text to copy it. The paid PDF adds possible causes, estimated costs and specific questions for your case.</p>
           </details>
           <p className="mb-4 text-sm text-muted-foreground">Editing creates a new submission. Attach photos and documents after your final edits.</p>
-          {/* Optional evidence — appears once submissionId is known. Attachments
-              are non-blocking; the pay button stays enabled either way. */}
           {isDataSaved && submissionId && evidenceToken && (
             <div className="mb-6 space-y-4">
-              {formData.reportFocus === "work_order" && <DocumentAttachPanel submissionId={submissionId} evidenceToken={evidenceToken} />}
-              <PhotoAttachPanel submissionId={submissionId} evidenceToken={evidenceToken} />
-              {formData.reportFocus !== "work_order" && <DocumentAttachPanel submissionId={submissionId} evidenceToken={evidenceToken} />}
+              {formData.reportFocus === "work_order" && <DocumentAttachPanel submissionId={submissionId} evidenceToken={evidenceToken} onBusyChange={setDocumentsBusy} />}
+              <PhotoAttachPanel submissionId={submissionId} evidenceToken={evidenceToken} onBusyChange={setPhotosBusy} />
+              {formData.reportFocus !== "work_order" && <DocumentAttachPanel submissionId={submissionId} evidenceToken={evidenceToken} onBusyChange={setDocumentsBusy} />}
             </div>
           )}
 
@@ -371,12 +374,17 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
                     {/* Env vars win so a Stripe account swap only needs a rebuild with new
                         VITE_STRIPE_* values; publishable keys are public, so a hardcoded
                         fallback to the current live account is acceptable. */}
+                    <p role="status" className={uploading ? "text-sm font-medium" : "sr-only"}>
+                      {uploading ? "Finishing your upload. You can pay as soon as it's done." : ""}
+                    </p>
+                    <div data-testid="pay" className={uploading ? "opacity-40" : ""} {...(uploading ? { inert: "" } : {})}>
                     <stripe-buy-button
                       client-reference-id={submissionId}
                       buy-button-id={import.meta.env.VITE_STRIPE_BUY_BUTTON_ID || "buy_btn_1SC6LyJfyCDmId8XPHZozmzJ"}
                       publishable-key={import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || "pk_live_51RgbAkJfyCDmId8XfY0H7dLS8v2mjL6887WNfScroA9v6ggvcPbXSQUjrLkY2dVZh26QdbcS3nXegFKnf6C6RMEb00po2qC8Fg"}
                     >
                     </stripe-buy-button>
+                    </div>
                     <div className="text-center space-y-2">
                       <p className="text-xs text-muted-foreground">
                         Submission ID: {submissionId || "Not generated"}

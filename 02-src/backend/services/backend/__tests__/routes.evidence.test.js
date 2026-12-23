@@ -420,4 +420,50 @@ describe('post-pay vision-then-fuse end-to-end', () => {
     expect(String(userMsg.content)).toContain('WO-1042');
     expect(String(userMsg.content)).toContain('cold start');
   });
+
+  async function reportWithWorkOrderPhoto() {
+    const submissionId = createPendingSubmissionRow();
+    const upload = await tokenForRequest(request(app).post(`/evidence/${submissionId}/document`))
+      .set('X-Forwarded-For', '203.0.113.9') // its own rate-limit allowance
+      .field('kind', 'work_order')
+      .attach('document', tinyPngBuffer(), { filename: 'estimate.png', contentType: 'image/png' });
+    expect(upload.status).toBe(201);
+    expect(upload.body.evidence).toMatchObject({ kind: 'work_order', mime: 'image/png', status: 'uploaded' });
+    // Nothing is sent to the AI for a visitor who has not paid.
+    expect(mockCaptureCreate).not.toHaveBeenCalled();
+    dbHandle.prepare("UPDATE diagnostic_submissions SET status = 'paid' WHERE id = ?").run(submissionId);
+    await request(app).post('/analyzeDiagnostic').set('X-Forwarded-For', '203.0.113.9').send({ submissionId }).expect(200);
+    await untilReady(submissionId);
+    const calls = mockCaptureCreate.mock.calls.map((c) => c[0]);
+    return {
+      reading: calls.filter(looksLikeVisionCall),
+      prompt: calls.find((c) => !looksLikeVisionCall(c)).messages.map((m) => m.content).join('\n'),
+      row: dbHandle.prepare('SELECT status, derived_json FROM evidence WHERE submission_id = ?').get(submissionId)
+    };
+  }
+
+  test('a photographed work order is transcribed in high detail and used as document text', async () => {
+    mockCaptureCreate.mockImplementation(async (body) => ({
+      choices: [{ message: { content: looksLikeVisionCall(body) ? 'Starter motor  1  $412.00' : DEFAULT_ANALYSIS_RESPONSE } }]
+    }));
+    const { reading, prompt, row } = await reportWithWorkOrderPhoto();
+    expect(reading).toHaveLength(1);
+    expect(reading[0].messages[1].content[1].image_url.detail).toBe('high');
+    expect(prompt).toContain('[BEGIN WORK ORDER 1: estimate.png]');
+    expect(prompt).toContain('$412.00');
+    expect(row.status).toBe('ready');
+  });
+
+  test.each([
+    ['the photo has no readable text', async () => ({ choices: [{ message: { content: 'NO_TEXT' } }] })],
+    ['the reader fails', async () => { throw new Error('forced'); }]
+  ])('the report is told a work order was not read when %s', async (_name, read) => {
+    mockCaptureCreate.mockImplementation(async (body) => (looksLikeVisionCall(body)
+      ? read()
+      : { choices: [{ message: { content: DEFAULT_ANALYSIS_RESPONSE } }] }));
+    const { prompt, row } = await reportWithWorkOrderPhoto();
+    expect(prompt).toContain('NOT READ: the customer attached a photo of a work order ("estimate.png")');
+    expect(prompt).not.toContain('[BEGIN WORK ORDER');
+    expect(row.status).toBe('failed');
+  });
 });

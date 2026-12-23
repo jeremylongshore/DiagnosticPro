@@ -1,6 +1,7 @@
 import Garage from "./Garage";
 import SoundPanel from "./SoundPanel";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { saveDraft } from "@/lib/draft";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,10 +81,24 @@ interface DiagnosticFormProps {
   initialEquipmentType?: string;
 }
 
+// Shown under a dropdown when its answer is "Other", so the report gets the
+// real answer instead of the word "other".
+const OtherInput = ({ id, label, value, onChange }: {
+  id: string; label: string; value: string; onChange: (value: string) => void;
+}) => (
+  <Input id={id} aria-label={label} placeholder={label} maxLength={80} value={value}
+    onChange={(e) => onChange(e.target.value)} />
+);
+
+const OTHER = "other";
+const isCustom = (value: string, known: string[]) => value === OTHER || (!!value && !known.includes(value));
+
 const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeReview, initialEquipmentType }: DiagnosticFormProps) => {
   const [equipmentType, setEquipmentType] = useState(draft?.equipmentType || initialEquipmentType || "");
   const [selectedMake, setSelectedMake] = useState(draft?.make || "");
   const [symptoms, setSymptoms] = useState<string[]>(draft?.symptoms || []);
+  const [customMake, setCustomMake] = useState(isCustom(draft?.make || "", getManufacturers(draft?.equipmentType || "")));
+  const [customModel, setCustomModel] = useState(isCustom(draft?.model || "", getModels(draft?.equipmentType || "", draft?.make || "")));
   const [showFlashingBorder, setShowFlashingBorder] = useState(false);
   const [showDetails, setShowDetails] = useState(!!draft);
 
@@ -113,6 +128,13 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
     email: "",
     phone: "",
   });
+
+  // Nothing is saved until something is entered, so opening the page never
+  // replaces an earlier draft with an empty one.
+  const untouched = useRef(formData);
+  useEffect(() => {
+    if (formData !== untouched.current) saveDraft({ formData, reviewOrder });
+  }, [formData, reviewOrder]);
 
   const equipmentTypes = [
     { value: "automotive", label: "Cars & SUVs", icon: Car },
@@ -165,6 +187,8 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
     if (field === "equipmentType" && typeof value === "string") {
       setEquipmentType(value);
       setSelectedMake("");
+      setCustomMake(false);
+      setCustomModel(false);
       setSymptoms([]);
       // Reset to base fields only — clear any equipment-specific dynamic fields
       setFormData((prev) => ({
@@ -190,7 +214,11 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
       }));
     } else if (field === "make" && typeof value === "string") {
       setSelectedMake(value);
+      setCustomMake(value === OTHER);
+      setCustomModel(false);
       setFormData((prev) => ({ ...prev, model: "" }));
+    } else if (field === "model") {
+      setCustomModel(value === OTHER);
     }
   };
 
@@ -253,10 +281,13 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
       const raw = formData[field.id];
       const values = (Array.isArray(raw) ? raw : [raw]).filter(Boolean);
       if (!values.length) return [];
-      const labels = values.map(v => field.options?.find(o => o.value === v)?.label || v);
+      const labels = values.map(v => (v === OTHER && formData[`${field.id}Other`])
+        || field.options?.find(o => o.value === v)?.label || v);
       return [`${field.label}: ${labels.join(", ")}`];
-    }).join(" · ");
-    onFormSubmit({ ...formData, equipmentDetails, reportFocus: reviewOrder ? "work_order" : "diagnosis" });
+    }).concat(formData.locationEnvironment === OTHER && formData.locationOther ? `Where used: ${formData.locationOther}` : []).join(" · ");
+    const answer = (value: string) => (value === OTHER ? "" : value.trim());
+    onFormSubmit({ ...formData, make: answer(formData.make), model: answer(formData.model),
+      equipmentDetails, reportFocus: reviewOrder ? "work_order" : "diagnosis" });
   };
 
   // Listen for flash trigger from URL hash
@@ -296,6 +327,8 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
               ))}
             </SelectContent>
           </Select>
+          {formData[field.id] === OTHER && <OtherInput id={`${field.id}-other`} label={`Which ${field.label.toLowerCase()}?`}
+            value={String(formData[`${field.id}Other`] || "")} onChange={(value) => handleInputChange(`${field.id}Other`, value)} />}
         </div>
       );
     }
@@ -389,6 +422,8 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
               <Garage data={formData} onLoadProfile={p => {
                 handleInputChange("equipmentType", p.equipmentType);
                 setSelectedMake(p.make);
+                setCustomMake(isCustom(p.make, getManufacturers(p.equipmentType)));
+                setCustomModel(isCustom(p.model, getModels(p.equipmentType, p.make)));
                 setFormData(prev => ({ ...prev, equipmentType: p.equipmentType, make: p.make, model: p.model,
                   year: p.year, mileageHours: p.mileageHours, previousRepairs: p.previousRepairs }));
                 setShowDetails(true);
@@ -425,7 +460,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
                   <Label htmlFor="make">Make</Label>
                   <Select
                     onValueChange={(value) => handleInputChange("make", value)}
-                    value={formData.make}
+                    value={customMake ? OTHER : formData.make}
                   >
                     <SelectTrigger id="make">
                       <SelectValue placeholder="Select manufacturer" />
@@ -440,12 +475,15 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
                       <SelectItem value="other">Other/Custom</SelectItem>
                     </SelectContent>
                   </Select>
+                  {customMake && <OtherInput id="make-other" label="What make is it?" value={formData.make === OTHER ? "" : formData.make}
+                    onChange={(make) => setFormData((prev) => ({ ...prev, make: make || OTHER }))} />}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="model">Model</Label>
-                  <Select
+                  {customMake ? <Input id="model" placeholder="Model name or number" maxLength={80} value={formData.model}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, model: e.target.value }))} /> : <><Select
                     onValueChange={(value) => handleInputChange("model", value)}
-                    value={formData.model}
+                    value={customModel ? OTHER : formData.model}
                   >
                     <SelectTrigger id="model">
                       <SelectValue placeholder="Select model" />
@@ -461,6 +499,8 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
                       <SelectItem value="other">Other/Custom</SelectItem>
                     </SelectContent>
                   </Select>
+                  {customModel && <OtherInput id="model-other" label="What model is it?" value={formData.model === OTHER ? "" : formData.model}
+                    onChange={(model) => setFormData((prev) => ({ ...prev, model: model || OTHER }))} />}</>}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="year">Year</Label>
@@ -704,6 +744,8 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
                             ))}
                           </SelectContent>
                         </Select>
+                        {formData.locationEnvironment === OTHER && <OtherInput id="location-other" label="Where is it used?"
+                          value={String(formData.locationOther || "")} onChange={(value) => handleInputChange("locationOther", value)} />}
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="usage">Usage Pattern</Label>
@@ -799,8 +841,8 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
                     <div>
                       <p className="text-sm font-semibold">Have photos or documents about the issue?</p>
                       <p className="text-sm text-muted-foreground mt-1">
-                        Click Review first. On the next step, you can attach up to 3 photos plus work orders or
-                        relevant documents before payment. Attachments are optional.
+                        Tap Review first. On the next step you can photograph the problem or the work order, or attach
+                        files, before you pay. Attachments are optional.
                       </p>
                     </div>
                   </div>

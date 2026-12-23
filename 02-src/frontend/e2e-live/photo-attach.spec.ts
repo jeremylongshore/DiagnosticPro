@@ -149,14 +149,10 @@ test('P1-01 form submit + photo attach -> submission pending + 1 evidence row', 
 
   // Attach via the library input (capture=environment only fires the camera on mobile).
   // Use the raw file input directly so jsdom-style API issues don't matter.
-  await page.setInputFiles('[data-testid="photo-attach-library-input"]', FIXTURE_PHOTO);
-
-  // Upload
-  const uploadButton = page.getByTestId('photo-attach-upload');
-  await expect(uploadButton).toBeVisible({ timeout: 10_000 });
+  // Choosing the photo uploads it.
   const [uploadRes] = await Promise.all([
     page.waitForResponse((r) => /\/evidence\//.test(r.url()) && r.request().method() === 'POST', { timeout: 30_000 }),
-    uploadButton.click(),
+    page.setInputFiles('[data-testid="photo-attach-library-input"]', FIXTURE_PHOTO),
   ]);
   expect(uploadRes.status()).toBe(201);
   const uploadBody = await uploadRes.json();
