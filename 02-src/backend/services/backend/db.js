@@ -101,6 +101,22 @@ function initSchema(db) {
     CREATE INDEX IF NOT EXISTS idx_evidence_submission ON evidence(submission_id);
     CREATE INDEX IF NOT EXISTS idx_evidence_submission_status ON evidence(submission_id, status);
 
+    -- Report queue: one row per paid order, so a restart never loses one
+    CREATE TABLE IF NOT EXISTS report_jobs (
+      submission_id TEXT PRIMARY KEY,
+      state TEXT NOT NULL,          -- queued | running | done | failed
+      attempts INTEGER NOT NULL DEFAULT 0,
+      run_after TEXT NOT NULL,
+      lease_until TEXT,
+      token TEXT,                   -- identifies the attempt holding the lease
+      req_id TEXT,
+      last_error TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_report_jobs_state ON report_jobs(state, run_after);
+
     -- Whop user records (tokens stored as in original; move to secrets rotation if needed)
     CREATE TABLE IF NOT EXISTS whop_users (
       id TEXT PRIMARY KEY,

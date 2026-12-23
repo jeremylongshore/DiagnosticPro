@@ -122,13 +122,9 @@ describe('callLLM with the OpenAI client mocked', () => {
     });
   });
 
-  test('returns an empty fullAnalysis when the provider sends no choices', async () => {
+  test('refuses a reply with no choices', async () => {
     mockCreate.mockResolvedValue({});
-
-    const result = await callLLM(semiPayload);
-
-    expect(result.fullAnalysis).toBe('');
-    expect(result.confidence).toBe(0.92);
+    await expect(callLLM(semiPayload)).rejects.toThrow('AI reply was empty');
   });
 
   test('default framework v2.0 sends the original prompt with no exemplar', async () => {

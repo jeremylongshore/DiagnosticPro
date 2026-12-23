@@ -774,7 +774,7 @@ async function generateDiagnosticProPDF(submission, analysis, filePath) {
   if (!forcePdfkit && canRenderWhiteglove()) {
     console.log('[pdf] engine=whiteglove (pandoc + LaTeX)');
     try {
-      const result = generateWhiteglovePDF(submission, analysis, filePath);
+      const result = await generateWhiteglovePDF(submission, analysis, filePath);
       console.log(`[pdf] whiteglove wrote ${result.bytes} bytes via ${result.engine}`);
       return { path: filePath, engine: result.engine, bytes: result.bytes };
     } catch (error) {

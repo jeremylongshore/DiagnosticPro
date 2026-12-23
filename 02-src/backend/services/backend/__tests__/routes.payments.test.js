@@ -27,8 +27,9 @@ delete process.env.LLM_FRAMEWORK_VERSION;
 delete process.env.STRIPE_WEBHOOK_SECRET;
 
 // LLM isolated at the `openai` module boundary (no prod-code mock branch).
+const { completeReport } = require('./helpers/complete-report.js');
 const mockCreate = jest.fn(async () => ({
-  choices: [{ message: { content: '1. PRIMARY DIAGNOSIS\nUnit-canned webhook-path report. Confidence 90%.\n\n15. NEXT STEPS SUMMARY\n- step' } }]
+  choices: [{ message: { content: completeReport('Unit-canned webhook-path report. Confidence 90%.') } }]
 }));
 jest.mock('openai', () =>
   jest.fn().mockImplementation(() => ({

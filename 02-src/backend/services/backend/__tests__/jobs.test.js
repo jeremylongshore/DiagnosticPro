@@ -1,0 +1,247 @@
+// The report queue: a paid report is delivered once, whatever happens to the
+// server, and an incomplete AI reply is never delivered at all.
+const os = require('os');
+const fs = require('fs');
+const net = require('net');
+const path = require('path');
+const { spawn } = require('child_process');
+
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dpro-jobs-'));
+process.env.DB_PATH = path.join(tmpRoot, 'test.db');
+process.env.REPORTS_DIR = path.join(tmpRoot, 'reports');
+process.env.EVIDENCE_UPLOADS_DIR = path.join(tmpRoot, 'uploads');
+process.env.LLM_API_KEY = 'sk-unit-test-fake-key-not-real';
+process.env.PDF_ENGINE = 'pdfkit';
+process.env.REPORT_RETRY_MS = '1';
+
+const { completeReport } = require('./helpers/complete-report.js');
+const mockCreate = jest.fn();
+jest.mock('openai', () => jest.fn().mockImplementation(() => ({
+  chat: { completions: { create: (...args) => mockCreate(...args) } },
+})));
+
+const request = require('supertest');
+const { getDb, closeDb } = require('../db');
+const app = require('../index.js');
+const { enqueueJob, claimJob, renewJob, ownsJob, settleJob, recoverJobs, createWorker } = require('../jobs.js');
+
+const db = getDb();
+const reply = (content, finish_reason = 'stop') => ({ choices: [{ finish_reason, message: { content } }] });
+let n = 0;
+
+function addSubmission(status = 'paid', database = db) {
+  n += 1;
+  const id = `diag_17304230000${String(n).padStart(2, '0')}_abcdef01`;
+  const now = new Date().toISOString();
+  database.prepare(`INSERT INTO diagnostic_submissions (id, status, payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`)
+    .run(id, status, JSON.stringify({ equipmentType: 'automotive', make: 'Ford', model: 'F-150', symptoms: 'Rough idle' }), now, now);
+  return id;
+}
+const submission = (id) => db.prepare('SELECT * FROM diagnostic_submissions WHERE id = ?').get(id);
+const jobRow = (id) => db.prepare('SELECT * FROM report_jobs WHERE submission_id = ?').get(id);
+
+async function until(check, what, ms = 20_000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await check()) return;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  throw new Error(`timed out waiting for ${what}`);
+}
+// A new address each time, so the route's rate limit does not count the suite as one caller.
+let caller = 0;
+const start = (id) => request(app).post('/analyzeDiagnostic')
+  .set('X-Forwarded-For', `10.0.0.${caller += 1}`).send({ submissionId: id }).expect(200);
+
+beforeEach(() => {
+  mockCreate.mockReset();
+  mockCreate.mockResolvedValue(reply(completeReport()));
+});
+afterAll(() => {
+  closeDb();
+  fs.rmSync(tmpRoot, { recursive: true, force: true });
+});
+
+describe('queue rules', () => {
+  afterEach(() => db.prepare('DELETE FROM report_jobs').run());
+
+  test('queueing twice keeps one job, and one claim takes it', () => {
+    expect(enqueueJob(db, 'a')).toBe(true);
+    expect(enqueueJob(db, 'a')).toBe(false);
+    expect(claimJob(db).submission_id).toBe('a');
+    expect(claimJob(db)).toBeNull();
+    expect(enqueueJob(db, 'a')).toBe(false);
+  });
+
+  test('an expired lease is taken over and the old attempt cannot finish the job', () => {
+    const t = Date.now();
+    enqueueJob(db, 'a', null, t);
+    const first = claimJob(db, t, 1000);
+    expect(claimJob(db, t + 500, 1000)).toBeNull();
+    const second = claimJob(db, t + 1000, 1000);
+    expect(second.attempts).toBe(2);
+    expect(ownsJob(db, first)).toBe(false);
+    expect(renewJob(db, first)).toBe(false);
+    expect(settleJob(db, first, null)).toBe('lost');
+    expect(settleJob(db, second, null)).toBe('done');
+  });
+
+  test('retries wait, then the third failure is final', () => {
+    let t = Date.now();
+    enqueueJob(db, 'a', null, t);
+    for (const expected of ['retry', 'retry', 'failed']) {
+      const job = claimJob(db, t);
+      expect(settleJob(db, job, new Error('no'), { now: t, retryMs: 1000 })).toBe(expected);
+      expect(claimJob(db, t)).toBeNull();
+      t += 10_000;
+    }
+    expect(claimJob(db, t)).toBeNull();
+    expect(jobRow('a')).toMatchObject({ state: 'failed', attempts: 3, last_error: 'no' });
+  });
+
+  test('a job that kills the server every time still stops', async () => {
+    enqueueJob(db, 'a');
+    db.prepare("UPDATE report_jobs SET state = 'running', attempts = 3, lease_until = '2000' WHERE submission_id = 'a'").run();
+    const run = jest.fn();
+    const onError = jest.fn();
+    const worker = createWorker({ db, run, onError });
+    worker.wake();
+    await until(() => onError.mock.calls.length, 'the failure');
+    expect(run).not.toHaveBeenCalled();
+    expect(onError.mock.calls[0][2]).toBe('failed');
+  });
+
+  test('boot adopts paid orders that never had a job and ignores the rest', () => {
+    const paid = addSubmission('paid');
+    const stuck = addSubmission('processing');
+    addSubmission('pending');
+    addSubmission('ready');
+    addSubmission('failed');
+    expect(recoverJobs(db).adopted).toBe(2);
+    expect(db.prepare('SELECT submission_id AS id FROM report_jobs ORDER BY id').all().map((r) => r.id)).toEqual([paid, stuck].sort());
+  });
+});
+
+describe('what reaches the customer', () => {
+  jest.setTimeout(30_000);
+
+  test.each([
+    ['empty', reply('')],
+    ['cut off by length', reply(completeReport(), 'length')],
+    ['missing its last sections', reply(completeReport().split('\n\n').slice(0, 9).join('\n\n'))],
+    ['without choices', {}],
+  ])('a reply that is %s never becomes ready', async (_name, bad) => {
+    mockCreate.mockResolvedValue(bad);
+    const id = addSubmission();
+    await start(id);
+    await until(() => submission(id).status === 'failed', 'failure');
+    expect(mockCreate).toHaveBeenCalledTimes(3);
+    expect(jobRow(id)).toMatchObject({ state: 'failed', attempts: 3 });
+    expect(fs.existsSync(path.join(process.env.REPORTS_DIR, `${id}.pdf`))).toBe(false);
+  });
+
+  test('one bad reply is retried with more room and the customer never sees a failure', async () => {
+    mockCreate.mockResolvedValueOnce(reply(completeReport(), 'length'));
+    const id = addSubmission();
+    const seen = new Set();
+    await start(id);
+    await until(() => { seen.add(submission(id).status); return submission(id).status === 'ready'; }, 'ready');
+    expect(seen).not.toContain('failed');
+    expect(mockCreate.mock.calls.map(([body]) => body.max_tokens)).toEqual([8192, 16384]);
+    expect(submission(id).last_error).toBeNull();
+  });
+
+  test('a failed PDF reuses the saved text instead of asking the AI again', async () => {
+    const id = addSubmission();
+    const blocker = path.join(process.env.REPORTS_DIR, `${id}.pdf`);
+    fs.mkdirSync(blocker, { recursive: true }); // a folder in the way of the file
+    await start(id);
+    await until(() => submission(id).status === 'failed', 'failure');
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    fs.rmSync(blocker, { recursive: true });
+    await start(id);
+    await until(() => submission(id).status === 'ready', 'ready');
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect(fs.statSync(blocker).size).toBeGreaterThan(1000);
+  });
+
+  test('photo descriptions survive a retry without being paid for twice', async () => {
+    const id = addSubmission();
+    const now = new Date().toISOString();
+    fs.mkdirSync(process.env.EVIDENCE_UPLOADS_DIR, { recursive: true });
+    fs.writeFileSync(path.join(process.env.EVIDENCE_UPLOADS_DIR, 'p.png'), 'png');
+    db.prepare(`INSERT INTO evidence (id, submission_id, path, mime, bytes, sha256, created_at, updated_at)
+      VALUES ('ev1', ?, 'p.png', 'image/png', 3, 'x', ?, ?)`).run(id, now, now);
+    const isVision = (body) => Array.isArray(body.messages[1].content);
+    let analyses = 0;
+    mockCreate.mockImplementation(async (body) => {
+      if (isVision(body)) return reply(JSON.stringify({ caption: 'Cracked coil boot', ocr_text: null }));
+      analyses += 1;
+      return analyses === 1 ? reply('') : reply(completeReport());
+    });
+    await start(id);
+    await until(() => submission(id).status === 'ready', 'ready');
+    const calls = mockCreate.mock.calls.map(([body]) => body);
+    expect(calls.filter(isVision)).toHaveLength(1);
+    const prompts = calls.filter((b) => !isVision(b)).map((b) => b.messages[1].content);
+    expect(prompts).toHaveLength(2);
+    for (const prompt of prompts) expect(prompt).toContain('Cracked coil boot');
+  });
+});
+
+test('killing the server in the middle of a report still delivers exactly one', async () => {
+  const dir = fs.mkdtempSync(path.join(tmpRoot, 'kill-'));
+  const hold = path.join(dir, 'hold');
+  const log = path.join(dir, 'llm.log');
+  fs.writeFileSync(hold, '');
+  fs.writeFileSync(log, '');
+  const port = await new Promise((resolve) => {
+    const probe = net.createServer().listen(0, () => {
+      const { port: free } = probe.address();
+      probe.close(() => resolve(free));
+    });
+  });
+  const env = {
+    ...process.env, NODE_ENV: 'test', PORT: String(port), DB_PATH: path.join(dir, 'k.db'),
+    REPORTS_DIR: path.join(dir, 'reports'), FAKE_LLM_HOLD: hold, FAKE_LLM_LOG: log, STRIPE_SECRET_KEY: 'sk_test_unit',
+  };
+  delete env.STRIPE_WEBHOOK_SECRET;
+  const boot = () => spawn('node', ['--require', path.join(__dirname, 'helpers', 'openai-preload.js'), 'index.js'],
+    { cwd: path.join(__dirname, '..'), env, stdio: 'ignore' });
+  const calls = () => fs.readFileSync(log, 'utf8').split('\n').length - 1;
+  const url = `http://127.0.0.1:${port}`;
+  const post = (route, body) => fetch(url + route, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const healthy = () => fetch(`${url}/healthz`).then((r) => r.ok, () => false);
+
+  let server = boot();
+  try {
+    await until(healthy, 'first boot');
+    const { submissionId } = await (await post('/saveSubmission', {
+      payload: { equipmentType: 'automotive', make: 'Ford', model: 'F-150', symptoms: 'Rough idle' },
+    })).json();
+    const event = {
+      id: 'evt_kill', type: 'checkout.session.completed',
+      data: { object: { id: 'cs_test_kill', metadata: { submissionId }, amount_total: 499 } },
+    };
+    expect((await post('/stripeWebhookForward', event)).status).toBe(200);
+    await until(() => calls() === 1, 'the AI call');
+
+    const gone = new Promise((resolve) => { server.once('exit', resolve); });
+    server.kill('SIGKILL');
+    await gone;
+    fs.rmSync(hold);
+    server = boot();
+
+    const status = async () => (await (await post('/analysisStatus', { submissionId })).json()).status;
+    await until(healthy, 'second boot');
+    await until(async () => (await status()) === 'ready', 'ready');
+    expect(calls()).toBe(2);
+    expect(await (await post('/stripeWebhookForward', event)).json()).toEqual({ received: true, duplicate: true });
+    expect(calls()).toBe(2);
+    expect(fs.readdirSync(env.REPORTS_DIR)).toEqual([`${submissionId}.pdf`]);
+  } finally {
+    server.kill('SIGKILL');
+  }
+}, 60_000);

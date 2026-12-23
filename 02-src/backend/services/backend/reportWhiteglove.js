@@ -13,7 +13,10 @@ const { reportBrief } = require('./reportBrief');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { spawnSync, execFileSync } = require('child_process');
+const { execFile, execFileSync } = require('child_process');
+const { promisify } = require('util');
+
+const execFileAsync = promisify(execFile);
 
 const SECTION_ORDER = [
   ['primaryDiagnosis', '1. Primary Diagnosis'],
@@ -264,6 +267,22 @@ function buildReportMarkdown(submission, analysis) {
 
 const RENDER_TIMEOUT_MS = 120_000;
 
+// Typesetting takes many seconds. Running it asynchronously keeps the server
+// answering other customers meanwhile. Rejects with the tool's own message.
+async function runTool(label, command, args, env) {
+  try {
+    await execFileAsync(command, args, {
+      encoding: 'utf8',
+      maxBuffer: 20 * 1024 * 1024,
+      env,
+      timeout: RENDER_TIMEOUT_MS,
+      killSignal: 'SIGKILL',
+    });
+  } catch (error) {
+    throw new Error(`${label} failed (${error.code ?? error.signal}): ${error.stderr || error.stdout || error.message}`);
+  }
+}
+
 // The renderer handles untrusted text, so it never receives the server's
 // environment (API keys). TeX may not run commands, or read or write files
 // outside its own working and font directories.
@@ -281,9 +300,9 @@ function rendererEnv(tmpDir) {
 
 /**
  * Render markdown to PDF using pandoc + whiteglove header.
- * @returns {{ engine: string, bytes: number }}
+ * @returns {Promise<{ engine: string, bytes: number }>}
  */
-function renderWhiteglovePdf(markdown, filePath) {
+async function renderWhiteglovePdf(markdown, filePath) {
   const here = __dirname;
   const header = path.join(here, 'latex', 'diagnostic-report.tex');
   const preprocess = path.join(here, 'scripts', 'whiteglove-preprocess.py');
@@ -299,12 +318,7 @@ function renderWhiteglovePdf(markdown, filePath) {
     fs.writeFileSync(rawMd, markdown, 'utf8');
 
     const env = rendererEnv(tmpDir);
-    const pre = spawnSync('python3', [preprocess, rawMd, cleanMd], {
-      encoding: 'utf8', env, timeout: RENDER_TIMEOUT_MS, killSignal: 'SIGKILL',
-    });
-    if (pre.status !== 0) {
-      throw new Error(`whiteglove preprocess failed: ${pre.stderr || pre.stdout}`);
-    }
+    await runTool('whiteglove preprocess', 'python3', [preprocess, rawMd, cleanMd], env);
 
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
 
@@ -325,17 +339,7 @@ function renderWhiteglovePdf(markdown, filePath) {
       '-V', 'papersize=letter',
     ];
 
-    const run = spawnSync('pandoc', args, {
-      encoding: 'utf8',
-      maxBuffer: 20 * 1024 * 1024,
-      env,
-      timeout: RENDER_TIMEOUT_MS,
-      killSignal: 'SIGKILL',
-    });
-    if (run.error) throw new Error(`pandoc failed: ${run.error.message}`);
-    if (run.status !== 0) {
-      throw new Error(`pandoc failed (${run.status}): ${run.stderr || run.stdout}`);
-    }
+    await runTool('pandoc', 'pandoc', args, env);
     if (!fs.existsSync(filePath) || fs.statSync(filePath).size < 1000) {
       throw new Error(`whiteglove PDF missing or too small: ${filePath}`);
     }

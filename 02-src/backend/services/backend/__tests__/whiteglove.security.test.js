@@ -66,36 +66,36 @@ describe('report text is data', () => {
     }
   }, 60_000);
 
-  live('a report carrying every attack renders without the file contents', () => {
+  live('a report carrying every attack renders without the file contents', async () => {
     const { submission, analysis } = everyField(attacks().join('\n\n'));
     const out = path.join(dir, 'attack.pdf');
-    generateWhiteglovePDF(submission, analysis, out);
+    await generateWhiteglovePDF(submission, analysis, out);
     expect(textOf(out)).not.toContain(CANARY);
   }, 120_000);
 
-  live('raw TeX cannot read outside its folder or see server secrets, even if escaping fails', () => {
+  live('raw TeX cannot read outside its folder or see server secrets, even if escaping fails', async () => {
     process.env.DPRO_TEST_SECRET = 'SECRETENV98765';
-    const probe = (name, tex) => {
+    const probe = async (name, tex) => {
       const out = path.join(dir, name);
       try {
-        renderWhiteglovePdf(`# Probe\n\n${'Filler text. '.repeat(40)}\n\n${tex}\n`, out);
+        await renderWhiteglovePdf(`# Probe\n\n${'Filler text. '.repeat(40)}\n\n${tex}\n`, out);
       } catch {
         return '';
       }
       return textOf(out);
     };
     try {
-      expect(probe('file.pdf', `\\input{${canary}}`)).not.toContain(CANARY);
-      expect(probe('env.pdf', '\\input{/proc/self/environ}')).not.toContain('SECRETENV98765');
+      expect(await probe('file.pdf', `\\input{${canary}}`)).not.toContain(CANARY);
+      expect(await probe('env.pdf', '\\input{/proc/self/environ}')).not.toContain('SECRETENV98765');
     } finally {
       delete process.env.DPRO_TEST_SECRET;
     }
   }, 120_000);
 
-  live('ordinary Windows paths, prices and emphasis print as written', () => {
+  live('ordinary Windows paths, prices and emphasis print as written', async () => {
     const { submission, analysis } = everyField('Log at C:\\temp\\scan, quoted $310-$420 & 5% off. **Check first**');
     const out = path.join(dir, 'plain.pdf');
-    generateWhiteglovePDF(submission, analysis, out);
+    await generateWhiteglovePDF(submission, analysis, out);
     const text = textOf(out).replace(/\s+/g, ' ');
     expect(text).toContain('C:\\temp\\scan');
     expect(text).toContain('$310-$420 & 5% off');
@@ -108,7 +108,7 @@ test('falls back to pdfkit when typesetting fails', async () => {
   jest.doMock('../reportWhiteglove.js', () => ({
     SECTION_ORDER: mockOrder,
     canRenderWhiteglove: () => true,
-    generateWhiteglovePDF: () => { throw new Error('pandoc failed (43)'); },
+    generateWhiteglovePDF: async () => { throw new Error('pandoc failed (43)'); },
   }));
   const { generateDiagnosticProPDF } = require('../reportPdfProduction.js');
   const out = path.join(dir, 'fallback.pdf');

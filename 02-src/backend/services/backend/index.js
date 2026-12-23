@@ -37,6 +37,8 @@ const {
   applyVisionResults
 } = require('./evidence/vision.js');
 const { startSweeper } = require('./evidence/sweeper.js');
+const { parseFullAnalysis, missingSections } = require('./reportSections.js');
+const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
 const {
   EVIDENCE_TOKEN_HEADER,
   createEvidenceToken,
@@ -104,94 +106,6 @@ function validateSubmissionPayload(payload) {
 
 const app = express();
 const PORT = process.env.PORT || 8080;
-
-// Parse LLM (DeepSeek etc.) free-form analysis into sectioned structure the PDF generator expects
-function parseFullAnalysis(fullAnalysis = '') {
-  if (typeof fullAnalysis !== 'string' || !fullAnalysis.trim()) {
-    return {};
-  }
-
-  const normalized = fullAnalysis.replace(/\r\n/g, '\n').trim();
-  const sectionConfigs = [
-    { heading: '1. PRIMARY DIAGNOSIS', key: 'primaryDiagnosis', mode: 'string' },
-    { heading: '2. DIFFERENTIAL DIAGNOSIS', key: 'differentialDiagnosis', mode: 'list' },
-    { heading: '3. DIAGNOSTIC VERIFICATION', key: 'diagnosticVerification', mode: 'string' },
-    { heading: '4. QUESTIONS FOR YOUR SHOP', key: 'shopInterrogation', mode: 'list' },
-    { heading: '5. CONVERSATION SCRIPTING', key: 'conversationScripting', mode: 'string' },
-    { heading: '6. COST BREAKDOWN', key: 'costBreakdown', mode: 'list' },
-    { heading: '7. REVIEWING THE QUOTE', key: 'ripoffDetection', mode: 'list' },
-    { heading: '8. AUTHORIZATION GUIDE', key: 'authorizationGuide', mode: 'string' },
-    { heading: '9. TECHNICAL EDUCATION', key: 'technicalEducation', mode: 'list' },
-    { heading: '10. OEM PARTS STRATEGY', key: 'oemPartsStrategy', mode: 'list' },
-    { heading: '11. NEGOTIATION TACTICS', key: 'negotiationTactics', mode: 'list' },
-    { heading: '12. LIKELY CAUSES (RANKED)', key: 'likelyCausesRanked', mode: 'list' },
-    { heading: '13. RECOMMENDATIONS', key: 'recommendations', mode: 'list' },
-    { heading: '14. SOURCE VERIFICATION', key: 'sourceVerification', mode: 'list' },
-    { heading: '15. NEXT STEPS SUMMARY', key: 'nextStepsSummary', mode: 'list' }
-  ];
-
-  const sections = {};
-  // Match lines starting with: "## 1.", "### 1.", "**1.", "1." (with optional leading markdown)
-  const rawSections = normalized.split(/\n(?=#{1,4}\s*\**\d{1,2}\.\s|\**\d{1,2}\.\s)/);
-
-  const headingMap = new Map();
-  for (const chunk of rawSections) {
-    const lines = chunk.split('\n');
-    while (lines.length && !lines[0].trim()) {
-      lines.shift();
-    }
-    const headingLine = lines.shift();
-    if (!headingLine) {
-      continue; // Skip intro text
-    }
-
-    const headingNormalized = headingLine
-      .replace(/^#{1,4}\s*/, '') // Strip markdown heading markers (##, ###, etc.)
-      .replace(/^\**/, '')
-      .replace(/\**$/, '')
-      .trim();
-    if (!/^\d{1,2}\./.test(headingNormalized)) {
-      continue;
-    }
-
-    const cleanHeading = headingNormalized.replace(/\*/g, '').trim().toUpperCase();
-    const content = lines.join('\n').trim();
-    headingMap.set(cleanHeading, content);
-  }
-
-  const toList = (content) => {
-    if (!content) return [];
-    return content
-      .split('\n')
-      .map(line => line.trim())
-      .filter(Boolean)
-      .map(line => line
-        .replace(/^[-*•]+\s*/, '')
-        .replace(/^\d+\.\s*/, '')
-        .trim()
-      )
-      .filter(Boolean);
-  };
-
-  for (const section of sectionConfigs) {
-    const key = section.heading.toUpperCase();
-    const content = headingMap.get(key);
-    if (!content) continue;
-
-    if (section.mode === 'list') {
-      const items = toList(content);
-      if (items.length) {
-        sections[section.key] = items;
-      } else {
-        sections[section.key] = [content];
-      }
-    } else {
-      sections[section.key] = content;
-    }
-  }
-
-  return sections;
-}
 
 function extractDiagnosticCodes(payload = {}) {
   const codes = new Set();
@@ -955,13 +869,7 @@ app.post('/analyzeDiagnostic', analysisLimiter, async (req, res) => {
       return res.status(402).json({ error: 'Payment required', code: 'PAYMENT_REQUIRED' });
     }
 
-    // Allow re-trigger if stuck for >10 minutes
-    const stuckThreshold = 10 * 60 * 1000;
-    const isStuck = submissionData.status === 'processing' &&
-      submissionData.processing_started_at &&
-      (Date.now() - new Date(submissionData.processing_started_at).getTime()) > stuckThreshold;
-
-    if ((submissionData.status === 'processing' || submissionData.status === 'ready') && !isStuck) {
+    if (submissionData.status === 'processing' || submissionData.status === 'ready') {
       // ok/path/analysisId are the fields the frontend startAnalysis() checks;
       // status/message kept for backward compat
       return res.json({
@@ -973,8 +881,7 @@ app.post('/analyzeDiagnostic', analysisLimiter, async (req, res) => {
       });
     }
 
-    // Start analysis
-    await processAnalysis(submissionId, submissionData.payload);
+    queueReport(submissionId, req.reqId);
 
     res.json({
       ok: true,
@@ -1316,16 +1223,7 @@ app.post('/reports/ensure', async (req, res) => {
         retryCount: (submissionData.retry_count || 0) + 1
       });
 
-      // Trigger analysis asynchronously
-      processAnalysis(submissionId, submissionData.payload, req.reqId).catch(error => {
-        logStructured({
-          phase: 'ensureAnalyze',
-          status: 'error',
-          reqId: req.reqId,
-          submissionId,
-          error: { code: 'ENSURE_ERROR', message: error.message }
-        });
-      });
+      queueReport(submissionId, req.reqId);
     } else {
       logStructured({
         phase,
@@ -1548,46 +1446,39 @@ app.post('/stripeWebhookForward', async (req, res) => {
         return res.json({ received: true, duplicate: true });
       }
 
-      // Update submission to paid (SQLite)
+      // Payment, analysis record and job commit together, so a crash cannot
+      // leave a paid order that nothing will ever pick up. Stripe retries the
+      // webhook if this transaction does not land.
       const paidNow = new Date().toISOString();
-      db.prepare(`
-        UPDATE diagnostic_submissions SET status = 'paid', updated_at = ?, stripe_session_id = ?, paid_at = ?, amount_paid_cents = ? WHERE id = ?
-      `).run(paidNow, session.id, paidNow, session.amount_total ?? 499, submissionId);
+      db.transaction(() => {
+        db.prepare(`
+          UPDATE diagnostic_submissions SET status = 'paid', updated_at = ?, stripe_session_id = ?, paid_at = ?, amount_paid_cents = ? WHERE id = ?
+        `).run(paidNow, session.id, paidNow, session.amount_total ?? 499, submissionId);
 
-      // Create analysis record (upsert — never REPLACE, which nulls unnamed columns)
-      db.prepare(`
-        INSERT INTO analyses (id, submission_id, status, created_at, updated_at, model, req_id)
-        VALUES (?, ?, 'queued', ?, ?, ?, ?)
-        ON CONFLICT(id) DO UPDATE SET
-          status = 'queued',
-          updated_at = excluded.updated_at,
-          model = excluded.model,
-          req_id = excluded.req_id
-      `).run(submissionId, submissionId, paidNow, paidNow, process.env.LLM_MODEL || 'gpt-4o', req.reqId);
+        // Upsert — never REPLACE, which nulls unnamed columns. With no matching
+        // submission this row is the only local trace of the payment.
+        db.prepare(`
+          INSERT INTO analyses (id, submission_id, status, created_at, updated_at, model, req_id)
+          VALUES (?, ?, 'queued', ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            status = 'queued',
+            updated_at = excluded.updated_at,
+            model = excluded.model,
+            req_id = excluded.req_id
+        `).run(submissionId, submissionId, paidNow, paidNow, process.env.LLM_MODEL || 'gpt-4o', req.reqId);
+
+        if (existingSub) queueReport(submissionId, req.reqId);
+      })();
 
       logStructured({
         phase,
-        status: 'ok',
+        status: existingSub ? 'ok' : 'error',
         reqId: req.reqId,
         submissionId,
         eventId,
-        sessionId: session.id
+        sessionId: session.id,
+        ...(!existingSub && { error: { code: 'UNMATCHED_PAYMENT', message: 'Payment received for an unknown submission' } })
       });
-
-      // Start analysis process (async)
-      const subRow = db.prepare('SELECT * FROM diagnostic_submissions WHERE id = ?').get(submissionId);
-      if (subRow) {
-        const submissionData = { ...subRow, payload: subRow.payload ? JSON.parse(subRow.payload) : {} };
-        processAnalysis(submissionId, submissionData.payload, req.reqId).catch(error => {
-          logStructured({
-            phase: 'queueAnalyze',
-            status: 'error',
-            reqId: req.reqId,
-            submissionId,
-            error: { code: 'ANALYSIS_QUEUE_ERROR', message: error.message }
-          });
-        });
-      }
     } else {
       logStructured({
         phase,
@@ -1617,222 +1508,239 @@ app.post('/stripeWebhookForward', async (req, res) => {
   }
 });
 
-// FUNCTION: Process AI analysis
-async function processAnalysis(submissionId, payload, reqId) {
+const reportWorker = createWorker({
+  db,
+  log: logStructured,
+  retryMs: Number(process.env.REPORT_RETRY_MS) || undefined,
+  run: runReportJob,
+  onError: (job, error, outcome) => {
+    const now = new Date().toISOString();
+    // Between attempts the customer is still waiting, so only the last failure
+    // changes what they see.
+    const status = outcome === 'failed' ? 'failed' : 'processing';
+    db.prepare('UPDATE diagnostic_submissions SET status = ?, updated_at = ?, last_error = ?, error_at = ? WHERE id = ?')
+      .run(status, now, error.message, now, job.submission_id);
+    db.prepare('UPDATE analyses SET status = ?, updated_at = ?, last_error = ? WHERE id = ?')
+      .run(outcome === 'failed' ? 'failed' : 'queued', now, error.message, job.submission_id);
+  }
+});
+
+function queueReport(submissionId, reqId) {
+  enqueueJob(db, submissionId, reqId);
+  reportWorker.wake();
+}
+
+async function runReportJob(job) {
+  const row = db.prepare('SELECT status, payload FROM diagnostic_submissions WHERE id = ?').get(job.submission_id);
+  if (!row) throw new Error('Submission not found');
+  if (row.status === 'ready') return; // delivered just before the last process stopped
+  await processAnalysis(job, row.payload ? JSON.parse(row.payload) : {});
+}
+
+// FUNCTION: One attempt at a report. Throws on failure; the worker retries.
+async function processAnalysis(job, payload) {
+  const { submission_id: submissionId, req_id: reqId } = job;
+  logStructured({
+    phase: 'runAnalyze',
+    status: 'started',
+    reqId,
+    submissionId
+  });
+
+  // Update submission status to processing (SQLite)
+  const procNow = new Date().toISOString();
+  db.prepare(`
+    UPDATE diagnostic_submissions SET status = 'processing', updated_at = ?, processing_started_at = ? WHERE id = ?
+  `).run(procNow, procNow, submissionId);
+
+  // Text saved by an earlier attempt is reused, so a failed PDF does not cost
+  // a second AI call or change what the report says.
+  const savedText = db.prepare('SELECT full_analysis FROM analyses WHERE id = ?').get(submissionId)?.full_analysis;
+  if (savedText && missingSections(savedText).length === 0) {
+    const detectedCodes = extractDiagnosticCodes(payload);
+    return await deliverReport(job, { fullAnalysis: savedText, detectedCodes }, payload);
+  }
+
+  // Create-or-update the analysis record at run start WITHOUT clobbering
+  // attribution. The old INSERT OR REPLACE deleted + reinserted the row,
+  // nulling every unnamed column — it wiped `model`/`req_id`/`paid_via`
+  // written at queue time on every stored report (dataset poison; the first
+  // live paid report shipped with model=NULL because of it). The upsert
+  // stamps the model actually about to be used + the framework version,
+  // and leaves paid_via/created_at intact on existing rows.
+  db.prepare(`
+    INSERT INTO analyses (id, submission_id, status, created_at, updated_at, model, req_id, framework_version)
+    VALUES (?, ?, 'running', ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      status = 'running',
+      updated_at = excluded.updated_at,
+      model = excluded.model,
+      req_id = COALESCE(analyses.req_id, excluded.req_id),
+      framework_version = excluded.framework_version
+  `).run(submissionId, submissionId, procNow, procNow,
+         process.env.LLM_MODEL || 'gpt-4o', reqId || null, llmFrameworkVersion());
+
+  // Photo-evidence vision pass (post-pay, optional). Reads `uploaded` evidence
+  // rows, captions + OCRs them via the configured vision provider, and passes
+  // only successfully-captioned photos into the downstream LLM call. Vision
+  // never throws out of this block — degraded path keeps the text-only report.
+  let photoItems = [];
   try {
-    logStructured({
-      phase: 'runAnalyze',
-      status: 'started',
-      reqId,
-      submissionId
-    });
-
-    // Update submission status to processing (SQLite)
-    const procNow = new Date().toISOString();
-    db.prepare(`
-      UPDATE diagnostic_submissions SET status = 'processing', updated_at = ?, processing_started_at = ? WHERE id = ?
-    `).run(procNow, procNow, submissionId);
-
-    // Create-or-update the analysis record at run start WITHOUT clobbering
-    // attribution. The old INSERT OR REPLACE deleted + reinserted the row,
-    // nulling every unnamed column — it wiped `model`/`req_id`/`paid_via`
-    // written at queue time on every stored report (dataset poison; the first
-    // live paid report shipped with model=NULL because of it). The upsert
-    // stamps the model actually about to be used + the framework version,
-    // and leaves paid_via/created_at intact on existing rows.
-    db.prepare(`
-      INSERT INTO analyses (id, submission_id, status, created_at, updated_at, model, req_id, framework_version)
-      VALUES (?, ?, 'running', ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        status = 'running',
-        updated_at = excluded.updated_at,
-        model = excluded.model,
-        req_id = COALESCE(analyses.req_id, excluded.req_id),
-        framework_version = excluded.framework_version
-    `).run(submissionId, submissionId, procNow, procNow,
-           process.env.LLM_MODEL || 'gpt-4o', reqId || null, llmFrameworkVersion());
-
-    // Photo-evidence vision pass (post-pay, optional). Reads `uploaded` evidence
-    // rows, captions + OCRs them via the configured vision provider, and passes
-    // only successfully-captioned photos into the downstream LLM call. Vision
-    // never throws out of this block — degraded path keeps the text-only report.
-    let photoItems = [];
-    try {
-      const visionRows = db.prepare(
-        "SELECT id, path, mime, original_name FROM evidence WHERE submission_id = ? AND kind = 'photo' AND status = 'uploaded'"
-      ).all(submissionId);
-      if (visionRows.length > 0) {
-        const visionCfg = resolveVisionConfig();
-        if (visionCfg.apiKey) {
-          const readFile = evidenceFileReader();
-          const providerClient = new OpenAI({ apiKey: visionCfg.apiKey, baseURL: visionCfg.baseURL });
-          const provider = makeVisionProvider({ openai: providerClient, modelName: visionCfg.modelName });
-          const results = await describeImages({
-            rows: visionRows,
-            readFile,
-            caption: provider.caption,
-            log: (e) => logStructured({ phase: 'evidenceVision', status: 'warn', ...e })
-          });
-          const touched = applyVisionResults({ results, db });
-          logStructured({
-            phase: 'evidenceVision',
-            status: 'ok',
-            reqId,
-            submissionId,
-            attempted: visionRows.length,
-            ready: results.filter((r) => r.ok).length,
-            failed: results.filter((r) => !r.ok).length,
-            touched
-          });
-          photoItems = results
-            .filter((r) => r.ok)
-            .map((r) => ({
-              label: r.derived.label || null,
-              caption: r.derived.caption,
-              ocr_text: r.derived.ocr_text || null
-            }));
-        } else {
-          logStructured({
-            phase: 'evidenceVision',
-            status: 'skipped_no_vision_key',
-            reqId,
-            submissionId,
-            rows: visionRows.length
-          });
-        }
+    const photoRows = db.prepare(
+      "SELECT id, path, mime, original_name, status, derived_json FROM evidence WHERE submission_id = ? AND kind = 'photo' ORDER BY created_at ASC"
+    ).all(submissionId);
+    // Photos an earlier attempt already described are reused as they are.
+    const described = photoRows.filter((r) => r.status === 'ready' && r.derived_json);
+    photoItems = described.map((r) => toPhotoItem(JSON.parse(r.derived_json)));
+    const visionRows = photoRows.filter((r) => !described.includes(r));
+    if (visionRows.length > 0) {
+      const visionCfg = resolveVisionConfig();
+      if (visionCfg.apiKey) {
+        const readFile = evidenceFileReader();
+        const providerClient = new OpenAI({ apiKey: visionCfg.apiKey, baseURL: visionCfg.baseURL });
+        const provider = makeVisionProvider({ openai: providerClient, modelName: visionCfg.modelName });
+        const results = await describeImages({
+          rows: visionRows,
+          readFile,
+          caption: provider.caption,
+          log: (e) => logStructured({ phase: 'evidenceVision', status: 'warn', ...e })
+        });
+        const touched = applyVisionResults({ results, db });
+        logStructured({
+          phase: 'evidenceVision',
+          status: 'ok',
+          reqId,
+          submissionId,
+          attempted: visionRows.length,
+          ready: results.filter((r) => r.ok).length,
+          failed: results.filter((r) => !r.ok).length,
+          touched
+        });
+        photoItems = photoItems.concat(results.filter((r) => r.ok).map((r) => toPhotoItem(r.derived)));
+      } else {
+        logStructured({
+          phase: 'evidenceVision',
+          status: 'skipped_no_vision_key',
+          reqId,
+          submissionId,
+          rows: visionRows.length
+        });
       }
-    } catch (visionErr) {
-      // Never let vision failures break the analysis — degraded to text-only.
-      logStructured({
-        phase: 'evidenceVision',
-        status: 'degraded',
-        reqId,
-        submissionId,
-        error: { message: visionErr?.message || String(visionErr) }
-      });
     }
-
-    // Document evidence is parsed at upload time. Only bounded, successfully
-    // extracted text is fused into the AI request; scanned PDFs remain visible
-    // to the customer as `needs_ocr` but are never represented as if they were
-    // understood.
-    let documentItems = [];
-    try {
-      const documentRows = db.prepare(
-        "SELECT id, kind, mime, original_name, derived_json FROM evidence WHERE submission_id = ? AND kind IN ('work_order', 'document') AND status = 'ready' ORDER BY created_at ASC"
-      ).all(submissionId);
-      documentItems = documentRows.flatMap((row) => {
-        try {
-          const derived = row.derived_json ? JSON.parse(row.derived_json) : {};
-          if (!derived.text || typeof derived.text !== 'string') return [];
-          return [{
-            kind: row.kind,
-            label: row.original_name || row.id,
-            mime: row.mime,
-            text: derived.text,
-            parser: derived.parser,
-            page_count: derived.page_count,
-            truncated: derived.truncated
-          }];
-        } catch (parseErr) {
-          logStructured({
-            phase: 'documentEvidence',
-            status: 'warn',
-            reqId,
-            submissionId,
-            evidenceId: row.id,
-            error: { message: parseErr?.message || String(parseErr) }
-          });
-          return [];
-        }
-      });
-      logStructured({
-        phase: 'documentEvidence',
-        status: 'ok',
-        reqId,
-        submissionId,
-        attempted: documentRows.length,
-        ready: documentItems.length
-      });
-    } catch (documentErr) {
-      // A document read failure must degrade to the normal report path rather
-      // than block the paid analysis.
-      logStructured({
-        phase: 'documentEvidence',
-        status: 'degraded',
-        reqId,
-        submissionId,
-        error: { message: documentErr?.message || String(documentErr) }
-      });
-    }
-
-    // Call the LLM (OpenAI gpt-4o via the OpenAI-compatible client). Evidence
-    // flows into CUSTOMER_DATA_BLOCK through explicit provenance blocks.
-    const analysis = await callLLM(payload, { photoItems, documentItems });
-
-    // Generate PDF report AND upload to Cloud Storage (all in one)
-    const reportData = await generatePDFReport(submissionId, analysis, payload);
-    const parsedSectionsForStorage = parseFullAnalysis(analysis.fullAnalysis);
-
+  } catch (visionErr) {
+    // Never let vision failures break the analysis — degraded to text-only.
     logStructured({
-      phase: 'saveReport',
-      status: 'ok',
-      path: reportData.fileName,
+      phase: 'evidenceVision',
+      status: 'degraded',
+      reqId,
       submissionId,
-      size: reportData.buffer.length
+      error: { message: visionErr?.message || String(visionErr) }
     });
+  }
 
-    // Update analysis to ready (SQLite)
-    const readyNow = new Date().toISOString();
+  // Document evidence is parsed at upload time. Only bounded, successfully
+  // extracted text is fused into the AI request; scanned PDFs remain visible
+  // to the customer as `needs_ocr` but are never represented as if they were
+  // understood.
+  let documentItems = [];
+  try {
+    const documentRows = db.prepare(
+      "SELECT id, kind, mime, original_name, derived_json FROM evidence WHERE submission_id = ? AND kind IN ('work_order', 'document') AND status = 'ready' ORDER BY created_at ASC"
+    ).all(submissionId);
+    documentItems = documentRows.flatMap((row) => {
+      try {
+        const derived = row.derived_json ? JSON.parse(row.derived_json) : {};
+        if (!derived.text || typeof derived.text !== 'string') return [];
+        return [{
+          kind: row.kind,
+          label: row.original_name || row.id,
+          mime: row.mime,
+          text: derived.text,
+          parser: derived.parser,
+          page_count: derived.page_count,
+          truncated: derived.truncated
+        }];
+      } catch (parseErr) {
+        logStructured({
+          phase: 'documentEvidence',
+          status: 'warn',
+          reqId,
+          submissionId,
+          evidenceId: row.id,
+          error: { message: parseErr?.message || String(parseErr) }
+        });
+        return [];
+      }
+    });
+    logStructured({
+      phase: 'documentEvidence',
+      status: 'ok',
+      reqId,
+      submissionId,
+      attempted: documentRows.length,
+      ready: documentItems.length
+    });
+  } catch (documentErr) {
+    // A document read failure must degrade to the normal report path rather
+    // than block the paid analysis.
+    logStructured({
+      phase: 'documentEvidence',
+      status: 'degraded',
+      reqId,
+      submissionId,
+      error: { message: documentErr?.message || String(documentErr) }
+    });
+  }
+
+  // Call the LLM (OpenAI gpt-4o via the OpenAI-compatible client). Evidence
+  // flows into CUSTOMER_DATA_BLOCK through explicit provenance blocks.
+  const analysis = await callLLM(payload, {
+    photoItems,
+    documentItems,
+    // A reply that was cut off needs more room, not the same limit again.
+    maxTokens: job.attempts > 1 ? 16384 : 8192
+  });
+  const missing = missingSections(analysis.fullAnalysis);
+  if (missing.length) {
+    throw new Error(`AI reply is missing ${missing.length} of 15 sections: ${missing.join(', ')}`);
+  }
+  if (!ownsJob(db, job)) throw new Error('Another attempt took over this report');
+  db.prepare('UPDATE analyses SET full_analysis = ?, sections = ?, updated_at = ? WHERE id = ?')
+    .run(analysis.fullAnalysis, JSON.stringify(parseFullAnalysis(analysis.fullAnalysis)), new Date().toISOString(), submissionId);
+
+  await deliverReport(job, analysis, payload);
+}
+
+function toPhotoItem(derived) {
+  return { label: derived.label || null, caption: derived.caption, ocr_text: derived.ocr_text || null };
+}
+
+// Make the PDF, then mark the report ready in one step.
+async function deliverReport(job, analysis, payload) {
+  const { submission_id: submissionId, req_id: reqId } = job;
+  const reportData = await generatePDFReport(submissionId, analysis, payload);
+  if (!ownsJob(db, job)) throw new Error('Another attempt took over this report');
+
+  const readyNow = new Date().toISOString();
+  db.transaction(() => {
     db.prepare(`
-      UPDATE analyses SET status = 'ready', updated_at = ?, report_path = ?, full_analysis = ?, sections = ?, detected_codes = ?
+      UPDATE analyses SET status = 'ready', updated_at = ?, report_path = ?, full_analysis = ?, sections = ?, detected_codes = ?, last_error = NULL
       WHERE id = ?
-    `).run(readyNow, reportData.fileName, analysis.fullAnalysis, JSON.stringify(parsedSectionsForStorage), JSON.stringify(analysis.detectedCodes || []), submissionId);
-
-    // Update submission to ready with report URL
+    `).run(readyNow, reportData.fileName, analysis.fullAnalysis, JSON.stringify(parseFullAnalysis(analysis.fullAnalysis)), JSON.stringify(analysis.detectedCodes || []), submissionId);
     db.prepare(`
-      UPDATE diagnostic_submissions SET status = 'ready', report_url = ?, updated_at = ?, completed_at = ?, analysis_summary = ?
+      UPDATE diagnostic_submissions SET status = 'ready', report_url = ?, updated_at = ?, completed_at = ?, analysis_summary = ?, last_error = NULL
       WHERE id = ?
     `).run(reportData.publicUrl, readyNow, readyNow, analysis.summary || null, submissionId);
+  })();
 
-    logStructured({
-      phase: 'runAnalyze',
-      status: 'ok',
-      reqId,
-      submissionId
-    });
-
-    logStructured({
-      phase: 'writeReport',
-      status: 'ok',
-      reqId,
-      submissionId,
-      reportPath: reportData.fileName,
-      reportSize: reportData.buffer.length
-    });
-
-  } catch (error) {
-    logStructured({
-      phase: 'runAnalyze',
-      status: 'error',
-      reqId,
-      submissionId,
-      error: { code: 'ANALYSIS_ERROR', message: error.message }
-    });
-
-    // Update submission to failed (SQLite)
-    const failNow = new Date().toISOString();
-    db.prepare(`
-      UPDATE diagnostic_submissions SET status = 'failed', updated_at = ?, last_error = ?, error_at = ? WHERE id = ?
-    `).run(failNow, error.message, failNow, submissionId);
-
-    // Update analysis to failed
-    db.prepare(`
-      UPDATE analyses SET status = 'failed', updated_at = ?, last_error = ? WHERE id = ?
-    `).run(failNow, error.message, submissionId);
-
-    throw error;
-  }
+  logStructured({
+    phase: 'writeReport',
+    status: 'ok',
+    reqId,
+    submissionId,
+    reportPath: reportData.fileName,
+    reportSize: reportData.buffer.length
+  });
 }
 
 // FUNCTION: Get equipment-specific AI prompt context
@@ -2167,11 +2075,14 @@ Return your response as a comprehensive diagnostic report following this structu
       { role: 'system', content: systemContent },
       { role: 'user', content: userContent }
     ],
-    maxTokens: 8192,
+    maxTokens: opts.maxTokens || 8192,
     temperature: 0.25
   });
 
   const text = chat.choices?.[0]?.message?.content || '';
+  const finish = chat.choices?.[0]?.finish_reason;
+  if (!text.trim()) throw new Error('AI reply was empty');
+  if (finish && finish !== 'stop') throw new Error(`AI reply was cut off (${finish})`);
 
   // Debug logging (provider agnostic)
   console.log(`LLM analysis (base=${baseURL}, model=${modelName}, framework=${frameworkVersion}) length=${text ? text.length : 0} chars`);
@@ -2271,7 +2182,9 @@ async function generatePDFReport(submissionId, analysis, payload) {
     const reportsDir = process.env.REPORTS_DIR || path.join(process.cwd(), 'reports');
     if (!fs.existsSync(reportsDir)) fs.mkdirSync(reportsDir, { recursive: true });
     const localPath = path.join(reportsDir, `${submissionId}.pdf`);
-    fs.writeFileSync(localPath, pdfBuffer);
+    // Rename into place: the status route treats an existing file as finished.
+    fs.writeFileSync(`${localPath}.tmp`, pdfBuffer);
+    fs.renameSync(`${localPath}.tmp`, localPath);
     console.log(`PDF written locally: ${localPath}`);
 
     // public URL served by backend
@@ -2630,18 +2543,7 @@ app.post('/api/whop/analyze', checkWhopMember, async (req, res) => {
       whopUserId: req.whopUser?.id
     });
 
-    // Start analysis async (guard against missing payload)
-    if (submissionData.payload) {
-      processAnalysis(submissionId, submissionData.payload, req.reqId).catch(error => {
-        logStructured({
-          phase: 'whopAnalyzeQueue',
-          status: 'error',
-          reqId: req.reqId,
-          submissionId,
-          error: { code: 'ANALYSIS_QUEUE_ERROR', message: error.message }
-        });
-      });
-    }
+    queueReport(submissionId, req.reqId);
 
     res.json({ status: 'processing', message: 'Analysis started (membership)' });
 
@@ -2698,6 +2600,8 @@ if (require.main === module) {
         console.log('  GET  /healthz');
       });
 
+      reportWorker.start();
+
       // Boot the orphan-evidence sweeper (best-effort, non-blocking).
       // Interval is unref'd so it never holds the process open during tests.
       const uploadsDir = process.env.EVIDENCE_UPLOADS_DIR || path.join(process.cwd(), 'uploads');
@@ -2732,6 +2636,8 @@ if (require.main === module) {
         console.log(`🚀 DiagnosticPro Backend running on port ${PORT} (using env vars)`);
       });
 
+      reportWorker.start();
+
       // Boot the orphan-evidence sweeper (best-effort, non-blocking) in the
       // fallback path too so dev parity matches the secrets-loaded path.
       const uploadsDir = process.env.EVIDENCE_UPLOADS_DIR || path.join(process.cwd(), 'uploads');
@@ -2751,7 +2657,6 @@ if (require.main === module) {
 
 module.exports = app;
 module.exports.parseFullAnalysis = parseFullAnalysis;
-module.exports.processAnalysis = processAnalysis;
 module.exports.generatePDFReport = generatePDFReport;
 module.exports.callLLM = callLLM;
 module.exports.extractDiagnosticCodes = extractDiagnosticCodes;

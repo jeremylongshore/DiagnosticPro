@@ -233,8 +233,12 @@ or GCS fields into the main flow without an explicit migration decision.
 ## Backend analysis pipeline
 
 `index.js` is a single large module holding routes and the pipeline. All paid
-paths (Stripe webhook, `/analyzeDiagnostic`, Whop analyze) converge on
-`processAnalysis(submissionId, payload, reqId)`, fired without awaiting:
+paths (Stripe webhook, `/analyzeDiagnostic`, Whop analyze) call `queueReport`,
+which writes a `report_jobs` row. The worker in `jobs.js` leases a job, runs
+`processAnalysis(job, payload)`, renews the lease while it works, and retries
+twice more on failure. Boot reclaims jobs a stopped server left running. The
+submission stays `processing` between tries and becomes `failed` only after the
+last one. Each attempt:
 
 1. mark the submission `processing` and upsert the `analyses` row (upsert, not
    `INSERT OR REPLACE` — replacing wiped attribution columns such as `model`
@@ -244,15 +248,17 @@ paths (Stripe webhook, `/analyzeDiagnostic`, Whop analyze) converge on
 3. prompt build: `promptV3.js` (`V3B_SYSTEM`/`V3B_USER_TEMPLATE`) plus
    `getEquipmentPromptContext` and parsed document/photo evidence from
    `evidence/promptEvidence.js`;
-4. `callLLM` → `createChatCompletionAdaptive` (OpenAI-compatible client), then
-   `parseFullAnalysis` validates the 15 sections;
+4. `callLLM` → `createChatCompletionAdaptive` (OpenAI-compatible client); an
+   empty, cut-off or incomplete reply (`missingSections` in
+   `reportSections.js`) fails the attempt. Good text is saved before the PDF
+   step and reused by later attempts;
 5. `generatePDFReport` → `reportPdfProduction.js`, which prefers the
    whiteglove engine (`reportWhiteglove.js`, markdown → pandoc + xelatex) and
    falls back to PDFKit when those tools are missing — so a local PDF can look
    different from production unless pandoc/xelatex are installed.
 
-`index.js` exports the Express `app` (plus `processAnalysis`, `callLLM`,
-`parseFullAnalysis`, `generatePDFReport`) and only starts listening and
+`index.js` exports the Express `app` (plus `callLLM`, `parseFullAnalysis`,
+`generatePDFReport`) and only starts listening and
 initializes the Stripe client under `require.main`. Route tests use supertest
 against the imported app; contracts that need a live Stripe client spawn
 `index.js` as a child process with a preloaded fake module
