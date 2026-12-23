@@ -530,6 +530,10 @@ class DiagnosticPDFGenerator {
     label('Likely cause');
     doc.font('Helvetica').fontSize(19).fillColor(ink).text(brief.cause);
     doc.moveDown(0.35).font('Helvetica-Bold').fontSize(15).text(brief.confidence);
+    if (brief.safety) {
+      label('Safety');
+      doc.font('Helvetica').fontSize(13).fillColor(ink).text(brief.safety);
+    }
     label('First step');
     doc.font('Helvetica').fontSize(17).fillColor(ink).text(brief.next);
     doc.moveDown(0.6).fontSize(12).text('AI second opinion. Confirm the findings with a qualified technician before approving work.');
