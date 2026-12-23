@@ -17,6 +17,7 @@ function excerpt(text, limit) {
 }
 
 const SAFETY = /^(?:safety|urgency|urgent|warning|danger|do not (?:drive|operate|run|use)|stop (?:driving|operating|using))\b/i;
+const USE = /^use until repaired\b/i; // the all-clear version of the safety note
 const CAUSE = /^(?:(?:most likely |primary |likely )?(?:root )?cause|primary (?:fault|diagnosis))\b/i;
 const PERCENT = /(100|\d{1,2}(?:\.\d+)?)\s*%/;
 
@@ -49,7 +50,7 @@ function reportBrief(submission, analysis) {
   const diagnosis = asItems(analysis?.primaryDiagnosis);
   const safety = diagnosis.find((item) => SAFETY.test(item));
   const ranked = rankedCause(analysis);
-  const written = diagnosis.find((item) => CAUSE.test(item)) || diagnosis.find((item) => !SAFETY.test(item));
+  const written = diagnosis.find((item) => CAUSE.test(item)) || diagnosis.find((item) => !SAFETY.test(item) && !USE.test(item));
   const cause = ranked ? ranked.text : dropLabel(written || '');
   const score = ranked ? ranked.score : statedConfidence(String(analysis?.primaryDiagnosis || ''));
   const machine = [submission?.year, submission?.make, submission?.model].filter(Boolean).join(' ');

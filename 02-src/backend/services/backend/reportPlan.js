@@ -28,7 +28,7 @@ Write plain English at an eighth-grade level, speaking directly to the owner. St
 - decision: "hold" when the quoted work is not yet justified by test results, "approve_part" when some of it is, "approve" when test results support all of it, "no_quote" when the customer has no repair quote or recommendation.
 - headline: at most 60 characters, an instruction to the owner, such as "Don't approve the starter yet." Without a quote, name the first thing to do.
 - why: at most 200 characters.
-- safety: what to stop doing and why, only if the report says use is unsafe. Otherwise an empty string.
+- safety: two short sentences, at most 200 characters in total: what to stop or limit and why, then the main sign that means stop at once. Danger to people comes before damage to the equipment. Take it from the report's "Safety:" note. When the report says "Use until repaired:" instead, an empty string.
 - causes: up to 4, most likely first, with the confidence percentage the report states, or null.
 - tests: 1 to 4, in the order to do them, cheapest and most decisive first. name is at most 50 characters. how says what is measured and the expected reading. pass and fail each have a label of at most 14 characters, such as "In spec" and "Too high", and what that result means for the decision.
 - quote: one entry per item the customer was quoted, with the quoted amount or null. Leave out totals and never list the report's own estimates. Empty when nothing was quoted. ask is the question to put to the shop.

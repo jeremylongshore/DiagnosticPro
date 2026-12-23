@@ -45,6 +45,11 @@ test('without a ranked list, a safety note is still never the cause', () => {
   expect(brief).toMatchObject({ cause: 'Worn brake hose.', safety: 'Do not drive it.', confidence: 'AI confidence 70%' });
 });
 
+test('a note that normal use is fine is neither a safety warning nor the cause', () => {
+  const brief = reportBrief({}, { primaryDiagnosis: '- Use until repaired: nothing reported rules out normal use.\n- Worn blower resistor.' });
+  expect(brief).toMatchObject({ cause: 'Worn blower resistor.', safety: '' });
+});
+
 test('no safety note means no safety field', () => {
   expect(reportBrief({}, { primaryDiagnosis: '- Root cause: worn belt.' }).safety).toBe('');
 });
