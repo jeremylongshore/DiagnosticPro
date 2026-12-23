@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   need a second AI call.
 - PDFs are typeset without blocking other requests.
 - `POST /analyzeDiagnostic` answers as soon as the report is queued.
+- If all three tries fail, the payment is refunded in full automatically. The
+  refund is recorded with the failure and retried until Stripe accepts it.
+  The order then closes: it cannot be run or paid for again.
+- The waiting page and the report page say when a report failed and that the
+  money is on its way back. Before, a failure looked like a slow report.
 
 ### Fixed
 

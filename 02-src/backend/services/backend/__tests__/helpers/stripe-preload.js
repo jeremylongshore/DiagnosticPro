@@ -4,6 +4,7 @@
 // over HTTP without touching api.stripe.com and without modifying index.js.
 // NOT a jest file — plain node, loaded via spawn(['--require', ...]).
 
+const fs = require('fs');
 const Module = require('module');
 
 const sessions = new Map();
@@ -29,7 +30,8 @@ function fakeStripeFactory(_secretKey) {
             amount_total: amountTotal,
             client_reference_id: opts.client_reference_id || null,
             metadata: opts.metadata || {},
-            customer_details: null
+            customer_details: null,
+            payment_intent: `pi_${id}`
           };
           sessions.set(id, session);
           return session;
@@ -43,6 +45,13 @@ function fakeStripeFactory(_secretKey) {
           }
           return session;
         }
+      }
+    },
+    // Each refund is logged to FAKE_REFUND_LOG when a test sets it.
+    refunds: {
+      create: async (params, options) => {
+        fs.appendFileSync(process.env.FAKE_REFUND_LOG, `${JSON.stringify({ ...params, ...options })}\n`);
+        return { id: 're_fake', status: 'succeeded' };
       }
     },
     webhooks: {

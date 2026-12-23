@@ -13,7 +13,7 @@ function snapshot(db, days, email = '') {
       count(*) FILTER (WHERE length(json_extract(payload,'$.soundSummary')) > 0) with_sound,
       count(*) FILTER (WHERE live) live_positive_orders,
       count(*) FILTER (WHERE live AND status='ready') live_ready,
-      count(*) FILTER (WHERE live AND status='failed') live_failed,
+      count(*) FILTER (WHERE live AND status IN ('failed','refunding','refunded')) live_failed,
       count(*) FILTER (WHERE paid_at IS NOT NULL AND NOT live) other_payment_records,
       (SELECT count(*) FROM (SELECT contact FROM orders WHERE live AND contact <> ''
         GROUP BY contact HAVING count(*) > 1)) repeat_live_emails

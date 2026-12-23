@@ -3,13 +3,13 @@ import { CheckCircle, Download, Clock, AlertCircle, RefreshCw } from "lucide-rea
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
+import { FAILURE_COPY, isFailure } from "@/services/reports";
 
 const PaymentSuccess = () => {
   const [status, setStatus] = useState<string>('checking');
   const [diagnosticId, setDiagnosticId] = useState<string>('');
   const [downloadUrl, setDownloadUrl] = useState<string>('');
   const [viewUrl, setViewUrl] = useState<string>('');
-  const [attemptCount, setAttemptCount] = useState<number>(0);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const { toast } = useToast();
   const pollingRef = useRef<boolean>(false);
@@ -106,15 +106,14 @@ const PaymentSuccess = () => {
     // Empty base = same-origin relative path (self-host: Caddy proxies API paths)
     const API_BASE = import.meta.env.VITE_API_GATEWAY_URL || import.meta.env.VITE_API_BASE || '';
     const API_KEY = import.meta.env.VITE_API_KEY || '';
-    // Real gpt-4o report generation takes 1–3 minutes. 30 attempts (~30s) made
-    // every real paying customer hit the timeout screen right after checkout.
-    const MAX_ATTEMPTS = 240;
+    // A report takes 1–3 minutes, longer when the server has to try again. Ten
+    // minutes covers all three tries; three seconds stays under the rate limit.
+    const MAX_ATTEMPTS = 200;
+    const INTERVAL_MS = 3000;
 
     setStatus('polling');
 
     for (let i = 0; i < MAX_ATTEMPTS; i++) {
-      setAttemptCount(i + 1);
-
       try {
         const response = await fetch(
           `${API_BASE}/reports/signed-url?submissionId=${encodeURIComponent(submissionId)}`,
@@ -141,21 +140,29 @@ const PaymentSuccess = () => {
             });
             return;
           }
+        } else {
+          const { status: orderStatus } = await response.json();
+          if (isFailure(orderStatus)) {
+            setStatus(orderStatus);
+            return;
+          }
         }
       } catch (error) {
         console.error(`Attempt ${i + 1} failed:`, error);
       }
 
-      // Wait 1 second before next attempt
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise(resolve => setTimeout(resolve, INTERVAL_MS));
     }
 
     // Max attempts reached
     setStatus('timeout');
-    setErrorMessage('Still generating... Please refresh the page in a moment.');
+    setErrorMessage('Your order is saved and your report is still being written. Refresh this page to check again.');
   };
 
   const getStatusInfo = () => {
+    if (isFailure(status)) {
+      return { icon: <AlertCircle className="h-8 w-8 text-red-500" />, ...FAILURE_COPY[status] };
+    }
     switch (status) {
       case 'ready':
         return {
@@ -166,13 +173,13 @@ const PaymentSuccess = () => {
       case 'polling':
         return {
           icon: <RefreshCw className="h-8 w-8 text-blue-500 animate-spin" />,
-          title: "Generating Report...",
-          description: `Checking for report... (Attempt ${attemptCount}/30)`,
+          title: "Writing your report",
+          description: "This usually takes 1 to 3 minutes. Keep this page open and it will appear here.",
         };
       case 'timeout':
         return {
           icon: <Clock className="h-8 w-8 text-yellow-500" />,
-          title: "Still Processing",
+          title: "Taking longer than usual",
           description: errorMessage || "Report generation is taking longer than expected.",
         };
       case 'error':
