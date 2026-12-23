@@ -268,7 +268,12 @@ them. Each attempt:
    empty, cut-off or incomplete reply (`missingSections` in
    `reportSections.js`) fails the attempt. Good text is saved before the PDF
    step and reused by later attempts;
-5. `generatePDFReport` → `reportPdfProduction.js`, which prefers the
+5. `savePlan` → `reportPlan.js`: a second short AI call turns the finished
+   report into checked data in `analyses.plan` (decision, causes, tests, quote
+   lines, message to the shop). Amounts must come from the customer and
+   percentages from the report, or they are dropped. If it fails, `plan` stays
+   null and the report is still delivered;
+6. `generatePDFReport` → `reportPdfProduction.js`, which prefers the
    whiteglove engine (`reportWhiteglove.js`, markdown → pandoc + xelatex) and
    falls back to PDFKit when those tools are missing — so a local PDF can look
    different from production unless pandoc/xelatex are installed.
