@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
-import { downloadReport, type ReportContent, type ReportTest } from "@/services/reports";
+import { downloadReport, setShopLink, shopLink, type ReportContent, type ReportTest } from "@/services/reports";
+import ShopSheet from "@/components/ShopSheet";
 import "@/styles/report.css";
 
 type Result = "pass" | "fail";
@@ -89,6 +90,7 @@ const LiveReport = ({ id, reportKey, report }: { id: string; reportKey: string; 
   const { results, record, next } = useResults(id, tests);
   const [message, setMessage] = useState(plan?.message ?? "");
   const [note, setNote] = useState("");
+  const [shopKey, setShopKey] = useState(report.shopKey);
   const counter = useRef<HTMLDialogElement>(null);
 
   useEffect(() => { document.title = `${machine} | DiagnosticPro report`; }, [machine]);
@@ -98,6 +100,15 @@ const LiveReport = ({ id, reportKey, report }: { id: string; reportKey: string; 
     catch { setNote("Your browser blocked copying. Select the text and copy it by hand."); }
   };
   const download = () => downloadReport(id, reportKey).then(() => setNote(""), (e: Error) => setNote(e.message));
+  const shareWithShop = async () => {
+    try {
+      const key = shopKey ?? await setShopLink(id, reportKey, true);
+      setShopKey(key);
+      if (key) await copy(shopLink(id, key), "Shop link copied.");
+    } catch (e) { setNote((e as Error).message); }
+  };
+  const closeShopLink = () => setShopLink(id, reportKey, false)
+    .then(() => { setShopKey(null); setNote("The shop link is off."); }, (e: Error) => setNote(e.message));
   const safety = plan ? plan.safety : brief.safety;
   const money = plan?.money;
   const latest = tests.filter((t) => results[t.name]).pop();
@@ -192,8 +203,10 @@ const LiveReport = ({ id, reportKey, report }: { id: string; reportKey: string; 
         </section>
 
         <section id="save" aria-labelledby="h-save">
-          <div><h2 id="h-save">Save or print</h2><p>Your link opens everything here, prices included. Keep it to yourself and give the shop the printed sheet.</p></div>
+          <div><h2 id="h-save">Save or print</h2><p>Your own link opens everything here, prices included, so keep it to yourself. The shop link shows only the tests. You can turn it off at any time.</p></div>
           <div className="actions">
+            {plan && <button className="btn main" onClick={shareWithShop}>Copy shop link</button>}
+            {plan && shopKey && <button className="btn" onClick={closeShopLink}>Turn off shop link</button>}
             {plan && <button className="btn" onClick={() => window.print()}>Print the shop sheet</button>}
             <button className="btn" onClick={() => copy(window.location.href, "Private link copied.")}>Copy my private link</button>
             <button className="btn" onClick={download}>Download PDF</button>
@@ -217,20 +230,7 @@ const LiveReport = ({ id, reportKey, report }: { id: string; reportKey: string; 
       )}
 
       {plan && (
-        <div className="shop-sheet">
-          <p><b>DiagnosticPro shop sheet</b></p>
-          <h2>Please run these tests before quoting parts.</h2>
-          <p>{machine}</p>
-          <table>
-            <thead><tr><th>Test</th><th>Result so far</th><th>Reading</th></tr></thead>
-            <tbody>{tests.map((test) => (
-              <tr key={test.name}><td><b>{test.name}</b><br />{test.how}</td><td>{resultLabel(test, results[test.name])}</td><td /></tr>
-            ))}</tbody>
-          </table>
-          <p>Please list each part by number, new or rebuilt, with its warranty, and give labor hours and the hourly rate separately.</p>
-          <p><b>Technician notes</b></p><hr /><hr /><hr />
-          <p>AI second opinion based on the owner’s description. A qualified technician should confirm the cause.</p>
-        </div>
+        <ShopSheet machine={machine} tests={tests.map((test) => ({ ...test, result: resultLabel(test, results[test.name]) }))} />
       )}
     </div>
   );

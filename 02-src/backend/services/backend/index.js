@@ -45,7 +45,7 @@ const { reportBrief } = require('./reportBrief.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
 const { oweRefund, createRefunder } = require('./refunds.js');
 const { queueEmail, mailTransport, createMailer } = require('./emails.js');
-const { REPORT_KEY_HEADER, URL_LIFETIME_S, reportKey, holdsKey, pdfUrls, urlIsValid } = require('./reportLinks.js');
+const { SHOP_KEY_HEADER, shopKey, setShopLink, holdsShopKey, REPORT_KEY_HEADER, URL_LIFETIME_S, reportKey, holdsKey, pdfUrls, urlIsValid } = require('./reportLinks.js');
 const {
   EVIDENCE_TOKEN_HEADER,
   createEvidenceToken,
@@ -1081,7 +1081,34 @@ app.get('/reports/content', reportKeyOnly, (req, res) => {
     problem: String(payload.problemDescription || ''),
     brief: { cause, confidence, safety, next },
     plan: row.plan ? JSON.parse(row.plan) : null,
+    shopKey: shopKey(db, req.query.submissionId),
     sections
+  });
+});
+
+// The owner turns the shop's link on or off.
+app.post('/reports/shop-link', (req, res) => {
+  const { submissionId, on } = req.body || {};
+  if (!holdsKey(db, String(submissionId), req.get(REPORT_KEY_HEADER))) {
+    return res.status(403).json({ error: 'Open the full report link you were given', code: 'REPORT_KEY_REQUIRED' });
+  }
+  res.set('Cache-Control', 'no-store').json({ shopKey: setShopLink(db, String(submissionId), on === true) });
+});
+
+// What the shop's link shows: the machine and the tests, picked field by field so
+// nothing added to a plan later can leak. Any line that mentions money is left out.
+app.get('/reports/shop', (req, res) => {
+  const id = String(req.query.submissionId || '');
+  if (!holdsShopKey(db, id, req.get(SHOP_KEY_HEADER))) {
+    return res.status(403).json({ error: 'This link has been turned off', code: 'SHOP_LINK_OFF' });
+  }
+  const row = db.prepare('SELECT s.payload, a.plan FROM diagnostic_submissions s JOIN analyses a ON a.id = s.id WHERE s.id = ?').get(id);
+  const plan = row?.plan ? JSON.parse(row.plan) : null;
+  if (!plan) return res.status(404).json({ error: 'Nothing to show' });
+  const free = (text) => (/\$|\bUSD\b|\bdollars?\b/i.test(text) ? '' : text);
+  res.set('Cache-Control', 'no-store').json({
+    machine: reportBrief(JSON.parse(row.payload || '{}'), {}).machine,
+    tests: plan.tests.map((test) => ({ name: free(test.name), how: free(test.how) })).filter((test) => test.name)
   });
 });
 

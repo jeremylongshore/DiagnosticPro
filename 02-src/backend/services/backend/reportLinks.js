@@ -7,6 +7,7 @@
 const crypto = require('crypto');
 
 const REPORT_KEY_HEADER = 'x-report-key';
+const SHOP_KEY_HEADER = 'x-shop-key';
 const URL_LIFETIME_S = 3600;
 
 /** The order's key, created on first use. Null for an unknown order. */
@@ -35,6 +36,26 @@ function holdsKey(db, submissionId, given) {
   return Boolean(key && given) && same(key, given);
 }
 
+// The shop's link has its own key, so it can never open the owner's report.
+// Turning it off forgets the key; turning it on again makes a different one.
+const shopKey = (db, submissionId) =>
+  db.prepare('SELECT shop_key FROM diagnostic_submissions WHERE id = ?').get(String(submissionId))?.shop_key ?? null;
+
+function setShopLink(db, submissionId, on) {
+  if (on) {
+    db.prepare('UPDATE diagnostic_submissions SET shop_key = ? WHERE id = ? AND shop_key IS NULL')
+      .run(crypto.randomBytes(24).toString('base64url'), submissionId);
+  } else {
+    db.prepare('UPDATE diagnostic_submissions SET shop_key = NULL WHERE id = ?').run(submissionId);
+  }
+  return shopKey(db, submissionId);
+}
+
+function holdsShopKey(db, submissionId, given) {
+  const key = shopKey(db, submissionId);
+  return Boolean(key && given) && same(key, given);
+}
+
 const sign = (key, submissionId, expires) =>
   crypto.createHmac('sha256', key).update(`${submissionId}.${expires}`).digest('base64url');
 
@@ -52,4 +73,4 @@ function urlIsValid(db, submissionId, { expires, signature }, now = Date.now()) 
 
 const reportLink = (base, submissionId, key) => `${base.replace(/\/+$/, '')}/report/${submissionId}#${key}`;
 
-module.exports = { REPORT_KEY_HEADER, URL_LIFETIME_S, reportKey, replaceReportKey, holdsKey, pdfUrls, urlIsValid, reportLink };
+module.exports = { SHOP_KEY_HEADER, shopKey, setShopLink, holdsShopKey, REPORT_KEY_HEADER, URL_LIFETIME_S, reportKey, replaceReportKey, holdsKey, pdfUrls, urlIsValid, reportLink };

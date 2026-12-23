@@ -481,3 +481,51 @@ describe('GET /reports/content', () => {
     expect((await get(reportKey(db, id))).status).toBe(400);
   });
 });
+
+describe('the shop link', () => {
+  const id = 'diag_1730423099002_c0ffee02';
+  const shop = (key) => request(app).get('/reports/shop').set('X-Forwarded-For', '10.9.0.1').query({ submissionId: id }).set('x-shop-key', key);
+  const turn = (on, key) => request(app).post('/reports/shop-link').set('X-Forwarded-For', '10.9.0.1').set('x-report-key', key).send({ submissionId: id, on });
+  let owner;
+  beforeAll(() => {
+    insertSubmission(id, 'ready', { year: '2016', make: 'Honda', model: 'Accord', fullName: 'Pat Private', email: 'pat@mail.test', problemDescription: 'They quoted $740' });
+    db.prepare("INSERT INTO analyses (id, submission_id, status, sections, plan) VALUES (?, ?, 'ready', '{}', ?)").run(id, id, JSON.stringify({
+      headline: "Don't approve it.", message: 'Private message', money: { total: 740 }, quote: [{ item: 'Starter', amount: 740 }],
+      tests: [{ name: 'Load test', how: 'Above 9.6 V.', why: 'Private reason' }, { name: 'Voltage drop', how: 'Should cost about $90.' }],
+    }));
+    owner = reportKey(db, id);
+  });
+
+  test('is off until the owner turns it on, and only the owner can', async () => {
+    expect((await shop('')).status).toBe(403);
+    expect((await turn(true, 'wrong')).status).toBe(403);
+    expect((await request(app).post('/reports/shop-link').send({})).status).toBe(403);
+    expect(db.prepare('SELECT shop_key FROM diagnostic_submissions WHERE id = ?').get(id).shop_key).toBeNull();
+  });
+
+  test('shows the machine and tests and nothing else', async () => {
+    const { shopKey } = (await turn(true, owner).expect(200)).body;
+    expect((await shop(shopKey).expect(200)).body).toEqual({
+      machine: '2016 Honda Accord',
+      tests: [{ name: 'Load test', how: 'Above 9.6 V.' }, { name: 'Voltage drop', how: '' }],
+    });
+  });
+
+  test('its key never opens the owner report, nor the owner key the shop page', async () => {
+    const { shopKey } = (await turn(true, owner)).body;
+    for (const path of ['/reports/content', '/reports/signed-url']) {
+      expect((await request(app).get(path).query({ submissionId: id }).set('x-report-key', shopKey)).status).toBe(403);
+    }
+    expect((await turn(false, shopKey)).status).toBe(403);
+    expect((await shop(owner)).status).toBe(403);
+  });
+
+  test('turning it off closes copies already sent, even after it is turned on again', async () => {
+    const { shopKey } = (await turn(true, owner)).body;
+    expect((await turn(true, owner)).body.shopKey).toBe(shopKey);
+    expect((await turn(false, owner)).body).toEqual({ shopKey: null });
+    expect((await shop(shopKey)).status).toBe(403);
+    await turn(true, owner);
+    expect((await shop(shopKey)).status).toBe(403);
+  });
+});
