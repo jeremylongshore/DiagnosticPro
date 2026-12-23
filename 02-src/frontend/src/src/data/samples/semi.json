@@ -1,0 +1,207 @@
+{
+  "machine": "2018 Freightliner Cascadia",
+  "problem": "Derates on long grades and wants a parked regen about every 150 miles. The last parked regen finished, but the soot light was back the next day. Uses about a gallon of coolant a week and nobody has found a leak. The shop wants to replace the DPF.",
+  "brief": {
+    "cause": "Excessive DPF differential pressure from either true restriction or false sensor/tube reading",
+    "confidence": "AI confidence 76%",
+    "safety": "",
+    "next": "Authorize only diagnostic isolation first: OEM scan report, DPF pressure sensor/tube verification, CAC pressure test, and cooling system/EGR cooler leak testing."
+  },
+  "plan": {
+    "version": 1,
+    "decision": "hold",
+    "headline": "Don't approve the full DPF job yet.",
+    "why": "The code shows high DPF pressure, but that does not prove the DPF is bad. Coolant loss, sensor issues, plugged tubes, or a boost problem could be causing it.",
+    "safety": "",
+    "causes": [
+      {
+        "name": "High DPF pressure from restriction or false sensor/tube reading",
+        "confidence": 76,
+        "why": "The code and frequent regens fit high DPF pressure, but it is not proven whether the filter or the pressure reading is the problem."
+      },
+      {
+        "name": "Internal coolant leak, likely EGR cooler related",
+        "confidence": 68,
+        "why": "Using about a gallon of coolant a week with no external leak can contaminate the aftertreatment and drive repeat soot loading."
+      },
+      {
+        "name": "Charge-air or boost leak causing excess soot under load",
+        "confidence": 55,
+        "why": "Derate on long grades fits a boost-side problem that can raise soot and trigger frequent regens."
+      }
+    ],
+    "tests": [
+      {
+        "name": "Verify DPF pressure sensor and tubes",
+        "why": "This can falsely show a plugged DPF.",
+        "how": "Check key-on engine-off reading near zero, apply known pressure, and inspect both sensor tubes for plugging or damage.",
+        "pass": {
+          "label": "Tracks right",
+          "means": "Hold major parts and continue diagnosis before approving the quote."
+        },
+        "fail": {
+          "label": "Sensor issue",
+          "means": "Approve only the sensor-related repair, not the full DPF job."
+        }
+      },
+      {
+        "name": "Get actual DPF delta-P readings",
+        "why": "This proves whether restriction is really high.",
+        "how": "Measure DPF differential pressure at idle, 1,500 rpm no-load, and under load; compare to OEM spec.",
+        "pass": {
+          "label": "In spec",
+          "means": "Do not approve the DPF. Look for another cause."
+        },
+        "fail": {
+          "label": "Too high",
+          "means": "DPF work may be supported, but only after coolant and engine-side checks."
+        }
+      },
+      {
+        "name": "Pressure-test cooling system and EGR cooler",
+        "why": "Coolant loss could be damaging the aftertreatment.",
+        "how": "Measure cooling system pressure loss and check the EGR cooler for internal leakage or coolant evidence into the exhaust side.",
+        "pass": {
+          "label": "No leak found",
+          "means": "Coolant loss is not yet supporting the DPF quote; continue other tests."
+        },
+        "fail": {
+          "label": "Leak found",
+          "means": "Hold the DPF approval until the coolant leak issue is addressed."
+        }
+      },
+      {
+        "name": "Pressure-test CAC and check boost data",
+        "why": "A boost leak can cause soot and grade derates.",
+        "how": "Pressure-test the charge-air system and compare boost actual to commanded on a loaded pull.",
+        "pass": {
+          "label": "Boost OK",
+          "means": "If DPF pressure is truly high, DPF work is more supportable."
+        },
+        "fail": {
+          "label": "Boost leak",
+          "means": "Hold the DPF approval and address the boost-side cause first."
+        }
+      }
+    ],
+    "quote": [
+      {
+        "item": "Replace DPF filter",
+        "amount": 4150,
+        "verdict": "not_supported",
+        "ask": "What measured delta-pressure readings and inspection results prove the DPF itself is bad?"
+      },
+      {
+        "item": "Replace DPF differential pressure sensor",
+        "amount": 240,
+        "verdict": "ask",
+        "ask": "What were the key-on engine-off reading, applied-pressure check, and hose inspection results?"
+      },
+      {
+        "item": "Forced regen",
+        "amount": 360,
+        "verdict": "ask",
+        "ask": "What test results show a forced regen is appropriate after the last parked regen and soot light return?"
+      },
+      {
+        "item": "Labor",
+        "amount": 2100,
+        "verdict": "ask",
+        "ask": "How many hours are for diagnosis, how many for removal and install, and how many for regen time?"
+      }
+    ],
+    "money": {
+      "total": 6850,
+      "supported": 0,
+      "hold": 6850
+    },
+    "message": "Hi, I’ve done some research and want to understand the testing before I approve major aftertreatment parts. Please send the full OEM scan printout with active/inactive faults, soot load, ash load, regen history, actual DPF differential pressure readings, sensor and tube checks, cooling system/EGR cooler test results, and CAC or boost test results. Then I can review the next step."
+  },
+  "shopKey": null,
+  "sections": {
+    "primaryDiagnosis": "- The proposed DPF replacement is not well-supported by the evidence provided. On a 2018 Freightliner Cascadia at 612,000 miles with repeated parked regens every roughly 150 miles, derate on long grades, SPN 3251 FMI 0, and unexplained coolant loss of about one gallon per week, the stronger working diagnosis is excessive soot loading caused by an upstream engine or sensing problem, not automatically a failed DPF brick.\n- SPN 3251 FMI 0 on heavy-duty J1939 applications is commonly associated with diesel particulate filter differential pressure being above the expected operating range. In plain terms, the ECM is seeing too much pressure drop across the DPF. That can be caused by a truly restricted DPF, but it can also be caused by a biased differential pressure sensor, plugged/melted sensor tubes, exhaust leaks affecting readings, excessive engine-out soot, or ash loading that was not corrected by the last cleaning.\n- The coolant loss is the biggest clue against approving a DPF on code alone. A gallon a week with no external leak found raises concern for internal coolant consumption through the EGR cooler, head gasket, liner/cylinder issue, or less commonly aftertreatment dosing-related contamination. Internal coolant entry can increase soot, poison the aftertreatment, and drive frequent regens. If that is happening, a new DPF can load up again quickly.\n- The fact that the last parked regen completed but the soot lamp returned the next day also argues against a simple “regen fixed it” scenario. That pattern fits either a false high differential pressure reading, a DPF that is still restricted after cleaning, or an engine producing soot faster than normal under load.\n- Previous repair history matters here. The DPF was cleaned 60,000 miles ago. On many Class 8 duty cycles, 60,000 miles is not automatically end-of-life for the DPF, especially if the truck has had proper passive/active regen operation. However, at 612,000 total miles, ash accumulation, cracked substrate, or face plugging are possible. That still needs confirmation with measured pressure data and an aftertreatment inspection before replacement.\n- Component failure analysis points first to the DPF differential pressure circuit and the engine-side cause of soot, not straight to the filter assembly. Replacing both the DPF and the sensor in one quote suggests the shop may be covering multiple possibilities without isolating the root cause.\n- Age and mileage considerations support a broader diagnosis. At this mileage, common Cascadia issues include EGR cooler seepage, charge-air leaks reducing combustion efficiency, turbo actuator or boost control issues causing smoke under load, DOC/DPF face plugging, and pressure sensor tube contamination. Any of those can trigger frequent regens and derate on grades.\n- Opening assessment of the quote: the forced regen and sensor replacement are plausible only after the shop documents actual differential pressure readings, soot load, ash load, inlet/outlet temperature behavior, and confirms no coolant-related engine fault is driving the restriction. The DPF replacement at $4,150 is not justified from one SPN alone.\n- Confidence: 76%.\n- Data Needed\n- Engine make and emissions family from the VIN or engine tag. A 2018 Cascadia may carry Detroit DD13/DD15/DD16 or Cummins power, and the exact SPN interpretation and test steps vary slightly by OEM.\n- Full fault report including inactive codes, aftertreatment history, soot load percentage, ash load estimate, and freeze-frame or snapshot data at the time SPN 3251 set.\n- Measured DPF differential pressure at idle, 1,500 rpm no-load, and a loaded road test pull, plus the sensor hose inspection results.\n- Cooling system pressure test results, EGR cooler leak test results, and whether the DEF doser, DOC, and DPF were visually inspected with a borescope.\n- Boost pressure actual vs commanded on a grade or loaded snap test, and charge-air cooler leak test results.",
+    "differentialDiagnosis": [
+      "Excessive DPF restriction from ash loading or incomplete prior cleaning is the leading alternative if the pressure readings are truly high. A cleaning 60,000 miles ago does not rule it out if the truck has high idle time, poor regen completion history, or upstream soot/coolant contamination. This is ruled in by high measured delta-P with normal sensor behavior and no engine-side soot cause found.",
+      "Faulty DPF differential pressure sensor or plugged pressure tubes is also high likelihood. SPN 3251 can be set by a sensor reading falsely high. On Class 8 trucks, condensation, soot packing, or crystallized contamination in the tubes is common. This is ruled in if KOEO sensor reading is not near zero, if applied hand pressure does not track smoothly, or if the tubes are restricted.",
+      "Internal coolant leak through the EGR cooler is a major concern because of the weekly coolant loss with no external leak. On Detroit and Cummins engines, a leaking EGR cooler can create white vapor, soot loading, repeated regens, and aftertreatment damage without an obvious puddle. This is ruled in by pressure loss into the exhaust side, coolant residue in the intake/exhaust path, or unexplained pressure rise/steam evidence.",
+      "Charge-air or boost leak is medium likelihood and fits derate on long grades. Low boost increases soot output under load and can force frequent regens. If the shop has not checked “the boost side,” that is a real gap. This is ruled in by CAC pressure test failure, low boost actual vs commanded, or black smoke under load.",
+      "EGR valve malfunction or excessive EGR flow is medium likelihood. Stuck-open EGR lowers combustion quality and raises soot. This is more likely if there are companion airflow, intake throttle, or EGR-related SPNs not yet disclosed.",
+      "DOC efficiency loss or doser issue is medium-to-lower likelihood. If the DOC is not generating enough heat, regens may complete poorly and soot remains high. This is ruled in by poor temperature rise across the DOC during commanded regen or dosing faults/history.",
+      "Cracked or melted DPF substrate is lower but real at this mileage. A cracked brick can create odd pressure behavior and poor soot control; a melted brick can create severe restriction. This requires visual inspection or off-vehicle flow testing.",
+      "Head gasket or liner issue is lower than EGR cooler but still possible for hidden coolant loss. It becomes more likely if there is hard pressurization of the cooling system, combustion gas in coolant, or unexplained coolant contamination."
+    ],
+    "diagnosticVerification": "- The shop must identify the engine first. Ask for the engine serial number, engine model, and ECM software family. A Detroit DD15 and a Cummins X15 use different service routines and published thresholds.\n- Perform a full electronic aftertreatment health check with OEM software. For Detroit, that means DiagnosticLink; for Cummins, INSITE. Required data includes soot load, ash load, regen history, DPF differential pressure, DOC inlet/outlet temps, DPF inlet/outlet temps, EGR position, boost actual/commanded, and any inactive faults. Typical diagnostic charge is 1.0–2.0 hours, about $210–$420 at the quoted labor rate.\n- Verify the differential pressure sensor circuit. With key on engine off, the reading should be near zero. Apply known pressure with a manometer or calibrated pressure source and compare scan data to actual. Inspect both pressure tubes for plugging, kinks, soft spots, and heat damage. This is usually 0.5–1.0 hour plus minimal shop supplies, roughly $105–$210.\n- Measure actual DPF delta-P at idle, 1,500 rpm no-load, and under a loaded road test. The exact acceptable values depend on engine and filter family, so the shop should compare to OEM service literature, not guess. If they cannot provide actual inches of water or kPa readings, they have not proven the DPF is restricted.\n- Pressure test the charge-air cooler and intake tract. A Class 8 CAC leak test is essential because derate on grades and soot loading often trace back to boost leaks. Typical cost is 1.0–1.5 hours, about $210–$315.\n- Pressure test the cooling system and specifically test the EGR cooler for internal leakage. On many heavy-duty engines, this may involve isolating the cooler, checking for pressure decay, and inspecting the exhaust side for coolant evidence. Typical cost is 1.0–2.0 hours, about $210–$420.\n- If the DPF is suspected after sensor verification, remove and inspect the aftertreatment face. Look for white ash, coolant contamination, oil wetting, melted cells, or cracking. Off-vehicle flow test or weigh/ash evaluation may be warranted. Removal/inspection can add 2.0–4.0 hours depending on configuration.\n- A forced regen should not be the first paid step unless the shop has already confirmed the sensor is accurate and the engine is not actively over-sooting or consuming coolant. Otherwise you may pay $360 to heat-soak a damaged or contaminated system.",
+    "shopInterrogation": [
+      "“What engine is in this Cascadia, and can you print the full fault report with active and inactive codes, soot load, ash load, and regen history?” If they only hand you SPN 3251 FMI 0 with no supporting data, more testing is warranted.",
+      "“What was the actual DPF differential pressure at key-on engine-off, idle, 1,500 rpm, and under load, and how did you verify the sensor and both pressure tubes?” If they replaced the sensor without documenting those readings, the diagnosis is incomplete.",
+      "“Did you pressure-test the charge-air cooler and compare boost actual to commanded on a loaded pull?” A no here matters because derate on long grades strongly points to a possible boost-side soot cause.",
+      "“How did you rule out an internal coolant leak, especially the EGR cooler, since the truck is using about a gallon of coolant a week with no external leak?” If they say coolant loss is unrelated, ask what test proves that.",
+      "“What evidence specifically condemns the DPF itself instead of the DOC, doser, sensor circuit, or an engine-out soot problem?” Good answers include measured restriction, visual damage, failed flow test, or contamination findings. Weak answers are “it needs regens a lot” or “high-mileage trucks need filters.”"
+    ],
+    "conversationScripting": "- Opening: “I’ve done some research and want to understand what your testing showed before I approve a DPF on this Cascadia.”\n- Phrasing: keep it curious and technical, not accusatory. Say, “Help me understand how you separated a plugged filter from a bad differential pressure reading or an engine-side soot problem.”\n- Example dialogue: “Can you show me the actual delta-pressure numbers and the regen history from DiagnosticLink or INSITE?” “Did you test the sensor hoses and verify key-on engine-off zero?” “Because it’s losing coolant with no visible leak, what test ruled out the EGR cooler or another internal leak?” “Was the charge-air system pressure-tested, since it derates on long grades?” “What evidence says the DPF brick is failed rather than just loaded because of another fault?”\n- Body language: stay calm, take notes, and ask for printouts. Fleet-style professionalism works best. You are authorizing against data, not arguing about skill.\n- Response handling: if they get defensive, say, “I’m not questioning your experience. I just need the measurements that support a $6,850 repair, especially with the coolant loss in the picture.”\n- If they say the code alone proves the DPF, respond with, “I understand the code points to high differential pressure. I’m trying to see what proved whether that was the filter, the sensor circuit, or an upstream soot issue.”\n- Exit strategy: “Please email me the full scan report, the line-item quote, and the test results. I’d like to review them before authorizing major aftertreatment parts.”\n- NEVER say: “My AI report says…” or “I got a second opinion online.”\n- ALWAYS say: “I’ve done some research and want to understand…”",
+    "costBreakdown": [
+      "Quoted work is $4,150 for the DPF, $240 for the differential pressure sensor, $360 for a forced regen, and 10 hours labor at $210 per hour for $2,100, total $6,850.",
+      "The sensor price is not obviously unreasonable for OEM heavy-duty parts, but it should not be replaced blindly. Fair installed sensor cost often lands in the low hundreds plus under 1 hour labor unless access is unusually poor.",
+      "The forced regen price is within a normal commercial-truck range, but only if it is being used as a verified repair step after diagnosis, not as a paid experiment.",
+      "The DPF price may be plausible for an OEM Class 8 filter assembly depending on engine and emissions family, but it is still only a quoted price, not proof the part is needed. Some applications are higher, some lower, and reman/cleaned options may exist if the substrate is sound.",
+      "Ten labor hours deserves scrutiny. Full aftertreatment removal on a Cascadia can be labor-intensive, but if the quote includes both diagnosis and replacement, ask how many hours are for testing versus removal/install versus regen. If the shop has not yet done the diagnostic isolation, you may be paying replacement labor before the root cause is proven.",
+      "A fair diagnostic-first path would usually be several hours of testing before parts approval: scan data review, sensor/tube verification, CAC test, cooling/EGR cooler test, and only then a decision on DPF removal or replacement. That could run roughly $500–$1,200 in diagnostics depending on how deep they go, but it is cheaper than a wrong $6,850 repair."
+    ],
+    "ripoffDetection": [
+      "The quote covers more parts than the current diagnosis supports because it includes both the DPF and the differential pressure sensor without showing which one failed. That is a parts shotgun unless they have documented both.",
+      "Testing may have been skipped if they have not said whether they checked the sensor, its hoses, or the boost side. Those are basic steps before condemning a DPF on SPN 3251.",
+      "The coolant loss appears unaddressed in the quote. That is the biggest red flag. A truck using a gallon of coolant a week can contaminate or overload a new DPF if the root cause is internal.",
+      "The forced regen line item is worth a second look because the truck already had a parked regen that completed, yet the soot light returned the next day. Repeating a regen without root-cause testing is unlikely to solve the problem.",
+      "Ask whether the 10 hours includes aftertreatment removal only, or also diagnostics, sensor replacement, and regen. If labor is blended, request a line-by-line breakdown."
+    ],
+    "authorizationGuide": "- Approve immediately only the diagnostic work needed to isolate the fault: OEM scan data capture, differential pressure sensor/tube verification, CAC pressure test, and cooling system/EGR cooler leak testing.\n- Approve a forced regen only if the shop first proves the sensor circuit is accurate, the DPF is not physically damaged, and there is no active engine-side cause such as coolant ingestion or major boost leak.\n- Reject outright the full DPF replacement today if the shop cannot provide measured delta-pressure values, sensor verification results, and a plan addressing the coolant loss.\n- Get a second opinion if the shop insists the DPF must be replaced based only on SPN 3251 FMI 0 and mileage, or if they dismiss the coolant consumption as unrelated without testing.\n- Treat the coolant loss as a repair issue, not routine maintenance. The DPF cleaning history is maintenance-related context, but the current derate/frequent regen problem is a repair diagnosis.",
+    "technicalEducation": [
+      "The DPF traps soot from normal diesel combustion. During regen, exhaust heat burns soot into ash. Ash does not burn off and slowly accumulates over time, which is why periodic cleaning is required.",
+      "The differential pressure sensor measures pressure before and after the DPF. As restriction rises, pressure drop rises. The ECM uses that signal, along with temperature and soot models, to decide when regen is needed and when derate protection is necessary.",
+      "A bad sensor or plugged pressure tubes can falsely report high restriction. The truck then behaves as if the DPF is loaded even when the filter is not the real problem.",
+      "Long-grade derates matter because that is when boost demand, fueling, and exhaust flow are highest. If the charge-air system leaks or the turbo/EGR system is not controlling correctly, soot output rises sharply under load and the DPF fills faster.",
+      "Coolant entering the exhaust stream is especially harmful. An EGR cooler leak can introduce coolant vapor and deposits that contaminate the DOC/DPF, increase soot/ash-like loading, and shorten filter life. That is why your weekly coolant loss cannot be ignored.",
+      "Prevention going forward depends on fixing the root cause, not just replacing the filter. Keep regen history tracked, avoid excessive idle when possible, repair boost leaks promptly, and investigate any coolant loss immediately before it damages expensive aftertreatment components."
+    ],
+    "oemPartsStrategy": [
+      "Exact part numbers cannot be responsibly given without the engine model and VIN/engine serial, because a 2018 Cascadia may use different Detroit or Cummins aftertreatment hardware and sensor part numbers.",
+      "For a DPF differential pressure sensor, OEM is strongly preferred. Heavy-duty aftertreatment sensors must read accurately across a narrow range, and low-quality aftermarket sensors can create repeat SPN 3251 faults or bad regen behavior.",
+      "For the DPF itself, OEM or a certified remanufactured unit from an established heavy-duty supplier is the safest path if replacement is truly required. The substrate volume, precious-metal loading, and calibration compatibility matter on 2017+ emissions systems.",
+      "Ask the shop for the exact part numbers they intend to install and whether the DPF is new OEM, reman OEM, or aftermarket. Also ask whether any gaskets, clamps, temperature sensors, or pressure tubes are included or extra.",
+      "Pricing sources to compare include Freightliner dealer parts, Detroit or Cummins distributor parts counters depending on engine, and reputable heavy-duty emissions suppliers. Do not compare against generic online listings without matching engine family and emissions level."
+    ],
+    "negotiationTactics": [
+      "Ask for a line-item diagnostic estimate separate from the replacement quote. This forces the shop to show what they know versus what they are guessing.",
+      "Use the coolant-loss issue as leverage: “Before I approve a DPF, I need the internal coolant leak ruled out, because I don’t want to buy a filter that gets contaminated again.”",
+      "Ask labor-justification questions: “How many of the 10 hours are removal/install, how many are diagnostics, and how many are regen time?” If they cannot separate them, the quote is too bundled.",
+      "If they have already spent time diagnosing, ask for the actual test results in writing. A shop confident in its diagnosis should be willing to show delta-pressure readings, regen history, and leak-test outcomes.",
+      "Walk away if they refuse to test the sensor circuit, CAC, or cooling/EGR cooler before replacing the DPF. On a Class 8 truck, that is not a disciplined aftertreatment diagnosis."
+    ],
+    "likelyCausesRanked": [
+      "Primary cause: excessive DPF differential pressure from either true restriction or false sensor/tube reading — 76% confidence. SPN 3251 FMI 0 directly supports this branch, and the frequent regen pattern fits. What is not yet proven is whether the restriction is the DPF itself or the measurement circuit.",
+      "Secondary cause: internal coolant leak, most likely EGR cooler related, driving soot/aftertreatment contamination — 68% confidence. A gallon of coolant per week with no external leak is too significant to ignore and is highly relevant to repeat soot-light return.",
+      "Tertiary cause: charge-air/boost leak or other engine-out soot issue under load — 55% confidence. Derate on long grades is classic for a boost-side problem, and the shop reportedly has not confirmed that side of the system."
+    ],
+    "recommendations": [
+      "Immediate action required: do not authorize the full $6,850 DPF package until the shop documents actual differential pressure readings, verifies the sensor and tubes, and tests for internal coolant loss and CAC leakage.",
+      "Immediate action required: request a full OEM software printout showing active/inactive faults, soot load, ash load, regen history, and temperature data. That printout should guide whether the DPF is restricted, the DOC is underperforming, or the engine is over-sooting.",
+      "Immediate action required: have the cooling system and EGR cooler tested now. Continued coolant consumption can damage the aftertreatment and may create a DOT reliability issue if the truck derates in service.",
+      "Future maintenance: once repaired, track miles between regens, coolant usage, and any soot lamp recurrence. On a healthy system, needing a parked regen every 150 miles is abnormal and should not be accepted as normal operation.",
+      "Future maintenance: if the DPF is retained, confirm when it was last baked/flow-tested versus simply cleaned, and follow the engine maker’s severe-duty aftertreatment service guidance.",
+      "Warning signs to monitor: white exhaust vapor after warm-up, unexplained coolant drop, black smoke under load, rising regen frequency, loss of boost on grades, or any new aftertreatment temperature/NOx/EGR faults."
+    ],
+    "sourceVerification": [
+      "We have not opened or checked these sources. Ask the shop for the exact document it is relying on.",
+      "Freightliner Custom Chassis and DTNA service access portal for Cascadia/Detroit service literature and DiagnosticLink procedures: dtnacontent-dtna.prd.freightliner.com",
+      "Cummins QuickServe Online for engine-specific fault code interpretation, aftertreatment diagnostics, and EGR cooler test procedures if this Cascadia has a Cummins engine: quickserve.cummins.com",
+      "TMC Recommended Practices overview from American Trucking Associations, relevant for fleet maintenance and aftertreatment diagnostic discipline on Class 8 equipment: tmc.trucking.org",
+      "FMCSA inspection and maintenance guidance, relevant because repeated derate events and unresolved emissions-related drivability issues can affect safe operation and roadside reliability: fmcsa.dot.gov",
+      "Because the engine model is missing, the shop should also provide the exact OEM fault-code document or service bulletin tied to SPN 3251 FMI 0 for your engine family before you approve a DPF. That engine-specific document is the right authority, not a generic code list."
+    ],
+    "nextStepsSummary": [
+      "Authorize only diagnostic isolation first: OEM scan report, DPF pressure sensor/tube verification, CAC pressure test, and cooling system/EGR cooler leak testing.",
+      "Do not approve the $4,150 DPF replacement until the shop shows measured delta-pressure data and explains how they ruled out coolant contamination and boost-side over-sooting.",
+      "Get the engine model and full printout today, then compare the shop’s findings with a Freightliner/Detroit or Cummins dealer if they cannot document the root cause."
+    ]
+  }
+}

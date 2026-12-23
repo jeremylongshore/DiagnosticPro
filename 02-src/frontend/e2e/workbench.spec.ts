@@ -43,14 +43,11 @@ test('sample reports work by keyboard and pricing returns to the same draft', as
   await description.fill('The motor runs hot');
   await page.getByRole('link', { name: /Explore sample reports/ }).click();
   const panel = page.getByRole('tabpanel');
-  await expect(panel).toContainText('P0420');
-  await page.getByRole('tab', { name: 'Automotive' }).press('ArrowRight');
-  await expect(panel).toContainText('Outboard overheating');
-  await page.getByRole('tab', { name: 'HVAC' }).click();
-  await panel.locator('summary').click();
-  await expect(panel.getByText('$800–$2,800')).toBeVisible();
-  await page.getByRole('tab', { name: 'Diesel' }).click();
   await expect(panel).toContainText('particulate filter');
+  await page.getByRole('tab', { name: 'Semi' }).press('ArrowRight');
+  await expect(panel).toContainText('$9,780');
+  await page.getByRole('tab', { name: 'Home AC' }).click();
+  await expect(panel.getByRole('link', { name: 'Open the full report' })).toHaveAttribute('href', '/sample/hvac');
   await page.locator('#pricing button').click();
   await expect(page.locator('#equipment-types')).toBeInViewport();
   await expect(description).toHaveValue('The motor runs hot');

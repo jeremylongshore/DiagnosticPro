@@ -84,7 +84,8 @@ function SectionBody({ content }: { content: string | string[] }) {
   return <ul>{lines.map((line, i) => <li key={i}>{line}</li>)}</ul>;
 }
 
-const LiveReport = ({ id, reportKey, report }: { id: string; reportKey: string; report: ReportContent }) => {
+/** `startHref` marks a sample: nothing to download or share, and a way to start a real report. */
+const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; reportKey?: string; report: ReportContent; startHref?: string }) => {
   const { plan, brief, sections, machine, problem } = report;
   const tests = plan?.tests ?? [];
   const { results, record, next } = useResults(id, tests);
@@ -93,7 +94,7 @@ const LiveReport = ({ id, reportKey, report }: { id: string; reportKey: string; 
   const [shopKey, setShopKey] = useState(report.shopKey);
   const counter = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => { document.title = `${machine} | DiagnosticPro report`; }, [machine]);
+  useEffect(() => { document.title = `${machine} | DiagnosticPro ${startHref ? "sample " : ""}report`; }, [machine, startHref]);
 
   const copy = async (text: string, done: string) => {
     try { await navigator.clipboard.writeText(text); setNote(done); }
@@ -111,6 +112,7 @@ const LiveReport = ({ id, reportKey, report }: { id: string; reportKey: string; 
     .then(() => { setShopKey(null); setNote("The shop link is off."); }, (e: Error) => setNote(e.message));
   const safety = plan ? plan.safety : brief.safety;
   const money = plan?.money;
+  const overlap = (plan?.causes ?? []).reduce((sum, cause) => sum + (cause.confidence ?? 0), 0) > 100;
   const latest = tests.filter((t) => results[t.name]).pop();
   const latestResult = latest && latest[results[latest.name]];
 
@@ -118,9 +120,10 @@ const LiveReport = ({ id, reportKey, report }: { id: string; reportKey: string; 
     <div className="live-report">
       <header className="report-wrap report-bar">
         <a className="report-brand" href="/">Diagnostic<span>Pro</span></a>
-        <a href="#save">Save or print</a>
+        {startHref ? <a href={startHref}>Start my report</a> : <a href="#save">Save or print</a>}
       </header>
       <main className="report-wrap">
+        {startHref && <p className="sample-note"><b>Sample report.</b> We made up the owner and the quote. Our AI wrote the report from them.</p>}
         <div className={plan ? "report-hero" : undefined}>
           <div>
             <p className="report-machine">{machine}</p>
@@ -146,7 +149,7 @@ const LiveReport = ({ id, reportKey, report }: { id: string; reportKey: string; 
             {safety && <p className="safety"><b>Safety.</b> {safety}</p>}
             <div className="actions">
               {plan && <button className="btn main" onClick={() => counter.current?.showModal()}>Show the shop</button>}
-              <button className={plan ? "btn" : "btn main"} onClick={download}>Download PDF</button>
+              {!startHref && <button className={plan ? "btn" : "btn main"} onClick={download}>Download PDF</button>}
             </div>
           </div>
           {plan && <Route tests={tests} results={results} next={next} />}
@@ -161,7 +164,7 @@ const LiveReport = ({ id, reportKey, report }: { id: string; reportKey: string; 
           </section>
 
           <section aria-labelledby="h-causes">
-            <div><h2 id="h-causes">What it could be</h2><p>Most likely first. The percentages are AI estimates, not measurements.</p></div>
+            <div><h2 id="h-causes">What it could be</h2><p>Most likely first. The percentages are AI estimates, not measurements.{overlap && " More than one can be true, so they can add up to more than 100%."}</p></div>
             <ol className="causes">{plan.causes.map((cause) => (
               <li key={cause.name}>
                 <h3>{cause.name}</h3>
@@ -196,13 +199,18 @@ const LiveReport = ({ id, reportKey, report }: { id: string; reportKey: string; 
         </>}
 
         <section aria-labelledby="h-full">
-          <div><h2 id="h-full">The full report</h2>{problem && <p>You told us: {problem}</p>}</div>
+          <div><h2 id="h-full">The full report</h2>{problem && <p>{startHref ? "The owner told us" : "You told us"}: {problem}</p>}</div>
           <div>{SECTIONS.filter(([key]) => sections[key]).map(([key, title]) => (
             <details key={key}><summary>{title}</summary><SectionBody content={sections[key]} /></details>
           ))}</div>
         </section>
 
-        <section id="save" aria-labelledby="h-save">
+        {startHref ? (
+          <section aria-labelledby="h-start">
+            <div><h2 id="h-start">Have a quote of your own?</h2><p>Tell us what the machine is doing and what the shop wants to replace. One report costs $4.99.</p></div>
+            <div className="actions"><a className="btn main" href={startHref}>Start my report</a><a className="btn" href="/#examples">See the other samples</a></div>
+          </section>
+        ) : <section id="save" aria-labelledby="h-save">
           <div><h2 id="h-save">Save or print</h2><p>Your own link opens everything here, prices included, so keep it to yourself. The shop link shows only the tests. You can turn it off at any time.</p></div>
           <div className="actions">
             {plan && <button className="btn main" onClick={shareWithShop}>Copy shop link</button>}
@@ -211,9 +219,9 @@ const LiveReport = ({ id, reportKey, report }: { id: string; reportKey: string; 
             <button className="btn" onClick={() => copy(window.location.href, "Private link copied.")}>Copy my private link</button>
             <button className="btn" onClick={download}>Download PDF</button>
           </div>
-        </section>
+        </section>}
         <p className="note" role="status">{note}</p>
-        <footer>This is an AI second opinion based on what you told us. Nobody has inspected the machine. Have a qualified technician confirm the cause. Order {id}</footer>
+        <footer>This is an AI second opinion based on what you told us. Nobody has inspected the machine. Have a qualified technician confirm the cause.{!startHref && ` Order ${id}`}</footer>
       </main>
 
       {plan && (

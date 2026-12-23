@@ -194,6 +194,7 @@ is intentional because both Vite and Jest alias `@` to it.
 | `/equipment/:equipmentSlug`             | Equipment-specific landing page                      |
 | `/success`, `/payment-success`          | Post-payment report polling and download             |
 | `/report/:reportId`                     | Live report, or its status while it is being written |
+| `/sample/:slug`                         | Full sample report on a made-up quote (not indexed)  |
 | `/auth/callback`                        | Retained Whop OAuth callback                         |
 | `/terms`, `/privacy`, `/acceptable-use` | Legal pages                                          |
 

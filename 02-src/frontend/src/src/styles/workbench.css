@@ -116,11 +116,15 @@
 .starter figcaption p { min-height: 3em; font-size: .95rem; text-wrap: pretty; }
 .starter b { color: hsl(var(--primary)); margin-right: .45em; }
 .report-strip { background: hsl(var(--bench-ink)); color: hsl(var(--bench-metal)); }
-.report-strip > div { grid-template-columns: repeat(6, auto); justify-content: space-between; gap: 1rem; padding-block: 1rem; font-size: .9rem; }
+.report-strip > div { grid-template-columns: auto repeat(3, auto); justify-content: space-between; gap: 1rem 2rem; padding-block: 1rem; }
+.report-strip strong { font-size: 1.125rem; }
+.report-strip a { gap: .8rem; padding-block: .35rem; font-size: 1rem; }
+.report-strip small { display: block; font-size: .875rem; font-weight: 400; color: hsl(var(--bench-metal)); }
 .report-strip strong, .report-strip a { color: hsl(var(--card)); }
 .report-strip svg { color: hsl(var(--bench-copper)); }
 @media (max-width: 1100px) {
   .report-strip > div { grid-template-columns: repeat(3, auto); }
+  .report-strip strong { grid-column: 1/-1; }
 }
 @media (max-width: 900px) {
   .bench-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; max-width: 640px; }
@@ -131,8 +135,9 @@
   .starter figcaption p { min-height: 4.5em; }
 }
 @media (max-width: 650px) {
-  .report-strip > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; font-size: .82rem; }
-  .report-strip strong, .report-strip a { grid-column: 1/-1; }
+  .report-strip > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .report-strip a { border-top: 1px solid hsl(var(--bench-metal) / .25); min-height: 60px; }
+  .report-strip strong { padding-bottom: .6rem; }
   .starter .instrument-label { font-size: .68rem; letter-spacing: .04em; }
 }
 @media (prefers-reduced-motion: reduce) {

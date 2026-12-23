@@ -101,3 +101,24 @@ test('the shop page fits a phone, prints on one page and explains a closed link'
   await page.goto('/report/diag_test/shop#old');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('This link is turned off.');
 });
+
+for (const slug of ['semi', 'outboard', 'hvac']) {
+  test(`the ${slug} sample is labelled, fits a phone and leads to the right form`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route('**/analytics.intentsolutions.io/**', (route) => route.abort());
+    await page.goto(`/sample/${slug}`);
+    await expect(page.getByText('Sample report.')).toBeInViewport();
+    await expect(page.locator('.next-test')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: /Download PDF|link/ })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+    await page.getByRole('link', { name: 'Start my report' }).last().click();
+    await expect(page.locator('#diagnostic-form')).toBeInViewport();
+    await expect(page.locator('.equipment-choice[aria-pressed=true]')).toHaveCount(1);
+  });
+}
+
+test('an unknown sample is not found', async ({ page }) => {
+  await page.goto('/sample/none');
+  await expect(page.getByText('404')).toBeVisible();
+});

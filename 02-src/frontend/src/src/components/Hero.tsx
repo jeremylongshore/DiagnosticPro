@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { ArrowRight, Activity, ClipboardList, CirclePlay, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, Activity, ClipboardList, CirclePlay, FileText, ChevronLeft, ChevronRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import { samples, usd } from "@/data/samples";
 import IntentPartner from "./IntentPartner";
 import "../styles/workbench.css";
 
@@ -67,22 +69,24 @@ export default function Hero({ onStart }: { onStart: (reviewOrder: boolean) => v
           </div>
           <div className="bench-actions">
             <strong>$4.99 per AI report</strong>
+            <Link to="/sample/semi" data-umami-event="sample-open"><FileText size={18} aria-hidden /> See a sample report</Link>
             <a href="#walkthrough"><CirclePlay size={18} aria-hidden /> Watch how it works (1:09)</a>
           </div>
           <IntentPartner variant="inline" />
         </div>
         <StarterExample />
       </div>
-      <div className="report-strip">
+      <nav className="report-strip" aria-label="Sample reports">
         <div>
-          <strong>Inside your PDF</strong>
-          <span>15 sections</span>
-          <span>Likely causes and confidence</span>
-          <span>Cost estimates</span>
-          <span>Questions to ask</span>
-          <a href="/shops/" target="_blank" rel="noopener noreferrer">Free shop worksheet <ArrowRight size={16} aria-hidden /></a>
+          <strong>Read a full sample report</strong>
+          {samples.map(({ slug, icon: Icon, label, total, job }) => (
+            <Link key={slug} to={`/sample/${slug}`} data-umami-event="sample-open">
+              <Icon size={20} aria-hidden />
+              <span>{label}<small>{usd(total)} {job}</small></span>
+            </Link>
+          ))}
         </div>
-      </div>
+      </nav>
     </section>
   );
 }
