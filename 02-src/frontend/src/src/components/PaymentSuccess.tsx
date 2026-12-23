@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { CheckCircle, Download, Clock, AlertCircle, RefreshCw } from "lucide-react";
+import { CheckCircle, Clock, AlertCircle, RefreshCw } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
@@ -208,6 +208,12 @@ const PaymentSuccess = () => {
                 </div>
               )}
 
+              {privateLink && status === 'ready' && (
+                <a href={privateLink} className="mb-4 inline-flex min-h-12 items-center px-6 py-3 bg-primary text-primary-foreground font-semibold rounded-md hover:bg-primary-hover">
+                  Open your report
+                </a>
+              )}
+
               {privateLink && !isFailure(status) && (
                 <p className="mb-4 text-sm">
                   <a className="underline font-medium" href={privateLink}>Your private report link</a>{" "}
@@ -222,9 +228,8 @@ const PaymentSuccess = () => {
                     href={viewUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center px-4 py-3 bg-primary text-primary-foreground rounded-md hover:bg-primary-hover"
+                    className="underline py-3"
                   >
-                    <Download className="h-4 w-4 mr-2" />
                     View Report in Browser
                   </a>
                 </div>

@@ -1,11 +1,13 @@
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { useLocation, useParams } from "react-router-dom";
-import { Download, CheckCircle, FileText, AlertCircle, RefreshCw, Clock, Share2 } from "lucide-react";
+import { Download, CheckCircle, FileText, AlertCircle, RefreshCw, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { FAILURE_COPY, getDiagnosticStatus, downloadReport, pollDiagnosticStatus, type DiagnosticStatus } from "@/services/reports";
+import { FAILURE_COPY, fetchReport, getDiagnosticStatus, downloadReport, pollDiagnosticStatus, type DiagnosticStatus, type ReportContent } from "@/services/reports";
 import { useToast } from "@/hooks/use-toast";
+
+const LiveReport = lazy(() => import("@/components/LiveReport"));
 
 const Report = () => {
   const { reportId } = useParams<{ reportId: string }>();
@@ -14,28 +16,14 @@ const Report = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isPolling, setIsPolling] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [content, setContent] = useState<ReportContent | null>();
   const { toast } = useToast();
 
-  const handleShareWithMechanic = async () => {
-    const shareUrl = window.location.href;
-    const shareText = `DiagnosticPro Report — AI diagnostic analysis for your review. View report: ${shareUrl}`;
-
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'DiagnosticPro Report', text: shareText, url: shareUrl });
-      } catch {
-        // User cancelled share
-      }
-    } else {
-      // Fallback: copy to clipboard
-      try {
-        await navigator.clipboard.writeText(shareText);
-        toast({ title: "Link Copied", description: "Report link copied to clipboard. Share it with your mechanic." });
-      } catch {
-        toast({ title: "Copy Failed", description: "Unable to copy link. Please copy the URL from your browser.", variant: "destructive" });
-      }
-    }
-  };
+  // The report itself replaces this page. If it cannot load, the PDF stays on offer.
+  const isReady = diagnosticStatus?.status === 'ready' && Boolean(reportId && reportKey);
+  useEffect(() => {
+    if (isReady) fetchReport(reportId!, reportKey).then(setContent);
+  }, [isReady, reportId, reportKey]);
 
   useEffect(() => {
     const fetchDiagnosticStatus = async () => {
@@ -216,7 +204,15 @@ const Report = () => {
 
   const statusInfo = getStatusInfo();
 
-  if (isLoading) {
+  if (content) {
+    return (
+      <Suspense fallback={null}>
+        <LiveReport id={reportId!} reportKey={reportKey} report={content} />
+      </Suspense>
+    );
+  }
+
+  if (isLoading || (isReady && content === undefined)) {
     return (
       <div className="delivery-page px-4">
         <div className="max-w-2xl mx-auto text-center">
@@ -262,14 +258,6 @@ const Report = () => {
                     <span className="font-medium">Status:</span>
                     <p className="capitalize">{diagnosticStatus.status}</p>
                   </div>
-                  <div>
-                    <span className="font-medium">Created:</span>
-                    <p>{new Date(diagnosticStatus.createdAt).toLocaleDateString()}</p>
-                  </div>
-                  <div>
-                    <span className="font-medium">Updated:</span>
-                    <p>{new Date(diagnosticStatus.updatedAt).toLocaleDateString()}</p>
-                  </div>
                 </div>
 
 
@@ -311,15 +299,6 @@ const Report = () => {
               >
                 <Download className="h-4 w-4 mr-2" />
                 {isDownloading ? 'Downloading...' : 'Download Report'}
-              </Button>
-
-              <Button
-                onClick={handleShareWithMechanic}
-                variant="outline"
-                size="lg"
-              >
-                <Share2 className="h-4 w-4 mr-2" />
-                Share with Mechanic
               </Button>
             </>
           )}

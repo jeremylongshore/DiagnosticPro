@@ -193,7 +193,7 @@ is intentional because both Vite and Jest alias `@` to it.
 | `/`                                     | Landing page and diagnostic form/review/success flow |
 | `/equipment/:equipmentSlug`             | Equipment-specific landing page                      |
 | `/success`, `/payment-success`          | Post-payment report polling and download             |
-| `/report/:reportId`                     | Report status/download page                          |
+| `/report/:reportId`                     | Live report, or its status while it is being written |
 | `/auth/callback`                        | Retained Whop OAuth callback                         |
 | `/terms`, `/privacy`, `/acceptable-use` | Legal pages                                          |
 
@@ -213,6 +213,7 @@ Core routes in `02-src/backend/services/backend/index.js`:
 | `POST`   | `/stripeWebhookForward`               | Verifies Stripe events and queues paid analysis                            |
 | `POST`   | `/analyzeDiagnostic`                  | Queues or re-triggers analysis                                             |
 | `POST`   | `/analysisStatus`                     | Returns analysis status                                                    |
+| `GET`    | `/reports/content`                    | The report as data for the live page; needs `x-report-key`                 |
 | `GET`    | `/reports/signed-url`                 | Trades `x-report-key` for one-hour PDF URLs when ready                     |
 | `GET`    | `/reports/download/:submissionId`     | Streams a local PDF; needs a signed URL                                    |
 | `GET`    | `/view/:submissionId`                 | Shows the PDF inline; needs a signed URL                                   |

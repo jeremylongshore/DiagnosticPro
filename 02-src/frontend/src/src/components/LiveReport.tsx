@@ -1,0 +1,239 @@
+import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
+import { downloadReport, type ReportContent, type ReportTest } from "@/services/reports";
+import "@/styles/report.css";
+
+type Result = "pass" | "fail";
+type Results = Record<string, Result>;
+
+const VERDICTS = { supported: "Supported", ask: "Ask for proof", not_supported: "Not supported" };
+const SECTIONS: [string, string][] = [
+  ["primaryDiagnosis", "Primary diagnosis"], ["differentialDiagnosis", "What else it could be"],
+  ["diagnosticVerification", "How to verify it"], ["shopInterrogation", "Questions for your shop"],
+  ["conversationScripting", "How to have the conversation"], ["costBreakdown", "Cost breakdown"],
+  ["ripoffDetection", "Reviewing the quote"], ["authorizationGuide", "What to authorize"],
+  ["technicalEducation", "How the system works"], ["oemPartsStrategy", "Parts"],
+  ["negotiationTactics", "Negotiating"], ["likelyCausesRanked", "Likely causes, ranked"],
+  ["recommendations", "Recommendations"], ["sourceVerification", "Sources to check"],
+  ["nextStepsSummary", "Next steps"],
+];
+
+const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: n % 1 ? 2 : 0 });
+const plain = (line: string) => line.replace(/[*#`]/g, "").replace(/^\s*[-•]\s+/, "").trim();
+
+/** What the owner entered stays in this browser, one entry per report. */
+function useResults(id: string, tests: ReportTest[]) {
+  const key = `dp-results-${id}`;
+  const [results, setResults] = useState<Results>(() => {
+    try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; }
+  });
+  const record = (name: string, result?: Result) => setResults((prev) => {
+    const next = { ...prev };
+    if (result) next[name] = result; else delete next[name];
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* private browsing: kept until the page closes */ }
+    return next;
+  });
+  return { results, record, next: tests.find((t) => !results[t.name]) };
+}
+
+const resultLabel = (test: ReportTest, result?: Result) => (result ? test[result].label : "Not done");
+
+function Route({ tests, results, next }: { tests: ReportTest[]; results: Results; next?: ReportTest }) {
+  return (
+    <nav className="route" aria-label="Tests in order">
+      <p className="route-title">{next ? "Tests before parts" : "All tests recorded"}</p>
+      <ol>
+        {tests.map((test, i) => {
+          const result = results[test.name];
+          return (
+            <li key={test.name} data-result={result} data-next={test === next || undefined}>
+              <a href={`#test-${i + 1}`}>
+                <span className="pin" aria-hidden="true">{result ? <Check /> : i + 1}</span>
+                <span><b>{test.name}</b><small>{test === next ? "Do this next" : resultLabel(test, result)}</small></span>
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+function TestCard({ test, n, result, isNext, record }: { test: ReportTest; n: number; result?: Result; isNext: boolean; record: (name: string, r?: Result) => void }) {
+  return (
+    <fieldset className="test" id={`test-${n}`} data-next={isNext || undefined}>
+      <legend>{n}. {test.name}</legend>
+      <p>{test.why}</p>
+      <p>{test.how}</p>
+      <div className="choices">
+        {([undefined, "pass", "fail"] as const).map((value) => (
+          <label key={value ?? "none"}>
+            <input type="radio" name={`test-${n}`} checked={result === value} onChange={() => record(test.name, value)} />
+            <span>{resultLabel(test, value)}</span>
+          </label>
+        ))}
+      </div>
+      <p className="means" role="status">{result && <><b>{test[result].label}.</b> {test[result].means}</>}</p>
+    </fieldset>
+  );
+}
+
+function SectionBody({ content }: { content: string | string[] }) {
+  const lines = (Array.isArray(content) ? content : content.split("\n")).map(plain).filter(Boolean);
+  return <ul>{lines.map((line, i) => <li key={i}>{line}</li>)}</ul>;
+}
+
+const LiveReport = ({ id, reportKey, report }: { id: string; reportKey: string; report: ReportContent }) => {
+  const { plan, brief, sections, machine, problem } = report;
+  const tests = plan?.tests ?? [];
+  const { results, record, next } = useResults(id, tests);
+  const [message, setMessage] = useState(plan?.message ?? "");
+  const [note, setNote] = useState("");
+  const counter = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => { document.title = `${machine} | DiagnosticPro report`; }, [machine]);
+
+  const copy = async (text: string, done: string) => {
+    try { await navigator.clipboard.writeText(text); setNote(done); }
+    catch { setNote("Your browser blocked copying. Select the text and copy it by hand."); }
+  };
+  const download = () => downloadReport(id, reportKey).then(() => setNote(""), (e: Error) => setNote(e.message));
+  const safety = plan ? plan.safety : brief.safety;
+  const money = plan?.money;
+  const latest = tests.filter((t) => results[t.name]).pop();
+  const latestResult = latest && latest[results[latest.name]];
+
+  return (
+    <div className="live-report">
+      <header className="report-wrap report-bar">
+        <a className="report-brand" href="/">Diagnostic<span>Pro</span></a>
+        <a href="#save">Save or print</a>
+      </header>
+      <main className="report-wrap">
+        <div className={plan ? "report-hero" : undefined}>
+          <div>
+            <p className="report-machine">{machine}</p>
+            <h1>{plan ? plan.headline : brief.cause}</h1>
+            <p className="why">{latestResult ? <><b>{latest.name}: {latestResult.label}.</b> {latestResult.means}</> : plan ? plan.why : `${brief.confidence}. ${brief.next}`}</p>
+            {plan && (
+              <p className="next-test">{next
+                ? <><b>Next test:</b> <a href={`#test-${tests.indexOf(next) + 1}`}>{next.name}</a></>
+                : <b>Every test has a result. Check what they mean below before you approve.</b>}</p>
+            )}
+            {money && (
+              <div className="money">
+                <div className="money-bar" aria-hidden="true">
+                  {money.supported > 0 && <i className="ok" style={{ flexGrow: money.supported }} />}
+                  {money.hold > 0 && <i className="hold" style={{ flexGrow: money.hold }} />}
+                </div>
+                <dl>
+                  <div><dt>Supported so far</dt><dd>{usd(money.supported)}</dd></div>
+                  <div><dt>Hold for now</dt><dd>{usd(money.hold)}</dd></div>
+                </dl>
+              </div>
+            )}
+            {safety && <p className="safety"><b>Safety.</b> {safety}</p>}
+            <div className="actions">
+              {plan && <button className="btn main" onClick={() => counter.current?.showModal()}>Show the shop</button>}
+              <button className={plan ? "btn" : "btn main"} onClick={download}>Download PDF</button>
+            </div>
+          </div>
+          {plan && <Route tests={tests} results={results} next={next} />}
+        </div>
+
+        {plan && <>
+          <section aria-labelledby="h-tests">
+            <div><h2 id="h-tests">What to test first</h2><p>Ask the shop to do these in order. Record what they tell you. Results stay on this device.</p></div>
+            <div>{tests.map((test, i) => (
+              <TestCard key={test.name} test={test} n={i + 1} result={results[test.name]} isNext={test === next} record={record} />
+            ))}</div>
+          </section>
+
+          <section aria-labelledby="h-causes">
+            <div><h2 id="h-causes">What it could be</h2><p>Most likely first. The percentages are AI estimates, not measurements.</p></div>
+            <ol className="causes">{plan.causes.map((cause) => (
+              <li key={cause.name}>
+                <h3>{cause.name}</h3>
+                {cause.confidence !== null && <span className="odds">{cause.confidence}%</span>}
+                {cause.confidence !== null && <i aria-hidden="true"><b style={{ width: `${Math.min(cause.confidence, 100)}%` }} /></i>}
+                <p>{cause.why}</p>
+              </li>
+            ))}</ol>
+          </section>
+
+          {plan.quote.length > 0 && (
+            <section aria-labelledby="h-quote">
+              <div><h2 id="h-quote">Your shop’s quote</h2><p>Each item, and what to ask before you say yes.</p></div>
+              <ul className="quote">{plan.quote.map((line, i) => (
+                <li key={i}>
+                  <h3>{line.item}</h3>
+                  <span className="amount">{line.amount === null ? "No price given" : usd(line.amount)}</span>
+                  <span className="verdict" data-verdict={line.verdict}>{VERDICTS[line.verdict]}</span>
+                  <p>{line.ask}</p>
+                </li>
+              ))}</ul>
+            </section>
+          )}
+
+          <section aria-labelledby="h-say">
+            <div><h2 id="h-say">What to tell the shop</h2><p>Read it on a call or paste it into a text. Change anything you like.</p></div>
+            <div>
+              <textarea aria-labelledby="h-say" value={message} rows={10} onChange={(e) => setMessage(e.target.value)} />
+              <button className="btn main" onClick={() => copy(message, "Message copied.")}>Copy message</button>
+            </div>
+          </section>
+        </>}
+
+        <section aria-labelledby="h-full">
+          <div><h2 id="h-full">The full report</h2>{problem && <p>You told us: {problem}</p>}</div>
+          <div>{SECTIONS.filter(([key]) => sections[key]).map(([key, title]) => (
+            <details key={key}><summary>{title}</summary><SectionBody content={sections[key]} /></details>
+          ))}</div>
+        </section>
+
+        <section id="save" aria-labelledby="h-save">
+          <div><h2 id="h-save">Save or print</h2><p>Your link opens everything here, prices included. Keep it to yourself and give the shop the printed sheet.</p></div>
+          <div className="actions">
+            {plan && <button className="btn" onClick={() => window.print()}>Print the shop sheet</button>}
+            <button className="btn" onClick={() => copy(window.location.href, "Private link copied.")}>Copy my private link</button>
+            <button className="btn" onClick={download}>Download PDF</button>
+          </div>
+        </section>
+        <p className="note" role="status">{note}</p>
+        <footer>This is an AI second opinion based on what you told us. Nobody has inspected the machine. Have a qualified technician confirm the cause. Order {id}</footer>
+      </main>
+
+      {plan && (
+        <dialog ref={counter} aria-labelledby="h-counter">
+          <div className="counter">
+            <div className="counter-top"><span>{machine}</span><button className="btn" onClick={() => counter.current?.close()}>Close</button></div>
+            <h2 id="h-counter">Please run these tests before quoting parts.</h2>
+            <ol>{tests.map((test) => (
+              <li key={test.name}><b>{test.name}</b><span data-done={Boolean(results[test.name]) || undefined}>{resultLabel(test, results[test.name])}</span></li>
+            ))}</ol>
+            <p>Please write down the readings.</p>
+          </div>
+        </dialog>
+      )}
+
+      {plan && (
+        <div className="shop-sheet">
+          <p><b>DiagnosticPro shop sheet</b></p>
+          <h2>Please run these tests before quoting parts.</h2>
+          <p>{machine}</p>
+          <table>
+            <thead><tr><th>Test</th><th>Result so far</th><th>Reading</th></tr></thead>
+            <tbody>{tests.map((test) => (
+              <tr key={test.name}><td><b>{test.name}</b><br />{test.how}</td><td>{resultLabel(test, results[test.name])}</td><td /></tr>
+            ))}</tbody>
+          </table>
+          <p>Please list each part by number, new or rebuilt, with its warranty, and give labor hours and the hourly rate separately.</p>
+          <p><b>Technician notes</b></p><hr /><hr /><hr />
+          <p>AI second opinion based on the owner’s description. A qualified technician should confirm the cause.</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default LiveReport;
