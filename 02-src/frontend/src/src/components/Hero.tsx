@@ -15,7 +15,12 @@ function StarterExample() {
   return (
     <figure className="starter">
       <div className="starter-art">
-        <img src="/assets/starter.webp" width="1536" height="1024" alt="Exploded illustration of a starter motor" />
+        <picture>
+          <source media="(max-width: 767px)" srcSet="/assets/starter-900.webp" />
+          {/* React 18 passes only the lowercase name through. */}
+          <img src="/assets/starter.webp" {...{ fetchpriority: "high" }} width="1536" height="1024"
+            alt="Exploded illustration of a starter motor" />
+        </picture>
         <fieldset>
           <legend className="sr-only">Explore a starting problem</legend>
           {checks.map(({ name, x, y }, i) => (

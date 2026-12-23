@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Public pages show at once and stay on screen while the app loads. Fonts come
+  from our own site, phones get a smaller hero picture, and a page that loses
+  its connection while loading tries again before showing an error.
 - Every report says whether the machine should stay in use until it is repaired.
   Real limits show in the safety box; harmless faults do not raise a warning.
 - Owners can give the shop its own link, which shows only the tests, and turn it

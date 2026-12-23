@@ -1,4 +1,4 @@
-import React, { Suspense } from "react";
+import { Suspense } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -6,21 +6,22 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { RouteSeo } from "@/components/RouteSeo";
+import { page } from "@/lib/page";
 
 // Lazy load all routes for better performance
-const Index = React.lazy(() => import("./pages/Index"));
-const Shops = React.lazy(() => import("./pages/Shops"));
-const About = React.lazy(() => import("./pages/About"));
-const Terms = React.lazy(() => import("./pages/Terms"));
-const Privacy = React.lazy(() => import("./pages/Privacy"));
-const AcceptableUse = React.lazy(() => import("./pages/AcceptableUse"));
-const NotFound = React.lazy(() => import("./pages/NotFound"));
-const PaymentSuccess = React.lazy(() => import("./components/PaymentSuccess"));
-const Report = React.lazy(() => import("./pages/Report"));
-const ShopReport = React.lazy(() => import("./pages/ShopReport"));
-const EquipmentLanding = React.lazy(() => import("./pages/EquipmentLanding"));
+const Index = page(() => import("./pages/Index"));
+const Shops = page(() => import("./pages/Shops"));
+const About = page(() => import("./pages/About"));
+const Terms = page(() => import("./pages/Terms"));
+const Privacy = page(() => import("./pages/Privacy"));
+const AcceptableUse = page(() => import("./pages/AcceptableUse"));
+const NotFound = page(() => import("./pages/NotFound"));
+const PaymentSuccess = page(() => import("./components/PaymentSuccess"));
+const Report = page(() => import("./pages/Report"));
+const ShopReport = page(() => import("./pages/ShopReport"));
+const EquipmentLanding = page(() => import("./pages/EquipmentLanding"));
 // Whop OAuth callback kept for later; route not linked from the public UI.
-const AuthCallback = React.lazy(() => import("./pages/AuthCallback"));
+const AuthCallback = page(() => import("./pages/AuthCallback"));
 
 // Optimized QueryClient configuration
 const queryClient = new QueryClient({
@@ -33,6 +34,22 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// The pages the build writes out ahead of time.
+const readyMade = [
+  [/^\/$/, Index],
+  [/^\/shops\/?$/, Shops],
+  [/^\/about\/?$/, About],
+  [/^\/terms\/?$/, Terms],
+  [/^\/privacy\/?$/, Privacy],
+  [/^\/acceptable-use\/?$/, AcceptableUse],
+  [/^\/equipment\/[^/]+\/?$/, EquipmentLanding],
+] as const;
+
+/** Loads the page at this address, so it can replace its ready-made copy in one step. */
+export const preloadPage = async (path: string) => {
+  await readyMade.find(([address]) => address.test(path))?.[1].preload();
+};
 
 const App = () => (
   <ErrorBoundary>
