@@ -397,7 +397,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
                   </div>
                 )}
                 <p className="text-xs text-muted-foreground mt-4">
-                  After payment, keep the report page open while we prepare your PDF.
+                  After payment, your report opens on the next page. We also email you a private link to it.
                 </p>
                 <div className="text-xs text-muted-foreground mt-2">
                   By purchasing, you agree to our{" "}

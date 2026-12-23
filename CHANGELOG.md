@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Customers get an email with their private report link when they pay and when
+  the report is ready, and an email if the order is refunded.
 - A work order or estimate can be photographed. It is transcribed after payment,
   and the report says so when a photo could not be read.
 - "Other" asks for the actual make, model, or setting.

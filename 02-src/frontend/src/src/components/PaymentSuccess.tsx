@@ -163,7 +163,7 @@ const PaymentSuccess = () => {
         return {
           icon: <RefreshCw className="h-8 w-8 text-blue-500 animate-spin" />,
           title: "Writing your report",
-          description: "This usually takes 1 to 3 minutes. Keep this page open and it will appear here.",
+          description: "This usually takes 1 to 3 minutes. It will appear here, and we will email you the link.",
         };
       case 'timeout':
         return {
