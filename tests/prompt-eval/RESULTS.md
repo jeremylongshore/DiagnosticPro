@@ -239,3 +239,16 @@ One system instruction was added in `callLLM`: open with whether the machine sho
 | Preferred | 4 | 5 |
 
 Quality is level; one judge and nine cases cannot show a small difference. In 17 further-checked replies (these 9, the three sample quotes, a harmless blower fault, and repeats), all 15 replies for real faults opened with a safety note and both replies for the harmless fault did not.
+
+## Appendix D — maker facts and stop-level warnings (2026-12-23)
+
+The three sample quotes were checked against maker and trade publications. Four instructions were added where reports disagreed with them:
+
+| Report said | Source says |
+|---|---|
+| Limit use with SPN 3251 FMI 0 | Detroit sets the stop engine lamp and a 25% derate for it (NHTSA MC-10199617) |
+| Run the AC until the breaker trips to measure amps | Never reset a breaker without electrical testing (Copeland AE4-1491) |
+| Any leakage to ground condemns a compressor | Below 0.5 megohm is defective; one reading gives little insight (ACHR News, citing Copeland) |
+| Flush a saltwater outboard yearly | Flush after every use (Yamaha Outboards) |
+
+After the change, all 4 semi replies told the owner to stop working the truck, all 6 AC replies kept the breaker off and put power-off tests first, and the 3 outboard replies gave the right flushing advice. This checks those facts only. No blind quality comparison was run, and no technician reviewed the replies.

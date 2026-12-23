@@ -62,6 +62,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Truck codes at the most severe level tell the owner to stop, not to limit use.
+  A tripped AC breaker stays off until electrical faults are ruled out, and
+  tests done with the power off come first.
+- Reports no longer suggest yearly flushing for saltwater outboards, call any
+  leakage reading a failed compressor, or cut a safety warning short.
 - Reports no longer print web addresses the AI wrote from memory. They name the
   site and say the sources have not been checked.
 - Two tries at the same report can no longer overwrite each other's PDF, and an
