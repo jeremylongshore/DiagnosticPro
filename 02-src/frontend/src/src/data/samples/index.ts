@@ -9,7 +9,7 @@ export const samples = [
     slug: "semi", icon: Truck, label: "Semi", job: "DPF quote", total: 6850,
     machine: "2018 Freightliner Cascadia", art: ["-100%", "-100%"],
     story: "It loses power on long grades and the soot light keeps coming back. The shop wants to replace the diesel particulate filter (DPF).",
-    headline: "Don't approve the full DPF job yet.", firstTest: "Verify DPF pressure sensor and tubes",
+    headline: "Don't approve the DPF yet.", firstTest: "Zero-check DPF pressure sensor and inspect hoses",
     startHref: "/equipment/semi-trucks#diagnostic-form",
     load: () => import("./semi.json"),
   },
