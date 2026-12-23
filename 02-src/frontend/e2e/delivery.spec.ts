@@ -15,7 +15,8 @@ test('footer stays compact and every secondary link is reachable', async ({ page
   await expect(footer.getByText('GitHub')).toBeHidden();
   await footer.getByText('More links').press('Enter');
   await expect(footer.getByText('GitHub')).toBeVisible();
-  await expect(footer.locator('a')).toHaveCount(16);
+  await expect(footer.getByRole('link', { name: 'Car repair questions' })).toHaveAttribute('href', '/questions/');
+  await expect(footer.locator('a')).toHaveCount(17);
   await footer.getByText('How it works').click();
   await expect(page.locator('#how-it-works')).toBeInViewport();
 });

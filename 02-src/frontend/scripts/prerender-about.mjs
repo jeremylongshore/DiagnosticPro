@@ -137,6 +137,21 @@ try {
     assert.match(markup, /<h1[ >]/, slug || "homepage");
     await publish(slug, markup, metadataForPath("/" + slug), page);
   }
+  const { default: RepairQuestions } = await vite.ssrLoadModule("/src/src/pages/RepairQuestions.tsx");
+  const { questions, questionsPath, questionMetadata } = await vite.ssrLoadModule("/src/src/lib/repairQuestions.ts");
+  const paths = [questionsPath, ...questions.map(q => questionsPath + q.slug + "/")];
+  assert.equal(new Set(paths).size, paths.length, "Duplicate question URL");
+  for (const q of questions) {
+    const words = q.answer.trim().split(/\s+/).length;
+    assert.ok(words >= 40 && words <= 80, q.slug);
+    assert.ok(q.related.length >= 3 && q.related.length <= 5 && new Set(q.related).size === q.related.length, q.slug);
+    assert.ok(q.related.every(slug => slug !== q.slug && paths.includes(questionsPath + slug + "/")), q.slug);
+  }
+  for (const path of paths) {
+    const markup = renderToStaticMarkup(createElement(StaticRouter, { location: path }, createElement(RepairQuestions)));
+    await publish(path.slice(1), markup, questionMetadata(path), "RepairQuestions");
+    slugs.push(path.slice(1));
+  }
   const urls = slugs.map(slug => `  <url><loc>https://diagnosticpro.io/${slug}</loc></url>`);
   await writeFile("dist/sitemap.xml", [
     '<?xml version="1.0" encoding="UTF-8"?>',

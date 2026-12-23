@@ -28,11 +28,20 @@ export const RouteSeo = () => {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    const metadata = metadataForPath(pathname);
-    document.title = metadata.title;
-    upsertMeta("description", metadata.description);
-    upsertMeta("robots", metadata.robots);
-    upsertCanonical(`${SITE_URL}${metadata.canonicalPath}`);
+    let active = true;
+    function apply(metadata: ReturnType<typeof metadataForPath>) {
+      if (!active) return;
+      document.title = metadata.title;
+      upsertMeta("description", metadata.description);
+      upsertMeta("robots", metadata.robots);
+      upsertCanonical(SITE_URL + metadata.canonicalPath);
+    }
+    if (/^\/questions(?:\/|$)/.test(pathname)) {
+      void import("@/lib/repairQuestions").then(({ questionMetadata }) => apply(questionMetadata(pathname)));
+    } else {
+      apply(metadataForPath(pathname));
+    }
+    return () => { active = false; };
   }, [pathname]);
 
   return null;

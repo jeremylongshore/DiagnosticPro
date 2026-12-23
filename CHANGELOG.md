@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The car repair question guide answers 40 owner questions with public references, checks to discuss with a shop and related questions.
+
 - Three full sample reports (semi, outboard, home AC) open from the front page
   before payment. They replace the short written examples.
 - Public pages show at once and stay on screen while the app loads. Fonts come

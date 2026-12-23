@@ -20,6 +20,7 @@ export default function Footer({ localSections = false }: { localSections?: bool
           <details>
             <summary>More links <ChevronDown aria-hidden size={16} /></summary>
             <div className="footer-more">
+              <a href="/questions/">Car repair questions</a>
               <a href={home + "#diagnostic-form"}>Start diagnosis</a>
               <a href={home + "#how-it-works"}>How it works</a>
               <a href={home + "#pricing"}>Pricing</a>
