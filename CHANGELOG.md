@@ -20,7 +20,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Three full sample reports (semi, outboard, home AC) open from the front page
   before payment. They replace the short written examples.
-||||||| 19159c2
 - Every report says whether the machine should stay in use until it is repaired.
   Real limits show in the safety box; harmless faults do not raise a warning.
 - Owners can give the shop its own link, which shows only the tests, and turn it

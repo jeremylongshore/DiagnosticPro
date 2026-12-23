@@ -106,7 +106,9 @@ for (const slug of ['semi', 'outboard', 'hvac']) {
   test(`the ${slug} sample is labelled, fits a phone and leads to the right form`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.route('**/analytics.intentsolutions.io/**', (route) => route.abort());
-    await page.goto(`/sample/${slug}`);
+    // Production serves only files that exist, so the page needs its own.
+    expect(await (await page.request.get(`/sample/${slug}/`)).text()).toContain('noindex,nofollow');
+    await page.goto(`/sample/${slug}/`);
     await expect(page.getByText('Sample report.')).toBeInViewport();
     await expect(page.locator('.next-test')).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('button', { name: /Download PDF|link/ })).toHaveCount(0);
