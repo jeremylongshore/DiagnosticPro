@@ -1416,8 +1416,13 @@ app.post('/stripeWebhookForward', async (req, res) => {
       const session = event.data.object;
       // Check both metadata.submissionId and client_reference_id
       submissionId = session.metadata?.submissionId || session.client_reference_id;
+      const recordProblem = (reason) => db.prepare(`
+        INSERT INTO payment_problems (stripe_session_id, submission_id, reason, amount_cents, created_at)
+        VALUES (?, ?, ?, ?, ?) ON CONFLICT(stripe_session_id) DO NOTHING
+      `).run(session.id, submissionId || null, reason, session.amount_total ?? null, new Date().toISOString());
 
       if (!submissionId) {
+        recordProblem('no_submission_id');
         logStructured({
           phase,
           status: 'error',
@@ -1434,9 +1439,11 @@ app.post('/stripeWebhookForward', async (req, res) => {
       // Idempotency guard: Stripe can replay events. If this submission is
       // already paid (or further along) AND an analysis row exists, do NOT
       // reset it to 'queued' or re-run the LLM — just ACK the webhook.
-      const existingSub = db.prepare('SELECT status FROM diagnostic_submissions WHERE id = ?').get(submissionId);
+      const existingSub = db.prepare('SELECT status, stripe_session_id FROM diagnostic_submissions WHERE id = ?').get(submissionId);
       const existingAnalysis = db.prepare('SELECT id FROM analyses WHERE id = ?').get(submissionId);
       if (existingSub && existingAnalysis && ['paid', 'processing', 'ready', 'refunding', 'refunded'].includes(existingSub.status)) {
+        // The same order paid through a second checkout page, not a replay.
+        if (session.id !== existingSub.stripe_session_id && session.amount_total > 0) recordProblem('paid_twice');
         logStructured({
           phase,
           status: 'duplicate_ignored',
@@ -1471,6 +1478,7 @@ app.post('/stripeWebhookForward', async (req, res) => {
         `).run(submissionId, submissionId, paidNow, paidNow, process.env.LLM_MODEL || 'gpt-4o', req.reqId);
 
         if (existingSub) queueReport(submissionId, req.reqId);
+        else recordProblem('unknown_submission');
       })();
 
       logStructured({

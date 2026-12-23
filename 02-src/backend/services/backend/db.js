@@ -131,6 +131,15 @@ function initSchema(db) {
       updated_at TEXT NOT NULL
     );
 
+    -- Payments that bought nothing: the owner is alerted and settles them by hand
+    CREATE TABLE IF NOT EXISTS payment_problems (
+      stripe_session_id TEXT PRIMARY KEY,
+      submission_id TEXT,
+      reason TEXT NOT NULL,         -- no_submission_id | unknown_submission | paid_twice
+      amount_cents INTEGER,
+      created_at TEXT NOT NULL
+    );
+
     -- Whop user records (tokens stored as in original; move to secrets rotation if needed)
     CREATE TABLE IF NOT EXISTS whop_users (
       id TEXT PRIMARY KEY,
