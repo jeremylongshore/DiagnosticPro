@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - If all three tries fail, the payment is refunded in full automatically. The
   refund is recorded with the failure and retried until Stripe accepts it.
   The order then closes: it cannot be run or paid for again.
+- Payments with no order, an unknown order, or a second payment for the same
+  order are recorded, and `scripts/order-alerts.js` lists every order that
+  needs the owner: failed, stalled, refund stuck, or payment unmatched.
 - The waiting page and the report page say when a report failed and that the
   money is on its way back. Before, a failure looked like a slow report.
 
