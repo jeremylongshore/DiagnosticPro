@@ -5,6 +5,7 @@ const Database = require('better-sqlite3');
 
 const STALLED_MINUTES = 15;
 const REFUND_TRIES = 3;
+const EMAIL_TRIES = 3;
 
 const REASONS = {
   no_submission_id: 'A payment arrived without an order ID',
@@ -24,6 +25,9 @@ function problems(db, now = Date.now()) {
   }
   for (const r of db.prepare("SELECT stripe_session_id AS session, submission_id AS id, attempts FROM refunds WHERE state = 'due' AND attempts >= ?").all(REFUND_TRIES)) {
     add('refund_stuck', r.session, `Refund for ${r.id} has failed ${r.attempts} times and is still owed. Refund it in Stripe.`);
+  }
+  for (const e of db.prepare("SELECT submission_id AS id, kind, attempts FROM emails WHERE state = 'due' AND attempts >= ?").all(EMAIL_TRIES)) {
+    add('email_stuck', `${e.id}:${e.kind}`, `The "${e.kind}" email for ${e.id} has failed ${e.attempts} times. Check the mail settings.`);
   }
   for (const s of db.prepare(`
     SELECT id, paid_at FROM diagnostic_submissions

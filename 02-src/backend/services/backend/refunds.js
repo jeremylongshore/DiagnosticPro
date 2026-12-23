@@ -2,6 +2,8 @@
 // same transaction that marks the report failed, then paid through Stripe and
 // retried until it lands, so neither a restart nor a Stripe outage can lose it.
 
+const { queueEmail } = require('./emails.js');
+
 const POLL_MS = 30_000;
 const MAX_WAIT_MS = 60 * 60_000;
 const iso = (ms) => new Date(ms).toISOString();
@@ -38,7 +40,7 @@ async function sendRefund(stripe, row) {
   }
 }
 
-function createRefunder({ db, getStripe, log = () => {}, pollMs = POLL_MS }) {
+function createRefunder({ db, getStripe, onRefunded = () => {}, log = () => {}, pollMs = POLL_MS }) {
   let running = null;
   let timer = null;
 
@@ -53,7 +55,9 @@ function createRefunder({ db, getStripe, log = () => {}, pollMs = POLL_MS }) {
             .run(refundId, done, row.stripe_session_id);
           db.prepare("UPDATE diagnostic_submissions SET status = 'refunded', updated_at = ? WHERE id = ? AND status = 'refunding'")
             .run(done, row.submission_id);
+          queueEmail(db, row.submission_id, 'refunded');
         })();
+        onRefunded();
         log({ phase: 'refund', status: 'ok', submissionId: row.submission_id, refundId });
       } catch (error) {
         const wait = Math.min(pollMs * 2 ** row.attempts, MAX_WAIT_MS);

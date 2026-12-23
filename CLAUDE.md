@@ -235,6 +235,11 @@ the key for a paid session, and customers keep it as `/report/<id>#<key>`. For a
 lost link run `node scripts/report-link.js <id>` in the container; `--replace`
 closes the old one.
 
+Order emails (`emails.js`) are rows in `emails`, written in the same transaction
+as the payment, the finished report or the refund, then sent over SMTP and
+retried for a day. They start only when `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`
+and `MAIL_FROM` are set in the server's `.env` (`.env.test` for the test site).
+
 The SQLite schema and migrations are in `db.js`. Do not reintroduce Firestore
 or GCS fields into the main flow without an explicit migration decision.
 

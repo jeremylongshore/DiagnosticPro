@@ -131,6 +131,19 @@ function initSchema(db) {
       updated_at TEXT NOT NULL
     );
 
+    -- Order emails, written with the event they report and sent afterwards
+    CREATE TABLE IF NOT EXISTS emails (
+      submission_id TEXT NOT NULL,
+      kind TEXT NOT NULL,           -- paid | ready | refunded
+      state TEXT NOT NULL,          -- due | sent | dropped | failed
+      attempts INTEGER NOT NULL DEFAULT 0,
+      run_after TEXT NOT NULL,
+      last_error TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (submission_id, kind)
+    );
+
     -- Payments that bought nothing: the owner is alerted and settles them by hand
     CREATE TABLE IF NOT EXISTS payment_problems (
       stripe_session_id TEXT PRIMARY KEY,

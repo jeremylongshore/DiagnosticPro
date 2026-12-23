@@ -42,6 +42,7 @@ const { startSweeper } = require('./evidence/sweeper.js');
 const { parseFullAnalysis, missingSections } = require('./reportSections.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
 const { oweRefund, createRefunder } = require('./refunds.js');
+const { queueEmail, mailTransport, createMailer } = require('./emails.js');
 const { REPORT_KEY_HEADER, URL_LIFETIME_S, reportKey, holdsKey, pdfUrls, urlIsValid } = require('./reportLinks.js');
 const {
   EVIDENCE_TOKEN_HEADER,
@@ -1409,9 +1410,12 @@ app.post('/stripeWebhookForward', async (req, res) => {
             req_id = excluded.req_id
         `).run(submissionId, submissionId, paidNow, paidNow, process.env.LLM_MODEL || 'gpt-4o', req.reqId);
 
-        if (existingSub) queueReport(submissionId, req.reqId);
-        else recordProblem('unknown_submission');
+        if (existingSub) {
+          queueReport(submissionId, req.reqId);
+          queueEmail(db, submissionId, 'paid');
+        } else recordProblem('unknown_submission');
       })();
+      mailer.wake();
 
       logStructured({
         phase,
@@ -1472,7 +1476,16 @@ const reportWorker = createWorker({
   }
 });
 
-const refunder = createRefunder({ db, getStripe: () => stripeClient, log: logStructured });
+const mailer = createMailer({
+  db,
+  transport: mailTransport(),
+  from: process.env.MAIL_FROM,
+  replyTo: 'support@diagnosticpro.io',
+  siteUrl: process.env.FRONTEND_URL || 'https://diagnosticpro.io',
+  log: logStructured
+});
+
+const refunder = createRefunder({ db, getStripe: () => stripeClient, onRefunded: () => mailer.wake(), log: logStructured });
 
 function queueReport(submissionId, reqId) {
   enqueueJob(db, submissionId, reqId);
@@ -1712,7 +1725,9 @@ async function deliverReport(job, analysis, payload) {
       UPDATE diagnostic_submissions SET status = 'ready', report_url = ?, updated_at = ?, completed_at = ?, analysis_summary = ?, last_error = NULL
       WHERE id = ?
     `).run(reportData.publicUrl, readyNow, readyNow, analysis.summary || null, submissionId);
+    queueEmail(db, submissionId, 'ready');
   })();
+  mailer.wake();
 
   logStructured({
     phase: 'writeReport',
@@ -2585,6 +2600,7 @@ if (require.main === module) {
 
       reportWorker.start();
       refunder.start();
+      mailer.start();
 
       // Boot the orphan-evidence sweeper (best-effort, non-blocking).
       // Interval is unref'd so it never holds the process open during tests.
@@ -2622,6 +2638,7 @@ if (require.main === module) {
 
       reportWorker.start();
       refunder.start();
+      mailer.start();
 
       // Boot the orphan-evidence sweeper (best-effort, non-blocking) in the
       // fallback path too so dev parity matches the secrets-loaded path.

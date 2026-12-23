@@ -30,7 +30,7 @@ const pay = (object) => request(app).post('/stripeWebhookForward').set('Content-
   .send(JSON.stringify({ id: 'evt_1', type: 'checkout.session.completed', data: { object: { amount_total: 499, ...object } } }));
 
 beforeEach(() => {
-  for (const table of ['report_jobs', 'refunds', 'payment_problems', 'analyses', 'diagnostic_submissions']) db.prepare(`DELETE FROM ${table}`).run();
+  for (const table of ['emails', 'report_jobs', 'refunds', 'payment_problems', 'analyses', 'diagnostic_submissions']) db.prepare(`DELETE FROM ${table}`).run();
 });
 afterAll(() => {
   closeDb();
@@ -61,6 +61,15 @@ test('a refund is raised once Stripe has refused it three times', () => {
   expect(found()[0].key).toBe('refund_stuck:cs_a');
   db.prepare("UPDATE refunds SET state = 'done'").run();
   expect(found()).toEqual([]);
+});
+
+test('an order email is raised once it has failed three times', () => {
+  addOrder('a', 'ready');
+  db.prepare(`INSERT INTO emails (submission_id, kind, state, attempts, run_after, created_at, updated_at)
+    VALUES ('a', 'ready', 'due', 2, ?, ?, ?)`).run(ago(5), ago(5), ago(5));
+  expect(found()).toEqual([]);
+  db.prepare('UPDATE emails SET attempts = 3').run();
+  expect(found()).toHaveLength(1);
 });
 
 test('a report not finished 15 minutes after payment is raised', () => {

@@ -16,6 +16,7 @@
     "express-rate-limit": "^8.3.1",
     "mammoth": "^1.12.0",
     "multer": "^2.0.2",
+    "nodemailer": "^11.1.0",
     "openai": "^4.52.0",
     "pdf-parse": "^2.4.5",
     "pdfkit": "^0.14.0",
@@ -27,28 +28,28 @@
     "nodemon": "^3.0.2",
     "supertest": "^7.2.2"
   },
-    "engines": {
-     "node": ">=22.0.0"
-   },
-   "jest": {
-     "testEnvironment": "node",
-     "testPathIgnorePatterns": [
-       "/node_modules/",
-       "/__tests__/helpers/",
-       "/__tests__/fixtures/"
-     ],
-     "collectCoverageFrom": [
-       "index.js",
-       "db.js",
-       "reportPdfProduction.js",
-       "config/secrets.js"
-     ],
-     "coverageThreshold": {
-       "global": {
-         "lines": 60
-       }
-     },
-     "maxWorkers": 1
-   },
-   "license": "AGPL-3.0-only"
-  }
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/__tests__/helpers/",
+      "/__tests__/fixtures/"
+    ],
+    "collectCoverageFrom": [
+      "index.js",
+      "db.js",
+      "reportPdfProduction.js",
+      "config/secrets.js"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "lines": 60
+      }
+    },
+    "maxWorkers": 1
+  },
+  "license": "AGPL-3.0-only"
+}
