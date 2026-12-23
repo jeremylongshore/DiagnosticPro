@@ -45,7 +45,7 @@ test('sample reports work by keyboard and pricing returns to the same draft', as
   const panel = page.getByRole('tabpanel');
   await expect(panel).toContainText('particulate filter');
   await page.getByRole('tab', { name: 'Semi' }).press('ArrowRight');
-  await expect(panel).toContainText('$9,780');
+  await expect(panel).toContainText('$9,350');
   await page.getByRole('tab', { name: 'Home AC' }).click();
   await expect(panel.getByRole('link', { name: 'Open the full report' })).toHaveAttribute('href', '/sample/hvac');
   await page.locator('#pricing button').click();

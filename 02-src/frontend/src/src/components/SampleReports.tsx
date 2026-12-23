@@ -15,7 +15,7 @@ export default function SampleReports() {
               <Tabs.Trigger value={slug} key={slug}><Icon size={20} aria-hidden />{label}</Tabs.Trigger>
             ))}
           </Tabs.List>
-          {samples.map(({ slug, machine, story, headline, total, firstTest, art: [left, top] }) => (
+          {samples.map(({ slug, machine, story, headline, hold, firstTest, art: [left, top] }) => (
             <Tabs.Content key={slug} value={slug} className="case">
               <div className="machine" aria-hidden>
                 <img loading="lazy" alt="" src="/assets/equipment.webp" style={{ left, top }} />
@@ -23,7 +23,7 @@ export default function SampleReports() {
               <div>
                 <p>{machine}. {story}</p>
                 <h3>{headline}</h3>
-                <p className="hold"><strong>{usd(total)}</strong> on hold until it is tested</p>
+                <p className="hold"><strong>{usd(hold)}</strong> on hold until it is tested</p>
                 <p><b>First test:</b> {firstTest}</p>
                 <Link className="open-sample" to={`/sample/${slug}`} data-umami-event="sample-open">Open the full report <ArrowRight size={18} aria-hidden /></Link>
               </div>
