@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Reports open only with a random private link, which can be replaced. PDF
+  addresses expire after an hour. The unused `/getDownloadUrl` route is gone.
 - Report text is always typeset as plain text, the PDF renderer runs without
   the server's environment, and it stops after two minutes. If it fails, the
   simpler PDF is delivered instead.

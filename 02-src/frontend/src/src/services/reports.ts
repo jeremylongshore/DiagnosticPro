@@ -34,34 +34,26 @@ export interface DiagnosticStatus {
   updatedAt: string;
 }
 
-/**
- * Download a finished report by asking the backend for a (short-lived) signed
- * URL to the local PDF on the self-hosted VPS volume.
- */
-export async function downloadReport(id: string): Promise<void> {
+/** The customer's own link. The key sits after the #, which browsers never send to a server. */
+export const reportLink = (id: string, key: string) => `${window.location.origin}/report/${id}#${key}`;
+
+/** Trade the report key for PDF URLs that work for an hour. */
+export async function fetchPdfUrls(id: string, key: string): Promise<Response> {
   const { getEnv } = await import('../lib/env');
-  const apiBase = getEnv('VITE_API_GATEWAY_URL') || getEnv('VITE_API_BASE') || '';
-  const url = apiBase 
-    ? `${apiBase}/reports/signed-url?submissionId=${encodeURIComponent(id)}`
-    : `/reports/signed-url?submissionId=${encodeURIComponent(id)}`;
-
-  const headers: Record<string, string> = {};
+  const base = getEnv('VITE_API_GATEWAY_URL') || getEnv('VITE_API_BASE') || '';
   const apiKey = getEnv('VITE_API_KEY');
-  if (apiKey) headers['x-api-key'] = apiKey;
+  return fetch(`${base}/reports/signed-url?submissionId=${encodeURIComponent(id)}`, {
+    headers: { 'x-report-key': key, ...(apiKey && { 'x-api-key': apiKey }) }
+  });
+}
 
-  const response = await fetch(url, { method: 'GET', headers });
-
-  if (!response.ok) {
-    throw new Error('Report not ready yet');
+export async function downloadReport(id: string, key: string): Promise<void> {
+  const response = await fetchPdfUrls(id, key);
+  if (response.status === 403) {
+    throw new Error('This link is not complete or has been replaced. Email support@diagnosticpro.io for a new one.');
   }
-
-  const data = await response.json();
-
-  if (!data.downloadUrl) {
-    throw new Error('Download URL not available - report may still be processing');
-  }
-
-  window.location.href = data.downloadUrl;
+  if (!response.ok) throw new Error('We could not open the report. Try again in a minute.');
+  window.location.href = (await response.json()).downloadUrl;
 }
 
 /**

@@ -22,6 +22,7 @@
 // Customer email defaults to jeremy@intentsolutions.io (override with DPRO_TEST_EMAIL).
 
 import { test, expect } from '@playwright/test';
+import { getSignedUrls, reportKeyFor } from './report-access';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -359,7 +360,7 @@ test('C1-06 signed-url + PDF download contract', async ({ request }) => {
   test.skip(!PAY_READY, PAY_BLOCKED);
   test.skip(!submissionId, 'no submission');
 
-  const res = await request.get(`/reports/signed-url?submissionId=${encodeURIComponent(submissionId)}`);
+  const res = await getSignedUrls(request, submissionId, await reportKeyFor(request, checkoutSessionId));
   expect(res.status()).toBe(200);
   const body = await res.json();
   expect(body.downloadUrl).toContain('/reports/download/');

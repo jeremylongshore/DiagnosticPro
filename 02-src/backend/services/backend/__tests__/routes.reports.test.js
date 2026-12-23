@@ -1,5 +1,5 @@
 // P0 route tests: report lifecycle (/saveSubmission -> /analyzeDiagnostic ->
-// /getDownloadUrl -> download/view/status). Boots the exported express app
+// /reports/signed-url -> download/view/status). Boots the exported express app
 // in-process (index.js only listens under require.main). DB + reports are
 // isolated to a per-suite tmp dir; env MUST be set before requiring index.js.
 //
@@ -40,6 +40,7 @@ jest.mock('openai', () =>
 
 const request = require('supertest');
 const app = require('../index.js');
+const { reportKey, replaceReportKey, holdsKey, pdfUrls } = require('../reportLinks.js');
 const { getDb, closeDb } = require('../db');
 
 const db = getDb();
@@ -182,6 +183,9 @@ describe('POST /analysisStatus', () => {
   });
 });
 
+const signedUrl = (submissionId) => request(app).get('/reports/signed-url')
+  .query({ submissionId }).set('x-report-key', reportKey(db, submissionId));
+
 describe('POST /analyzeDiagnostic (mock LLM full run)', () => {
   let analyzedId;
 
@@ -258,8 +262,9 @@ describe('POST /analyzeDiagnostic (mock LLM full run)', () => {
   });
 
   test('GET /reports/download/:id streams the generated PDF as attachment', async () => {
+    reportKey(db, analyzedId);
     const res = await request(app)
-      .get(`/reports/download/${analyzedId}`)
+      .get(pdfUrls(db, analyzedId).downloadUrl)
       .buffer(true)
       .parse(binaryParser);
     expect(res.status).toBe(200);
@@ -272,38 +277,62 @@ describe('POST /analyzeDiagnostic (mock LLM full run)', () => {
   });
 
   test('GET /reports/download/:id returns 404 for a missing report', async () => {
-    const res = await request(app).get('/reports/download/diag_1730421000097_eeeeeeee');
+    const missing = 'diag_1730421000097_eeeeeeee';
+    insertSubmission(missing, 'ready', {});
+    reportKey(db, missing);
+    const res = await request(app).get(pdfUrls(db, missing).downloadUrl);
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: 'Report not found' });
   });
 
-  test('POST /getDownloadUrl returns the exact local-URL contract', async () => {
-    const res = await request(app).post('/getDownloadUrl').send({ submissionId: analyzedId });
+  test('GET /reports/signed-url trades the key for one-hour URLs', async () => {
+    const res = await signedUrl(analyzedId);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      downloadUrl: `/reports/download/${analyzedId}`,
-      viewUrl: `/view/${analyzedId}`,
-      expiresInSeconds: 900,
-      submissionId: analyzedId,
-      reportPath: `reports/${analyzedId}.pdf`,
-      local: true
-    });
-  });
-
-  test('GET /reports/signed-url returns the 3600s local contract', async () => {
-    const res = await request(app).get('/reports/signed-url').query({ submissionId: analyzedId });
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({
-      downloadUrl: `/reports/download/${analyzedId}`,
-      viewUrl: `/view/${analyzedId}`,
+      downloadUrl: expect.stringMatching(new RegExp(`^/reports/download/${analyzedId}\\?expires=\\d+&signature=`)),
+      viewUrl: expect.stringMatching(new RegExp(`^/view/${analyzedId}\\?expires=\\d+&signature=`)),
       expiresInSeconds: 3600,
       local: true
     });
   });
 
+  test('an order ID alone, a wrong key or another order\'s key opens nothing', async () => {
+    const other = 'diag_1730421000004_11aa22bb';
+    insertSubmission(other, 'ready', {});
+    const ask = (key) => request(app).get('/reports/signed-url').query({ submissionId: analyzedId }).set('x-report-key', key);
+    for (const key of ['', 'wrong', 'null', reportKey(db, other)]) {
+      const res = await ask(key);
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe('REPORT_KEY_REQUIRED');
+    }
+    for (const route of ['/reports/download/', '/view/']) {
+      expect((await request(app).get(route + analyzedId)).status).toBe(403);
+      const borrowed = pdfUrls(db, other).viewUrl.split('?')[1];
+      expect((await request(app).get(`${route}${analyzedId}?${borrowed}`)).status).toBe(403);
+    }
+  });
+
+  test('an expired or altered PDF URL is refused', async () => {
+    const hourAgo = pdfUrls(db, analyzedId, Date.now() - 3601_000).downloadUrl;
+    expect((await request(app).get(hourAgo)).body.code).toBe('LINK_EXPIRED');
+    const extended = pdfUrls(db, analyzedId).downloadUrl.replace(/expires=\d+/, 'expires=9999999999');
+    expect((await request(app).get(extended)).status).toBe(403);
+  });
+
+  test('replacing the key closes the old link and its PDF URLs', async () => {
+    const key = reportKey(db, analyzedId);
+    const url = pdfUrls(db, analyzedId).viewUrl;
+    expect(reportKey(db, analyzedId)).toBe(key);
+    const fresh = replaceReportKey(db, analyzedId);
+    expect(fresh).not.toBe(key);
+    expect(holdsKey(db, analyzedId, key)).toBe(false);
+    expect((await request(app).get(url)).status).toBe(403);
+    expect((await signedUrl(analyzedId)).status).toBe(200);
+  });
+
   test('GET /view/:id streams the PDF inline and records the public view URL', async () => {
     const res = await request(app)
-      .get(`/view/${analyzedId}`)
+      .get(pdfUrls(db, analyzedId).viewUrl)
       .buffer(true)
       .parse(binaryParser);
     expect(res.status).toBe(200);
@@ -315,15 +344,10 @@ describe('POST /analyzeDiagnostic (mock LLM full run)', () => {
     expect(analysis.public_view_url).toBe(`/view/${analyzedId}`);
   });
 
-  test('GET /reports/status reports ready with download URLs once the PDF exists', async () => {
+  test('GET /reports/status says ready without handing out a URL', async () => {
     const res = await request(app).get('/reports/status').query({ submissionId: analyzedId });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({
-      status: 'ready',
-      downloadUrl: `/reports/download/${analyzedId}`,
-      viewUrl: `/reports/download/${analyzedId}`,
-      local: true
-    });
+    expect(res.body).toEqual({ status: 'ready' });
   });
 });
 
@@ -336,28 +360,28 @@ describe('not-ready and error paths', () => {
     });
   });
 
-  test('POST /getDownloadUrl without submissionId returns 400', async () => {
-    const res = await request(app).post('/getDownloadUrl').send({});
+  test('GET /reports/signed-url without submissionId returns 400', async () => {
+    const res = await request(app).get('/reports/signed-url');
     expect(res.status).toBe(400);
-    expect(res.body).toEqual({ error: 'submissionId is required' });
   });
 
-  test('POST /getDownloadUrl for a pending submission returns not-ready with status echoed', async () => {
-    const res = await request(app).post('/getDownloadUrl').send({ submissionId: pendingId });
+  test('GET /reports/signed-url for a pending submission returns not-ready with status echoed', async () => {
+    const res = await signedUrl(pendingId);
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: 'Report not ready yet', status: 'pending' });
   });
 
-  test('POST /getDownloadUrl for ready submission missing its analysis row returns 404', async () => {
+  test('GET /reports/signed-url for ready submission missing its analysis row returns 404', async () => {
     const orphanId = 'diag_1730421000003_11aa22bb';
     insertSubmission(orphanId, 'ready', { equipmentType: 'rvs', model: 'Bounder 35K', symptoms: 'Onan genset ERR-42' });
-    const res = await request(app).post('/getDownloadUrl').send({ submissionId: orphanId });
+    const res = await signedUrl(orphanId);
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: 'Analysis record not found' });
   });
 
   test('GET /view/:id for a pending submission returns not-ready', async () => {
-    const res = await request(app).get(`/view/${pendingId}`);
+    reportKey(db, pendingId);
+    const res = await request(app).get(pdfUrls(db, pendingId).viewUrl);
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: 'Report not ready yet', status: 'pending' });
   });

@@ -426,7 +426,7 @@ describe('POST /api/whop/analyze (member-gated)', () => {
       .set('x-whop-token', 'whop_at_7HqPz')
       .send({ submissionId: memberId });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: 'processing', message: 'Analysis started (membership)' });
+    expect(res.body).toEqual({ status: 'processing', message: 'Analysis started (membership)', reportKey: expect.any(String) });
 
     await pollUntilStatus(memberId, 'ready');
     const row = db.prepare('SELECT * FROM diagnostic_submissions WHERE id = ?').get(memberId);
@@ -456,6 +456,17 @@ describe('POST /api/whop/analyze (member-gated)', () => {
       .set('x-whop-token', 'whop_at_7HqPz')
       .send({ submissionId: 'diag_1730421200003_aa22cc44' });
     expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: 'ready', message: 'Already processed', reportKey: expect.any(String) });
+  });
+
+  test('a member is not given the key to an order that is not theirs', async () => {
+    mockMemberFetch();
+    const id = 'diag_1730421200009_aa22cc44';
+    const now = new Date().toISOString();
+    // No email on the order, so the email match cannot rule this member out.
+    db.prepare(`INSERT INTO diagnostic_submissions (id, status, payload, created_at, updated_at)
+      VALUES (?, 'ready', '{}', ?, ?)`).run(id, now, now);
+    const res = await request(app).post('/api/whop/analyze').set('x-whop-token', 'whop_at_7HqPz').send({ submissionId: id });
     expect(res.body).toEqual({ status: 'ready', message: 'Already processed' });
   });
 });

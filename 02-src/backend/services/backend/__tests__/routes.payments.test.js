@@ -17,6 +17,7 @@ const fs = require('fs');
 const net = require('net');
 const path = require('path');
 const { spawn } = require('child_process');
+const Database = require('better-sqlite3');
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'diagpro-payments-'));
 process.env.DB_PATH = path.join(tmpRoot, 'test.db');
@@ -312,5 +313,20 @@ describe('checkout success contract (child process with fake stripe SDK)', () =>
       client_reference_id: submissionId,
       amount_total: 499
     });
+  }, 15000);
+
+  test('only the session that paid for the order hands over the report key', async () => {
+    const read = async (id) => (await request(baseUrl).get('/checkout/session').query({ id })).body;
+    expect(await read(checkoutSessionId)).not.toHaveProperty('reportKey');
+    const second = await request(baseUrl).post('/createCheckoutSession').send({ submissionId });
+    expect(second.status).toBe(200);
+    const db = new Database(path.join(childTmp, 'child.db'));
+    db.prepare("UPDATE diagnostic_submissions SET status = 'paid', stripe_session_id = ? WHERE id = ?").run(checkoutSessionId, submissionId);
+    db.close();
+    const { reportKey } = await read(checkoutSessionId);
+    expect(reportKey).toMatch(/^[\w-]{32}$/);
+    expect((await read(checkoutSessionId)).reportKey).toBe(reportKey);
+
+    expect(await read(second.body.sessionId)).not.toHaveProperty('reportKey');
   }, 15000);
 });

@@ -13,6 +13,7 @@
 //   pnpm exec playwright test --project=live-journey e2e-live/photo-attach.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { getSignedUrls, reportKeyFor } from './report-access';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +37,7 @@ const PAY_BLOCKED =
 let seed: SeedCase = DEFAULT_SEED;
 let submissionId = '';
 let checkoutUrl = '';
+let checkoutSessionId = '';
 let downloadPath = '';
 let evidenceId = '';
 let evidenceToken = '';
@@ -179,6 +181,7 @@ test('P1-02 createCheckoutSession with TEST1001 yields $0 test session', async (
   expect(body.sessionId).toMatch(/^cs_test_/);
   expect(body.url).toContain('checkout.stripe.com');
   checkoutUrl = body.url;
+  checkoutSessionId = body.sessionId;
   ev('P1-02', { sessionId: body.sessionId });
 });
 
@@ -259,7 +262,7 @@ test('P1-05 PDF download + text contains photo-evidence citation', async ({ requ
   test.skip(!PAY_READY, PAY_BLOCKED);
   test.skip(!submissionId, 'no submission');
 
-  const signed = await request.get(`/reports/signed-url?submissionId=${encodeURIComponent(submissionId)}`);
+  const signed = await getSignedUrls(request, submissionId, await reportKeyFor(request, checkoutSessionId));
   expect(signed.status()).toBe(200);
   const { downloadUrl } = await signed.json();
 
