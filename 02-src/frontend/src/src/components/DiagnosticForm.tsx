@@ -132,8 +132,12 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
   // Nothing is saved until something is entered, so opening the page never
   // replaces an earlier draft with an empty one.
   const untouched = useRef(formData);
+  const started = useRef(false);
   useEffect(() => {
-    if (formData !== untouched.current) saveDraft({ formData, reviewOrder });
+    if (formData === untouched.current) return;
+    saveDraft({ formData, reviewOrder });
+    if (!started.current) (window as { umami?: { track(name: string): void } }).umami?.track("form-start");
+    started.current = true;
   }, [formData, reviewOrder]);
 
   const equipmentTypes = [
