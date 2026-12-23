@@ -237,8 +237,11 @@ paths (Stripe webhook, `/analyzeDiagnostic`, Whop analyze) call `queueReport`,
 which writes a `report_jobs` row. The worker in `jobs.js` leases a job, runs
 `processAnalysis(job, payload)`, renews the lease while it works, and retries
 twice more on failure. Boot reclaims jobs a stopped server left running. The
-submission stays `processing` between tries and becomes `failed` only after the
-last one. Each attempt:
+submission stays `processing` between tries. After the last one it becomes
+`refunding` when Stripe charged for it (`failed` when nothing was charged).
+`refunds.js` then sends a full Stripe refund from the `refunds` table, retries
+until it lands, and sets `refunded`. Both states are closed: no route restarts
+them. Each attempt:
 
 1. mark the submission `processing` and upsert the `analyses` row (upsert, not
    `INSERT OR REPLACE` — replacing wiped attribution columns such as `model`

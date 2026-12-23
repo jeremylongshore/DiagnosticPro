@@ -4,9 +4,32 @@
  * retired with the 2026 self-host migration.)
  */
 
+export type FailureStatus = 'failed' | 'refunding' | 'refunded';
+
+const REFUND_TIMING = 'Banks usually take 5 to 10 business days to show it.';
+
+/** What a customer sees when we could not deliver. Failed orders never restart on their own. */
+export const FAILURE_COPY: Record<FailureStatus, { title: string; description: string }> = {
+  refunding: {
+    title: 'We couldn’t finish your report',
+    description: `We tried three times and couldn’t complete it. We’re sending your full payment back to your card. You don’t need to do anything. ${REFUND_TIMING}`
+  },
+  refunded: {
+    title: 'We couldn’t finish your report',
+    description: `We tried three times and couldn’t complete it. We sent your full payment back to your card. ${REFUND_TIMING}`
+  },
+  failed: {
+    title: 'We couldn’t finish your report',
+    description: 'Email support@diagnosticpro.io with your submission ID and we’ll sort it out.'
+  }
+};
+
+export const isFailure = (status?: string): status is FailureStatus =>
+  status !== undefined && Object.prototype.hasOwnProperty.call(FAILURE_COPY, status);
+
 export interface DiagnosticStatus {
   id: string;
-  status: 'pending' | 'processing' | 'ready' | 'failed';
+  status: 'pending' | 'processing' | 'ready' | FailureStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -101,7 +124,7 @@ export async function pollDiagnosticStatus(
       if (response.data) {
         onUpdate?.(response.data);
 
-        if (response.data.status === 'ready' || response.data.status === 'failed') {
+        if (response.data.status === 'ready' || isFailure(response.data.status)) {
           return response.data;
         }
       }

@@ -34,6 +34,40 @@ test('a completed report offers a manual download and a browser copy', async ({ 
   await expect(page.getByRole('link', { name: 'View Report in Browser' })).toHaveAttribute('href', '/view-test.pdf');
 });
 
+for (const [status, text] of [
+  ['refunding', 'sending your full payment back'],
+  ['refunded', 'sent your full payment back'],
+  ['failed', 'Email support@diagnosticpro.io'],
+]) {
+  test(`a ${status} order says so on both report pages instead of waiting`, async ({ page }) => {
+    let polls = 0;
+    await page.route('**/reports/signed-url?*', route => {
+      polls += 1;
+      return route.fulfill({ status: 400, json: { error: 'Report not ready yet', status } });
+    });
+    await page.route('**/analysisStatus', route => route.fulfill({ json: { status } }));
+    await page.goto('/success?submission_id=diag_test');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('We couldn’t finish your report');
+    await expect(page.getByText(text)).toBeVisible();
+    await expect(page.getByText('diag_test')).toBeVisible();
+    await page.waitForTimeout(3500);
+    expect(polls).toBe(1);
+    await page.goto('/report/diag_test');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('We couldn’t finish your report');
+    await expect(page.getByText(text)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Download Report' })).toHaveCount(0);
+  });
+}
+
+test('a report still being written shows no attempt counter', async ({ page }) => {
+  await page.route('**/reports/signed-url?*', route => route.fulfill({
+    status: 400, json: { error: 'Report not ready yet', status: 'processing' }
+  }));
+  await page.goto('/success?submission_id=diag_test');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Writing your report');
+  await expect(page.getByText(/attempt/i)).toHaveCount(0);
+});
+
 test('walkthrough waits for a click and plays with English captions', async ({ page }) => {
   const downloads: string[] = [];
   page.on('request', req => {

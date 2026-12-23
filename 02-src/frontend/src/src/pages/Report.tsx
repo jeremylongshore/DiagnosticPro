@@ -4,7 +4,7 @@ import { Download, CheckCircle, FileText, AlertCircle, RefreshCw, Clock, Share2 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { getDiagnosticStatus, downloadReport, pollDiagnosticStatus, type DiagnosticStatus } from "@/services/reports";
+import { FAILURE_COPY, getDiagnosticStatus, downloadReport, pollDiagnosticStatus, type DiagnosticStatus } from "@/services/reports";
 import { useToast } from "@/hooks/use-toast";
 
 const Report = () => {
@@ -201,11 +201,12 @@ const Report = () => {
           canDownload: false
         };
       case 'failed':
+      case 'refunding':
+      case 'refunded':
         return {
           icon: <AlertCircle className="h-8 w-8 text-red-500" />,
-          title: "Generation Failed",
-          description: "Report generation failed. Please contact support for assistance.",
-          badge: <Badge variant="destructive">Failed</Badge>,
+          ...FAILURE_COPY[diagnosticStatus.status],
+          badge: <Badge variant="destructive">Not delivered</Badge>,
           canDownload: false
         };
       case 'pending':

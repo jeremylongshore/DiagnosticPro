@@ -39,6 +39,7 @@ const {
 const { startSweeper } = require('./evidence/sweeper.js');
 const { parseFullAnalysis, missingSections } = require('./reportSections.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
+const { oweRefund, createRefunder } = require('./refunds.js');
 const {
   EVIDENCE_TOKEN_HEADER,
   createEvidenceToken,
@@ -1224,6 +1225,8 @@ app.post('/reports/ensure', async (req, res) => {
       });
 
       queueReport(submissionId, req.reqId);
+    } else if (['refunding', 'refunded'].includes(submissionData.status)) {
+      return res.status(409).json({ status: submissionData.status, error: 'This order was refunded', code: 'REFUNDED' });
     } else {
       logStructured({
         phase,
@@ -1433,7 +1436,7 @@ app.post('/stripeWebhookForward', async (req, res) => {
       // reset it to 'queued' or re-run the LLM — just ACK the webhook.
       const existingSub = db.prepare('SELECT status FROM diagnostic_submissions WHERE id = ?').get(submissionId);
       const existingAnalysis = db.prepare('SELECT id FROM analyses WHERE id = ?').get(submissionId);
-      if (existingSub && existingAnalysis && ['paid', 'processing', 'ready'].includes(existingSub.status)) {
+      if (existingSub && existingAnalysis && ['paid', 'processing', 'ready', 'refunding', 'refunded'].includes(existingSub.status)) {
         logStructured({
           phase,
           status: 'duplicate_ignored',
@@ -1517,13 +1520,19 @@ const reportWorker = createWorker({
     const now = new Date().toISOString();
     // Between attempts the customer is still waiting, so only the last failure
     // changes what they see.
-    const status = outcome === 'failed' ? 'failed' : 'processing';
+    // 'refunding' also closes the order: no route restarts it once the money is
+    // on its way back.
+    let status = 'processing';
+    if (outcome === 'failed') status = oweRefund(db, job.submission_id) ? 'refunding' : 'failed';
     db.prepare('UPDATE diagnostic_submissions SET status = ?, updated_at = ?, last_error = ?, error_at = ? WHERE id = ?')
       .run(status, now, error.message, now, job.submission_id);
     db.prepare('UPDATE analyses SET status = ?, updated_at = ?, last_error = ? WHERE id = ?')
       .run(outcome === 'failed' ? 'failed' : 'queued', now, error.message, job.submission_id);
+    refunder.wake();
   }
 });
+
+const refunder = createRefunder({ db, getStripe: () => stripeClient, log: logStructured });
 
 function queueReport(submissionId, reqId) {
   enqueueJob(db, submissionId, reqId);
@@ -2601,6 +2610,7 @@ if (require.main === module) {
       });
 
       reportWorker.start();
+      refunder.start();
 
       // Boot the orphan-evidence sweeper (best-effort, non-blocking).
       // Interval is unref'd so it never holds the process open during tests.
@@ -2637,6 +2647,7 @@ if (require.main === module) {
       });
 
       reportWorker.start();
+      refunder.start();
 
       // Boot the orphan-evidence sweeper (best-effort, non-blocking) in the
       // fallback path too so dev parity matches the secrets-loaded path.

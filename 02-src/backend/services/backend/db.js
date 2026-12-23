@@ -117,6 +117,20 @@ function initSchema(db) {
 
     CREATE INDEX IF NOT EXISTS idx_report_jobs_state ON report_jobs(state, run_after);
 
+    -- Money owed back for reports that could not be delivered
+    CREATE TABLE IF NOT EXISTS refunds (
+      stripe_session_id TEXT PRIMARY KEY,
+      submission_id TEXT NOT NULL,
+      amount_cents INTEGER NOT NULL,
+      state TEXT NOT NULL,          -- due | done
+      attempts INTEGER NOT NULL DEFAULT 0,
+      run_after TEXT NOT NULL,
+      refund_id TEXT,
+      last_error TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     -- Whop user records (tokens stored as in original; move to secrets rotation if needed)
     CREATE TABLE IF NOT EXISTS whop_users (
       id TEXT PRIMARY KEY,
