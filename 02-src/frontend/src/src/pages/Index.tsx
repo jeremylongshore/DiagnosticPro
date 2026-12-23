@@ -4,7 +4,7 @@ import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import HowItWorks from "@/components/HowItWorks";
 import DiagnosticForm from "@/components/DiagnosticForm";
-import SuccessStories from "@/components/SuccessStories";
+import SampleReports from "@/components/SampleReports";
 import Pricing from "@/components/Pricing";
 import Footer from "@/components/Footer";
 import type { FormData } from "@/components/DiagnosticForm";
@@ -28,8 +28,14 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
   // The browser may resolve a footer link before this lazy route mounts.
   useEffect(() => {
     const target = window.location.hash.slice(1);
-    if (["walkthrough", "how-it-works", "examples", "pricing", "shops"].includes(target)) {
-      document.getElementById(target)?.scrollIntoView();
+    if (["diagnostic-form", "walkthrough", "how-it-works", "examples", "pricing", "shops"].includes(target)) {
+      // Images still loading can interrupt a smooth scroll or push the target down.
+      const jump = () => document.getElementById(target)?.scrollIntoView({ behavior: "instant" });
+      jump();
+      if (document.readyState !== "complete") {
+        window.addEventListener("load", jump, { once: true });
+        return () => window.removeEventListener("load", jump);
+      }
     }
   }, []);
 
@@ -76,7 +82,7 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
       </Suspense>
 
       <HowItWorks />
-      <SuccessStories />
+      <SampleReports />
       <Pricing />
       <Footer localSections />
     </div>

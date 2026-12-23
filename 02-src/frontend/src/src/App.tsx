@@ -19,6 +19,7 @@ const NotFound = page(() => import("./pages/NotFound"));
 const PaymentSuccess = page(() => import("./components/PaymentSuccess"));
 const Report = page(() => import("./pages/Report"));
 const ShopReport = page(() => import("./pages/ShopReport"));
+const SampleReport = page(() => import("./pages/SampleReport"));
 const EquipmentLanding = page(() => import("./pages/EquipmentLanding"));
 // Whop OAuth callback kept for later; route not linked from the public UI.
 const AuthCallback = page(() => import("./pages/AuthCallback"));
@@ -77,6 +78,7 @@ const App = () => (
               <Route path="/payment-success" element={<PaymentSuccess />} />
               <Route path="/report/:reportId" element={<Report />} />
               <Route path="/report/:reportId/shop" element={<ShopReport />} />
+              <Route path="/sample/:slug" element={<SampleReport />} />
               <Route path="/equipment/:equipmentSlug" element={<EquipmentLanding />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

@@ -1,0 +1,204 @@
+{
+  "machine": "2015 Yamaha F150",
+  "problem": "Overheat alarm sounds after about five minutes at cruising speed and the engine drops to low RPM. Fine at idle. The telltale stream is weaker than it used to be. Used in salt water. The shop says the powerhead is damaged from running hot and wants to replace it.",
+  "brief": {
+    "cause": "Water pump output loss from aged impeller/pump wear or sealing failure",
+    "confidence": "AI confidence 52%",
+    "safety": "Do not take this boat back out until the cooling fault is proven and repaired. An overheat alarm followed by RPM reduction on a Yamaha F150 means the engine protection system is actively limiting power because cylinder head or exhaust temperature is getting too high.",
+    "next": "Authorize only cooling-system diagnosis first: water pump teardown, intake inspection, thermostat test, and documented temperature verification."
+  },
+  "plan": {
+    "version": 1,
+    "decision": "approve_part",
+    "headline": "Approve cooling checks, not the powerhead yet.",
+    "why": "Your symptoms fit a cooling-water flow problem first. The powerhead is not proven damaged because no compression, leakdown, or borescope evidence was shown.",
+    "safety": "Do not take the boat back out until the cooling fault is proven and repaired because loss of power on the water can put people at risk and repeated overheating can damage the engine. Stop at once if the overheat horn sounds again, the telltale weakens or stops, or steam appears.",
+    "causes": [
+      {
+        "name": "Water pump output loss from aged impeller or pump wear",
+        "confidence": 52,
+        "why": "Weak telltale, impeller is four seasons old, and it overheats after several minutes at cruise but is fine at idle."
+      },
+      {
+        "name": "Salt or debris restriction in cooling passages or thermostat circuit",
+        "confidence": 30,
+        "why": "Salt-water use supports buildup or blockage that can reduce cooling flow under load."
+      },
+      {
+        "name": "Already damaged powerhead from prior overheating",
+        "confidence": 18,
+        "why": "Possible, but not proven. Shutting it down promptly each time lowers the odds."
+      }
+    ],
+    "tests": [
+      {
+        "name": "Inspect water pump and intake screens",
+        "why": "This is the most likely cooling-flow fault and can be checked with the engine off.",
+        "how": "Remove the lower unit and inspect the impeller, pump housing, wear plate, seals, intake screens, and water tube path. Expected finding if faulty: visible wear, cracks, grooves, melted edges, blockage, or leakage points.",
+        "pass": {
+          "label": "No damage",
+          "means": "Hold the powerhead and move to thermostat and engine-health tests."
+        },
+        "fail": {
+          "label": "Pump fault",
+          "means": "Approve pump repair first, then verify temperatures before any powerhead decision."
+        }
+      },
+      {
+        "name": "Bench-test thermostat and inspect passages",
+        "why": "Salt scale or a thermostat fault can cause overheat under load.",
+        "how": "Remove the thermostat and inspect passages for salt buildup. Heat it in water and measure opening against Yamaha spec with smooth full travel expected.",
+        "pass": {
+          "label": "Opens in spec",
+          "means": "Hold the powerhead and continue with temperature and compression checks."
+        },
+        "fail": {
+          "label": "Late or stuck",
+          "means": "Approve thermostat service first, then recheck cooling before any powerhead decision."
+        }
+      },
+      {
+        "name": "Compression test all cylinders",
+        "why": "A powerhead should not be approved without cylinder-by-cylinder readings.",
+        "how": "Measure compression on every cylinder using Yamaha procedure with proper battery and throttle setup. Expected result: cylinders even and above Yamaha minimum spec.",
+        "pass": {
+          "label": "Even/in spec",
+          "means": "Do not approve the powerhead based on current evidence."
+        },
+        "fail": {
+          "label": "Low/uneven",
+          "means": "Hold final approval and require leakdown to confirm internal damage."
+        }
+      },
+      {
+        "name": "Leakdown test all cylinders",
+        "why": "This confirms whether low compression means real internal damage.",
+        "how": "Measure leakdown percentage on each cylinder and note where air is heard escaping. Expected result: low, even leakage.",
+        "pass": {
+          "label": "Low/even",
+          "means": "Do not approve the powerhead yet; fix cooling and retest temperatures."
+        },
+        "fail": {
+          "label": "High/uneven",
+          "means": "Powerhead replacement may be supported if the shop documents the leakage path."
+        }
+      }
+    ],
+    "quote": [
+      {
+        "item": "Replace powerhead",
+        "amount": 7250,
+        "verdict": "not_supported",
+        "ask": "Please show the compression, leakdown, and any borescope evidence that proves the powerhead is damaged."
+      },
+      {
+        "item": "Water pump kit",
+        "amount": 285,
+        "verdict": "supported",
+        "ask": "Please inspect the pump first and show photos of the impeller, housing, wear plate, seals, and intake screens."
+      },
+      {
+        "item": "Thermostat and gasket",
+        "amount": 145,
+        "verdict": "supported",
+        "ask": "Please bench-test the thermostat and show whether there is salt buildup or blockage in the passages."
+      },
+      {
+        "item": "Labor",
+        "amount": 2100,
+        "verdict": "ask",
+        "ask": "Please break labor out by diagnosis, cooling-system service, and powerhead replacement so I can approve the right steps."
+      }
+    ],
+    "money": {
+      "total": 9780,
+      "supported": 430,
+      "hold": 9350
+    },
+    "message": "Hi, I want to approve the right repair based on test results. Please send the cylinder-by-cylinder compression readings, leakdown results if done, photos of the water pump parts and intake screens, thermostat test results, and any temperature or Yamaha diagnostic data. I’m willing to approve cooling-system diagnosis and needed cooling repairs first, but I’m not ready to approve a powerhead without those readings and evidence."
+  },
+  "shopKey": null,
+  "sections": {
+    "primaryDiagnosis": "- Safety: do not take this boat back out until the cooling fault is proven and repaired. An overheat alarm followed by RPM reduction on a Yamaha F150 means the engine protection system is actively limiting power because cylinder head or exhaust temperature is getting too high. On the water that creates both a people risk and an equipment risk: loss of power can leave you unable to hold position, return through current, or avoid traffic, and repeated overheating can warp the head, damage the head gasket, score cylinders, or ruin the powerhead. Stop immediately if the overheat horn sounds again, if the telltale weakens further or stops, or if steam appears.\n- Opening assessment: the shop’s quote includes a powerhead replacement at $7,250, but based on the symptoms you provided, the evidence more strongly supports a raw-water cooling flow problem first, not a proven destroyed powerhead. The pattern is classic for inadequate cooling water volume under load: fine at idle, overheats after about five minutes at cruising speed, weaker telltale than before, salt-water use, and an impeller last changed four seasons ago.\n- Root cause most likely: restricted or insufficient raw-water flow from the lower unit water pump and/or salt buildup or debris in the cooling passages, thermostatic circuit, poppet/pressure control circuit, or intake screens. On Yamaha four-stroke outboards, idle can look acceptable even when pump output is marginal, because cooling demand is low; the failure shows up at cruise when heat load rises.\n- Component failure analysis: the weak telltale is an important clue, but it does not by itself isolate the fault. A worn impeller, grooved wear plate, damaged pump cup, leaking pump housing seal, blocked intake screens, partially blocked thermostat passages, internal salt deposits, or a restriction in the telltale branch can all reduce visible flow. Salt-water use raises the odds of mineral and corrosion buildup in the cooling jackets and around thermostatic components. If the engine was shut down promptly each time, that helps argue against immediate powerhead condemnation without compression and leakdown evidence.\n- Proposed repair assessment: the quoted water pump kit and thermostat/gasket are reasonable diagnostic-first repairs on this symptom set. The powerhead replacement is not yet supported because you were not shown a compression test, no Yamaha fault code was provided, and no leakdown, borescope, cylinder-head temperature comparison, or cooling-pressure/flow findings were shared.\n- Age/hours considerations: at 640 hours on a 2015 salt-water Yamaha F150, cooling-system service history matters more than age alone. Four seasons on one impeller is beyond what many marine technicians consider prudent in salt use. Even if the impeller is not completely failed, blade set, housing wear, and salt scale can reduce output enough to trigger overheat under load.\n- No auto-detected error codes were provided. On Yamaha marine engines, overheat events may be indicated by warning horn, lamp pattern, and RPM reduction even when the customer does not have a stored code printout. The absence of a code in your paperwork does not prove the powerhead is bad or good.\n- My second-opinion conclusion: the shop may be right that the engine ran hot, but they have not shown the evidence needed to prove the powerhead is already damaged beyond repair. The symptom pattern supports diagnosing and correcting the cooling failure first, then verifying engine health with compression and leakdown before authorizing a powerhead.\n- Confidence: 76%.\n- Data Needed:\n- Compression readings for all cylinders, both absolute numbers and cylinder-to-cylinder spread, taken with throttle and battery condition per Yamaha procedure.\n- Leakdown percentages for all cylinders and where any leakage is heard.\n- Photos of the removed impeller, pump housing, wear plate, and water tube grommets.\n- Infrared or Yamaha diagnostic temperature data comparing cylinder head/exhaust temperatures at idle and during controlled test conditions.\n- Evidence of thermostat inspection/testing, cooling-passage blockage, and any salt/crust buildup.\n- Any Yamaha warning history printout from YDIS or equivalent dealer diagnostic system.",
+    "differentialDiagnosis": [
+      "Most likely: worn or damaged water pump assembly in the lower unit. This fits the weaker telltale, four-season-old impeller, and overheat only after several minutes at cruise. At idle, even a tired pump can sometimes keep up; at higher RPM and load, reduced volume or aeration shows up.",
+      "Second likely: salt, sand, shell, or corrosion restriction in cooling passages, thermostat housing, or pressure-control circuit. Salt-water Yamaha outboards commonly develop scale in passages if flushing was inconsistent. This can mimic a bad impeller because the telltale weakens and the engine overheats under sustained load.",
+      "Third likely: blocked water intake screens or obstruction at the gearcase inlets. Plastic bag debris, marine growth, or shell fragments can reduce supply. This is easy to inspect and should be ruled out before condemning major components.",
+      "Fourth likely: thermostat not opening correctly or opening late. That can contribute to overheat, but a noticeably weaker telltale points me more toward supply-side flow loss than thermostat alone. A thermostat issue also does not automatically mean the powerhead is damaged.",
+      "Fifth likely: pressure relief/poppet-type cooling control issue if equipped in this cooling architecture. A fault here can affect high-speed cooling more than idle cooling. It is less common than pump wear but still plausible on a 640-hour salt-water engine.",
+      "Lower likelihood: exhaust restriction or severe internal corrosion around the exhaust/cooling interface. This can create heat under load, but the weak telltale and overdue impeller history still point upstream first.",
+      "Lower likelihood but important to exclude: head gasket breach or already damaged powerhead from prior overheating. This becomes more likely only if compression is low, leakdown is poor, plugs show steam cleaning, there is abnormal corrosion in cylinders, or the engine still overheats after restoring proper water flow.",
+      "Unlikely based on current facts: fuel-water separator restriction, trim/tilt hydraulic issue, or marine electrical isolation fault. Those are important marine systems to inspect generally, but they do not explain a weak telltale with overheat alarm and RPM reduction."
+    ],
+    "diagnosticVerification": "- The shop must perform and document a full cooling-system inspection before powerhead authorization. Minimum first step is lower-unit removal and water-pump teardown. Tools: service manual, pressure/vacuum tools as needed, straightedge, inspection light. Expected findings if pump is the cause include impeller blade set, cracked vanes, melted edges, grooved cup/plate, or sealing issues. Typical labor: 1.5 to 3.0 hours including reassembly, plus parts.\n- They must inspect the water intake screens and water tube path for blockage or leakage. A blocked screen or damaged grommet can starve the pump. This is low-cost inspection work and should be included with pump service, not treated as a separate mystery.\n- They must remove and inspect the thermostat(s) and associated passages for salt scale, then bench-test opening temperature in heated water per Yamaha spec. Tools: thermometer, heated bath, service manual. Expected result: smooth opening at the specified temperature range and full travel. Typical labor: 0.5 to 1.0 hour plus gaskets.\n- They should verify actual engine temperature, not just rely on the horn. Tools: infrared thermometer on specified head locations and, ideally, YDIS live data if available. Expected result after repair is stable temperature at idle and under controlled load without alarm. Diagnostic time: 0.5 to 1.0 hour.\n- They must perform compression on all cylinders before and after cooling repair if they are claiming powerhead damage. Tools: quality compression gauge, fully charged battery, correct procedure. Expected reading: cylinders should be even, and also above Yamaha’s minimum spec. Even-but-low is still a problem. Typical cost: 0.8 to 1.2 labor hours.\n- If compression is questionable, they must do leakdown. Tools: leakdown tester, regulated air supply, piston positioning. Expected result on a healthy four-stroke outboard is low, even leakage; exact acceptable percentage depends on procedure, but large spread or leakage into intake, exhaust, crankcase, or cooling system is meaningful. Typical cost: 1.0 to 1.5 hours.\n- If they still claim powerhead damage, ask for borescope images of cylinder walls and piston crowns. This is the fastest way to support claims of scuffing, steam cleaning, or detonation-like heat damage without tearing the engine apart.\n- Reasonable testing cost range before major authorization: roughly $300 to $800 depending on local labor rate and how much of the cooling system is disassembled. That is far more defensible than jumping straight to a $9,780 quote.",
+    "shopInterrogation": [
+      "“I’ve done some research and want to understand what testing showed the powerhead is damaged, beyond the fact that it overheated.” Ask to see compression numbers for every cylinder, not just “compression is low” or “it ran hot.”",
+      "“Can you show me the removed water-pump parts and tell me whether the impeller, cup, wear plate, or seals were actually damaged?” If they cannot describe the pump condition, the diagnosis may be premature.",
+      "“Did you inspect and bench-test the thermostat and check for salt buildup in the cooling passages?” A vague answer like “we usually replace those anyway” suggests routine parts replacement rather than proof.",
+      "“What were the actual temperature readings or Yamaha diagnostic data when the alarm occurred?” If they only heard the horn and assumed the worst, more testing is warranted.",
+      "“If the powerhead is condemned, what leakdown numbers, borescope photos, or head-gasket evidence support replacement instead of restoring cooling flow first?” A solid shop should be able to answer this directly.",
+      "Data worth asking to see includes the compression sheet, leakdown sheet, photos of pump parts, thermostat test results, any YDIS warning history, and a line-item estimate separating diagnosis from repair.",
+      "Answers that suggest more testing is warranted include “we didn’t do compression,” “we haven’t opened the pump yet,” “the telltale looked weak so we quoted a motor,” or “we can’t show you the readings.”"
+    ],
+    "conversationScripting": "- Opening: “I’ve done some research and want to understand how you determined the powerhead is damaged on this Yamaha F150, because the symptoms also sound like a cooling-flow problem.”\n- Phrasing: keep it curious, not accusatory. Say, “Help me understand what you found in the pump and cooling system before recommending the powerhead.”\n- Example dialogue: “Could you walk me through the test results in order — water pump inspection, thermostat check, temperature readings, compression, and then why those results point to a powerhead?”\n- Example dialogue: “I’m not trying to second-guess anyone. I just want to authorize the right repair. Can I see the compression numbers for each cylinder and any leakdown results?”\n- Example dialogue: “Since the telltale got weaker and the impeller is four seasons old, did you find a worn impeller or blockage that explains the overheat under load?”\n- Example dialogue: “If we restore cooling flow first, is there any evidence right now that the engine still won’t pass compression or leakdown?”\n- Body language: stay calm, take notes, and pause after each answer. Marine service writers often respond better when they see you are organized and not trying to win an argument.\n- Response handling if they get defensive: “I respect your experience. I just approve major repairs based on test results, especially on a nearly ten-thousand-dollar estimate.”\n- Exit strategy: “Please email me the diagnostic findings, the compression and leakdown numbers if you have them, and the line-item quote. I’d like to review it before authorizing a powerhead.”\n- NEVER say: “My AI report says...” or “I got a second opinion online.”\n- ALWAYS say: “I’ve done some research and want to understand...”",
+    "costBreakdown": [
+      "Quoted work versus evidence: the water pump kit at $285 and thermostat/gasket at $145 are in the range of plausible marine parts pricing depending on OEM versus aftermarket and what the kit includes. Those items fit the symptoms. The powerhead at $7,250 is a major assembly cost that requires hard proof.",
+      "Labor analysis: 15 hours at $140 per hour equals $2,100, which is exactly what the quote shows. For a powerhead replacement on a four-stroke outboard, 15 hours is not obviously inflated. The issue is not the math; it is whether the job is justified.",
+      "Fair diagnostic-first path: water pump service, thermostat inspection/replacement, cooling-passage inspection, compression, and sea-trial verification often lands far below the quoted total. Depending on findings, a realistic first-stage repair might be roughly $700 to $1,800, varying by parts, corrosion, and labor.",
+      "If salt blockage requires deeper cleaning, costs can rise meaningfully, but that still does not automatically justify a powerhead. Ask whether they are quoting a new powerhead, remanufactured unit, or rebuilt assembly, and what warranty applies.",
+      "Line items worth asking about: whether the water pump kit is OEM Yamaha, whether labor includes diagnostic time already performed, whether new mounting hardware/gaskets/fluids are included, and whether the quote assumes additional unseen corrosion damage."
+    ],
+    "ripoffDetection": [
+      "The quote bundles likely-cause cooling parts with a worst-case powerhead replacement. That can be appropriate only if the shop already proved internal engine damage. Right now, based on your information, that proof is missing.",
+      "Signs testing may have been skipped include no compression sheet shown, no leakdown mentioned, no photos of the impeller or cooling passages, and no explanation of why the engine is “fine at idle” if the powerhead is already badly damaged.",
+      "Prices worth a second look are not the labor rate itself but the sequence of repair logic. A shop should not ask you to buy a powerhead first and basic cooling diagnosis second.",
+      "If they are charging for a water pump kit and thermostat as part of the same quote, ask whether they intend to install those before final condemnation or whether they are simply adding them because any replacement powerhead would need them anyway."
+    ],
+    "authorizationGuide": "- Approve immediately: diagnostic disassembly of the water pump, inspection of intake screens and water tube seals, thermostat inspection/bench test, and a documented compression test. Those are evidence-building steps directly tied to your symptoms.\n- Approve conditionally: replacement of the water pump kit and thermostat/gasket if inspection shows wear, age-related deterioration, or salt buildup. On this engine and history, that is a sensible repair path.\n- Reject outright for now: powerhead replacement without compression, leakdown, and either borescope evidence or persistent overheating after cooling flow is restored.\n- Get a second opinion immediately if the shop refuses to provide test data, cannot explain why the telltale weakened, or insists that overheating alone proves the powerhead is done.",
+    "technicalEducation": [
+      "Your Yamaha F150 uses raw water from the lower-unit intakes to cool the powerhead and exhaust system. The impeller pump lifts water upward through passages, thermostatic controls regulate warm-up, and the telltale gives a visible indication that some water is moving.",
+      "A telltale is useful but not a complete flow test. The branch feeding it can clog, and an engine can still overheat with some telltale flow. But when you report that the stream is weaker than it used to be, that is a meaningful trend pointing toward reduced cooling volume.",
+      "Why it overheats at cruise but not idle: at idle the engine makes less heat, so a marginal pump or partial blockage may still cope. At cruising speed, combustion and exhaust heat rise sharply, and the same restriction becomes inadequate.",
+      "Salt-water use matters. Salt crystals, corrosion products, and marine debris can build in cooling jackets, around thermostatic components, and near sacrificial zinc anodes. Fresh-water flushing after every salt-water use is standard good practice; annual flushing alone is not enough.",
+      "Prevention: replace impellers on schedule, inspect intake screens often, flush after every salt-water outing, monitor telltale strength as a trend, and service internal anodes and cooling passages as recommended. Also keep the fuel-water separator maintained and marine electrical connections tinned and protected, because corrosion elsewhere on a salt-water boat can complicate diagnostics and reliability."
+    ],
+    "oemPartsStrategy": [
+      "For cooling-system work on a Yamaha outboard, OEM parts matter. Impeller rubber compound, pump housing tolerances, gaskets, and thermostat calibration are critical to flow and temperature control. Cheap aftermarket pump kits are a false economy on an engine that has already shown overheat symptoms.",
+      "Ask the shop to specify the exact Yamaha part numbers for the water pump kit, thermostat, and gaskets by your model and serial range. Because no serial number was provided here, I will not invent part numbers. Yamaha parts can vary by production range, and the correct catalog lookup matters.",
+      "If the shop cannot provide part numbers, ask for a screenshot from the Yamaha parts catalog or dealer EPC. That is normal and reasonable.",
+      "Pricing sources: Yamaha dealer parts counters and established OEM marine parts retailers are the best comparison points. Compare the quoted $285 pump kit and $145 thermostat/gasket package against OEM list once the exact part numbers are known.",
+      "If a powerhead ever becomes necessary, insist on clarity about whether it is new OEM, remanufactured, or rebuilt, what components transfer over, and what warranty covers overheating-related repeat failure."
+    ],
+    "negotiationTactics": [
+      "Separate diagnosis from repair. Say, “I’m willing to pay for proper testing, but I’m not authorizing a powerhead until the cooling fault and compression data are documented.”",
+      "Ask for labor justification by operation. “How many hours are for diagnosis, how many for pump and thermostat service, and how many specifically for powerhead replacement?” This forces transparency.",
+      "Use the symptom logic as leverage. “Because it idles fine and the telltale weakened over time, I’d like to start with the cooling system and engine health tests before committing to the major assembly.”",
+      "Ask whether the diagnostic fee will be credited toward repair if you proceed. Many shops will do this.",
+      "Walk-away point: if they refuse to show compression or leakdown data, or if they insist the powerhead must be authorized before basic cooling inspection, take the engine elsewhere."
+    ],
+    "likelyCausesRanked": [
+      "Primary cause: water pump output loss from aged impeller/pump wear or sealing failure — 52% confidence. The weaker telltale, four-season-old impeller, and overheat only after several minutes at cruising speed fit this best.",
+      "Secondary cause: salt/mineral/debris restriction in cooling passages or thermostat circuit — 30% confidence. Salt-water use strongly supports this, and it often coexists with pump wear.",
+      "Tertiary cause: already damaged powerhead from prior overheating — 18% confidence. Possible, but not proven. Your habit of shutting down promptly each time lowers the odds compared with someone who kept running it hot."
+    ],
+    "recommendations": [
+      "Immediate actions required: do not run the boat again except for controlled shop testing with cooling diagnostics underway. Ask for compression and leakdown before any powerhead approval.",
+      "Near-term repair plan: authorize pump teardown, intake inspection, thermostat inspection/bench test, and cooling-passage evaluation first. Replace worn cooling components with OEM parts, then verify temperature and water flow under load.",
+      "Maintenance schedule going forward: in salt water, flush with fresh water after every use, inspect telltale strength every outing, service the impeller on a time/hour schedule appropriate for salt use rather than waiting four seasons, and inspect sacrificial anodes and corrosion points regularly.",
+      "Warning signs to monitor after repair: any renewed weak telltale, overheat horn, steam, unexplained RPM reduction, hard starting after an overheat, milky oil, or uneven compression on follow-up testing."
+    ],
+    "sourceVerification": [
+      "We have not opened or checked these sources. Ask the shop for the exact document it is relying on.",
+      "Yamaha Marine owner and service resources for four-stroke outboard maintenance and warning-system operation: yamahaoutboards.com",
+      "ABYC technical standards overview relevant to marine engine installation, electrical corrosion control, and seaworthiness practices: abycinc.org",
+      "USCG boating safety guidance relevant to loss of propulsion and on-water emergency preparedness: uscgboating.org",
+      "Independent owner/technician discussion archive specifically useful for Yamaha F150 cooling and overheat patterns, including impeller, thermostat, and salt-blockage case histories: thehulltruth.com",
+      "Specific Yamaha service-bulletin applicability should be checked by a Yamaha dealer using your exact model and serial number. Without the serial number, I cannot responsibly cite a bulletin number for your engine."
+    ],
+    "nextStepsSummary": [
+      "Authorize only cooling-system diagnosis first: water pump teardown, intake inspection, thermostat test, and documented temperature verification.",
+      "Demand cylinder-by-cylinder compression results, and leakdown if compression is low or uneven, before approving any powerhead replacement.",
+      "If the shop will not provide that evidence, get the boat to a Yamaha-focused marine shop for a second hands-on diagnosis before spending $9,780."
+    ]
+  }
+}

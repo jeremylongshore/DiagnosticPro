@@ -1,0 +1,209 @@
+{
+  "machine": "2015 Trane XR15 (Central AC)",
+  "problem": "The outdoor unit struggles to start, runs about eight minutes, then trips its 40 amp breaker. If it sits for 45 minutes it starts again. Upstairs is not cooling well. The company says the compressor is bad.",
+  "brief": {
+    "cause": "Compressor internal failure when hot or excessive compressor current draw",
+    "confidence": "AI confidence 72%",
+    "safety": "Leave the outdoor unit off and do not reset or re-energize the 40 amp breaker until a technician has ruled out an electrical fault. A compressor, capacitor, contactor, or wiring fault can short to ground, overheat conductors, vent hot oil/refrigerant, or in a worst case start a fire.",
+    "next": "Leave the breaker off and authorize only a measured diagnostic that starts with locked-out compressor, capacitor, contactor, breaker, and wiring tests."
+  },
+  "plan": {
+    "version": 1,
+    "decision": "hold",
+    "headline": "Don't approve the compressor yet.",
+    "why": "The pattern could fit a bad compressor, but there are no recorded winding, megohm, capacitor, amp, voltage, or pressure readings to prove it.",
+    "safety": "Leave the outdoor unit off and do not reset the breaker because an electrical fault could overheat, short, or start a fire. Stop at once if you smell burning, see smoke, or the breaker trips immediately.",
+    "causes": [
+      {
+        "name": "Compressor internal failure when hot or excessive current draw",
+        "confidence": 72,
+        "why": "It struggles to start, runs about eight minutes, then trips and restarts only after cooling down."
+      },
+      {
+        "name": "Weak, failed, or wrong dual run capacitor or high-resistance electrical supply issue",
+        "confidence": 18,
+        "why": "Hard starting fits this, and the capacitor replaced 14 months ago could still be weak, wrong, or failing."
+      },
+      {
+        "name": "High head pressure from fan problem, dirty coil, overcharge, or refrigerant-side issue",
+        "confidence": 10,
+        "why": "A delayed breaker trip after several minutes can happen if pressure rises while it runs."
+      }
+    ],
+    "tests": [
+      {
+        "name": "Compressor winding resistance check",
+        "why": "This can prove an open, shorted, or imbalanced compressor winding with power off.",
+        "how": "With power locked out, measure C-R, C-S, and R-S. Expected: R-S should approximately equal C-R plus C-S.",
+        "pass": {
+          "label": "Balanced ohms",
+          "means": "Do not approve the compressor yet; move to the next tests."
+        },
+        "fail": {
+          "label": "Bad winding",
+          "means": "This supports approving the compressor-related repair."
+        }
+      },
+      {
+        "name": "Megohm test to compressor ground",
+        "why": "This checks whether the compressor is leaking to ground.",
+        "how": "With power locked out, measure each compressor terminal to shell ground. Below 0.5 megohm strongly supports compressor failure.",
+        "pass": {
+          "label": "Not grounded",
+          "means": "Do not approve the compressor yet; continue testing."
+        },
+        "fail": {
+          "label": "Ground fault",
+          "means": "This supports approving the compressor-related repair."
+        }
+      },
+      {
+        "name": "Dual run capacitor test",
+        "why": "A weak or wrong capacitor can cause hard starting without a bad compressor.",
+        "how": "Measure both capacitor sections after discharge and isolation. Expected: within the label tolerance, commonly ±5% or ±6%.",
+        "pass": {
+          "label": "In tolerance",
+          "means": "Capacitor is less likely; continue with other checks before approving."
+        },
+        "fail": {
+          "label": "Out of spec",
+          "means": "Do not approve the compressor yet; ask to address this cause first."
+        }
+      },
+      {
+        "name": "Contactor, breaker, and wiring checks",
+        "why": "Voltage drop or heat damage here can cause hard starting and breaker trips.",
+        "how": "Inspect for pitting, loose or burnt connections, and measure voltage drop across the contactor when energized. Expected: no heat damage and no concerning voltage drop.",
+        "pass": {
+          "label": "No issue found",
+          "means": "If run tests also support it, compressor approval may be justified."
+        },
+        "fail": {
+          "label": "Supply issue",
+          "means": "Do not approve the compressor yet; ask to address the electrical fault first."
+        }
+      }
+    ],
+    "quote": [
+      {
+        "item": "Replace compressor",
+        "amount": 1650,
+        "verdict": "ask",
+        "ask": "What winding readings, megohm-to-ground result, and amp readings proved the compressor is bad?"
+      },
+      {
+        "item": "Filter drier",
+        "amount": 120,
+        "verdict": "ask",
+        "ask": "Is this included because the sealed system would be opened, or is there test data showing a restriction?"
+      },
+      {
+        "item": "R-410A refrigerant",
+        "amount": 480,
+        "verdict": "ask",
+        "ask": "How many pounds would be added, and what pressure and temperature readings showed this is needed?"
+      },
+      {
+        "item": "Labor",
+        "amount": 950,
+        "verdict": "ask",
+        "ask": "Does this labor apply only if the compressor is proven bad after testing?"
+      }
+    ],
+    "money": {
+      "total": 3200,
+      "supported": 0,
+      "hold": 3200
+    },
+    "message": "Thanks for looking at my Trane XR15. Before I approve a compressor, please send the actual test readings: compressor winding ohms C-R, C-S, and R-S, megohm to ground, capacitor microfarads for both sections, startup and running amps, line voltage, and any suction/discharge pressure readings. Please also send the full model and serial number so warranty can be checked."
+  },
+  "shopKey": null,
+  "sections": {
+    "primaryDiagnosis": "- Safety: leave the outdoor unit off and do not reset or re-energize the 40 amp breaker until a technician has ruled out an electrical fault. A compressor, capacitor, contactor, or wiring fault can short to ground, overheat conductors, vent hot oil/refrigerant, or in a worst case start a fire. Stop at once if you notice a burning smell, buzzing contactor, scorched disconnect, smoke, or the breaker trips immediately on call for cooling.\n- The proposed compressor replacement is plausible, but the evidence provided does not yet prove the compressor is bad. What supports the shop’s theory is the pattern: hard starting, then about eight minutes of run time, then breaker trip, followed by a 45-minute cool-down before it will restart. That is consistent with a compressor that is drawing excessive current as it heats up, developing an internal winding fault when hot, or going off on internal thermal overload before the breaker finally opens.\n- The missing evidence is critical. No locked-rotor current, running amperage, winding resistance, insulation-to-ground reading, capacitor microfarad reading, voltage drop, refrigerant pressures, or superheat/subcooling numbers were documented. On a 2015 Trane XR15, those are the minimum facts needed before condemning a compressor.\n- Component failure analysis points first to the compressor circuit, not automatically the compressor alone. A weak or incorrect dual run capacitor, pitted contactor, loose high-voltage connection, failing breaker, damaged whip/disconnect, or overcharge/high head pressure can all make a healthy compressor struggle to start and then trip a breaker after several minutes.\n- The prior capacitor replacement 14 months ago matters. Capacitors can fail early, be mis-sized, or be installed with a weak fan/compressor section from day one. Trane XR-series condensers are sensitive to correct capacitor value and solid line voltage during startup. A bad replacement capacitor is still on the table until it is measured under lockout.\n- Age/seasonal context: at 11 cooling seasons, the unit is old enough for compressor wear, contactor wear, and condenser coil fouling to be realistic. It is not so old that a compressor diagnosis should be accepted without hard test data, especially if there may still be a parts warranty on the compressor. Trane often carried longer compressor parts coverage depending on registration and original ownership, so the serial number should be checked before any purchase.\n- No manufacturer fault codes were provided. That is normal for many straight-cool outdoor units without communicating diagnostics; breaker tripping is the primary symptom here, not a board-displayed code.\n- My best second-opinion assessment is that the shop may be directionally correct about a compressor-related failure, but they have not shown enough evidence to justify a $3,200 compressor job yet. Confidence: 72%.\n- Data Needed:\n- Locked-out electrical tests on compressor windings: C-R, C-S, R-S resistance and comparison to expected relationship.\n- Megohm insulation test from each compressor terminal to ground after safe isolation; below 0.5 megohm strongly supports compressor failure, while a low-but-above-threshold reading should be repeated and interpreted carefully because oil/refrigerant can lower readings.\n- Capacitor test with measured microfarads versus nameplate tolerance for both compressor and fan sections.\n- Contactor inspection and voltage-drop test, plus torque/condition check of breaker, disconnect, lugs, and whip conductors.\n- Only if the above pass: running voltage, compressor amps versus RLA/LRA, condenser fan amps, suction/discharge pressures, outdoor ambient, indoor return/supply temperatures, and superheat/subcooling.\n- Photos of the condenser nameplate, capacitor label, contactor, breaker size, and any burnt wiring.",
+    "differentialDiagnosis": [
+      "Compressor internal thermal failure or winding breakdown when hot is the leading alternative. It fits the eight-minute run time and 45-minute recovery window very well. A compressor can ohm out acceptably when cold and still fail hot, which is why a cold-only check is not enough.",
+      "Weak, failed, or incorrect dual run capacitor is the next most likely cause. “Struggles to start” is classic low-start-torque behavior. Because the capacitor was replaced only 14 months ago, this is not ruled out; many aftermarket capacitors fail early, and wrong microfarad values are common field errors.",
+      "High head pressure from a dirty condenser coil, overcharge, non-condensables, or restricted airflow is also credible. A compressor that starts normally but overheats and trips after several minutes can be working against excessive discharge pressure. Poor upstairs cooling does not prove this, but it is compatible with reduced system capacity.",
+      "Failing contactor, loose connection, weak breaker, or damaged disconnect/whip remains in play. High resistance at a lug or contact can cause voltage drop, hard starting, heat buildup, and nuisance breaker trips. This is especially relevant if the breaker is original and has seen years of thermal cycling.",
+      "Condenser fan underperformance is a medium-likelihood branch. If the outdoor fan is slow, intermittently stopping, or using the wrong capacitor section, head pressure rises and the compressor current climbs until the breaker trips. The customer did not report fan behavior, so this needs direct observation.",
+      "Refrigerant restriction, especially a plugged filter drier, is possible but not yet supported. The quote includes a filter drier, but that is standard practice during sealed-system work and not proof the drier is the cause. A restriction can overheat the compressor, but pressure/temperature data would be needed.",
+      "Indoor airflow issues are lower likelihood as the primary breaker-trip cause. Dirty filters are less likely because they are changed every 60 days, but a dirty evaporator coil, blower issue, or duct leakage could explain poor upstairs cooling. Those issues alone usually do not trip the outdoor breaker, so they are probably secondary, not primary.",
+      "Trane XR15-specific pattern: these units commonly show age-related capacitor and contactor failures before true compressor failure. That is why the compressor should be ruled in with measurements, not assumed from symptom pattern alone."
+    ],
+    "diagnosticVerification": "- With power locked out first, isolate the compressor terminals and measure winding resistance C-R, C-S, and R-S with a quality meter. The expected relationship is that R-S should approximately equal C-R plus C-S. A dead short, open winding, or imbalance supports compressor failure. Typical diagnostic charge for this level of electrical testing is about $125-$250 depending on market.\n- With power still locked out, perform a megohm insulation test from each compressor terminal to shell ground. On hermetic compressors, some leakage can appear because oil and refrigerant affect readings, so interpretation matters. Below 0.5 megohm is strong evidence of a failed compressor. A low reading above that should be repeated after cooldown and compared, not used alone to condemn it.\n- Test the dual run capacitor with a capacitance meter after discharge and isolation. Compare both sections to the label tolerance, commonly ±5% or ±6%. If the compressor section is weak, the hard-start symptom may be explained without replacing the compressor. This is a low-cost test and should be included in a standard diagnostic.\n- Inspect and test the contactor, disconnect, breaker, and wiring. Look for pitted contacts, overheated spades, loose lugs, discoloration, melted insulation, and voltage-drop across the contactor when energized. A weak breaker can nuisance-trip under normal load, especially after years of heat exposure.\n- Only after the locked-out electrical checks pass should the unit be run. Then measure line voltage under load, compressor amperage versus nameplate RLA/LRA, condenser fan amperage, and observe startup behavior with a clamp meter that captures inrush.\n- If the unit can be run safely, record suction and discharge pressures, liquid line temperature, suction line temperature, outdoor ambient, indoor return/supply dry bulb, and calculate superheat/subcooling. Those numbers determine whether high head pressure, overcharge, airflow problems, or a restriction are contributing.\n- Expected cost for a thorough HVAC diagnostic with electrical and refrigeration measurements is commonly $175-$400. That is far cheaper than authorizing a $3,200 compressor job on incomplete evidence.",
+    "shopInterrogation": [
+      "“Before recommending the compressor, what were the compressor winding readings C-R, C-S, and R-S, and did any terminal show continuity or low megohm insulation to ground?” If they cannot provide those numbers, the compressor has not been electrically proven failed.",
+      "“What was the dual run capacitor rated at, and what did it actually measure on both the compressor and fan sections?” A vague answer like “the capacitor looked okay” means a basic test may have been skipped.",
+      "“Did you record compressor startup amps, running amps, and line voltage under load, and how did those compare to the nameplate?” Excessive current with low voltage points toward supply or connection issues, not automatically a bad compressor.",
+      "“What were the suction and discharge pressures, plus superheat and subcooling, when the unit was running?” If they did not take refrigeration readings, they cannot rule out overcharge, restriction, or airflow-related high head pressure.",
+      "“Did you verify condenser fan operation and inspect the contactor, disconnect, and breaker for voltage drop or heat damage?” If the answer is no, there are still cheaper failure points ahead of the compressor.",
+      "The specific data worth asking to see are the condenser nameplate, capacitor label and measured microfarads, amp-clamp readings, megohm test result, pressure readings, and any photos of burnt wiring or grounded terminals.",
+      "Answers that suggest more testing is warranted include “we know by experience,” “it trips so it must be the compressor,” “we didn’t write the readings down,” or “we’d have to replace it to know for sure.”"
+    ],
+    "conversationScripting": "- Opening: “I’ve done some research and want to understand what testing showed before I approve a compressor on this Trane XR15.”\n- Phrasing: keep it curious, not accusatory. Say, “Can you help me understand what specifically ruled out the capacitor, contactor, breaker, and refrigerant-side causes?”\n- Example dialogue: “Since it struggles to start and then trips after several minutes, what were the capacitor microfarad readings and the compressor winding/megohm readings?” \n- Example dialogue: “Did the compressor fail electrically cold, or is this a hot-failure diagnosis based on amp draw rising as it ran?”\n- Example dialogue: “What were the suction and discharge pressures before it tripped, and did the condenser fan stay at full speed the whole time?”\n- Example dialogue: “Because the capacitor was replaced 14 months ago, did you verify it is the correct rating and still within tolerance?”\n- Example dialogue: “Before I spend $3,200, I’d like to see the numbers that support compressor failure and whether any parts warranty applies.”\n- Body language: stay calm, take notes, and pause after each answer. You are asking for measurements, not challenging their competence.\n- Response handling: if they get defensive, say, “I’m not questioning your experience. I just authorize major repairs based on test results, and I’d appreciate seeing the readings.”\n- Exit strategy: “Thank you. Please email me the diagnostic findings, the line-item quote, and the model/serial so I can review warranty and repair options.”\n- NEVER say: “My AI report says...” or “I got a second opinion online.”\n- ALWAYS say: “I’ve done some research and want to understand...”",
+    "costBreakdown": [
+      "The quoted work is compressor $1,650, filter drier $120, R-410A refrigerant $480, labor $950, total $3,200. That is a quoted package, not proof those exact costs are market-average or that all items are necessary yet.",
+      "Compressor pricing varies widely by exact Trane model and warranty status. Out of warranty, an OEM compressor can easily land in the roughly $700-$1,600 installed-part pricing range before labor and refrigerant markup. If under parts warranty, the compressor itself may be reduced dramatically, leaving labor and refrigerant as the main costs.",
+      "Filter drier replacement is standard good practice whenever the sealed system is opened for compressor replacement. The quoted $120 is not unreasonable if it includes the part and brazing labor allocation, but it should not be treated as evidence that the drier caused the failure.",
+      "R-410A at $480 depends on how many pounds are actually being added and local refrigerant pricing. Ask how many pounds the system charge requires and whether they are charging for a full weigh-in or only the amount recovered/lost during repair. Refrigerant line items are often where quotes vary most.",
+      "Labor of $950 is plausible for compressor replacement on a residential split system because it includes recovery, cut-out, brazing with nitrogen purge, drier replacement, evacuation to deep vacuum, weigh-in charge, startup, and verification. Typical labor can range roughly 4-8 hours depending on access and company rate.",
+      "A fair total for a true compressor replacement on this class of system can range broadly from about $2,200 to $4,500 depending on warranty, region, refrigerant quantity, and exact compressor cost. Your $3,200 quote is not automatically overpriced; the issue is that the diagnosis appears under-documented."
+    ],
+    "ripoffDetection": [
+      "The quote may be covering appropriate compressor-job parts, but the diagnosis support is thin. Compressor, drier, refrigerant, and labor are normal line items for a sealed-system repair; the concern is not the structure of the quote, it is the lack of recorded proof behind it.",
+      "Testing appears to have been skipped or at least not documented. On a breaker-tripping condenser, a professional write-up should normally include capacitor reading, amp draw, voltage, and either electrical condemnation data or pressure data.",
+      "The refrigerant line deserves a second look. Ask whether $480 reflects the actual weighed charge required by the nameplate and how much refrigerant would be recovered versus replaced. Without that explanation, it is just a lump sum.",
+      "The compressor line deserves a second look if the serial number has not been checked for parts warranty. On Trane equipment, that can materially change the economics.",
+      "The quote does not mention a hard-start kit. That is good in one sense because it avoids a band-aid sale, but if the compressor is merely hard-starting due to marginal torque and all other tests pass, a properly selected hard-start kit might be discussed as a limited-risk diagnostic aid. It should never be used to avoid proving a grounded or failing compressor."
+    ],
+    "authorizationGuide": "- Approve immediately only a proper diagnostic visit that starts with locked-out electrical testing: compressor windings, insulation to ground, capacitor, contactor, breaker/disconnect, and wiring. That is the right first spend.\n- Approve compressor replacement only if the compressor fails electrical testing, shows clear hot-failure behavior with documented excessive current after other electrical components check out, or has pressure/current data proving it is mechanically failing.\n- Approve serial-number warranty lookup before any parts order. That can save substantial money if compressor parts coverage remains.\n- Reject outright any recommendation to keep resetting the breaker or “let it run until it trips again” for proof. That risks further damage and is not necessary.\n- Reject outright any compressor sale based only on symptom description with no readings.\n- Get a second opinion if the shop refuses to provide measurements, cannot explain why cheaper electrical causes were ruled out, or cannot distinguish observed findings from quoted repair steps.",
+    "technicalEducation": [
+      "Your outdoor unit contains a compressor and condenser fan. The compressor pumps refrigerant; the fan removes heat from the condenser coil. If either the electrical supply is weak or the refrigerant-side load is too high, compressor current rises.",
+      "A compressor can fail in two main ways here: electrically or mechanically. Electrical failure means winding insulation breaks down, often worse when hot. Mechanical failure means internal wear or tight bearings/scrolls make it draw high current, especially at startup.",
+      "The “runs eight minutes, then trips, then restarts after cooling” pattern often means heat is part of the failure. Either the compressor itself is overheating internally, or system head pressure is rising until current exceeds what the breaker will tolerate.",
+      "Poor upstairs cooling may simply reflect reduced system capacity from the outdoor problem. It can also indicate duct imbalance, low airflow, or attic heat gain, but those do not explain the breaker trip by themselves.",
+      "Prevention going forward includes annual condenser coil cleaning, capacitor testing, contactor inspection, and documenting operating pressures and temperatures before a failure occurs. That trend data is valuable on aging R-410A systems.",
+      "Electrical hazard note: capacitors can hold a dangerous charge even with power off, and contactors/disconnects carry high voltage. Refrigerant handling requires EPA Section 608 certification. If any gas furnace shares the air handler, poor maintenance can also affect indoor air quality and, in heating season, combustion safety."
+    ],
+    "oemPartsStrategy": [
+      "The exact compressor part number cannot be verified from the information provided because the model and serial number were not supplied. On Trane equipment, the correct compressor is matched by full condenser model number, refrigerant type, and electrical specs.",
+      "OEM matters on compressor replacement because the displacement, electrical characteristics, mounting, and approved oil/refrigerant compatibility must match the XR15 design. A near-match aftermarket compressor can create noise, efficiency loss, nuisance trips, or warranty disputes.",
+      "Ask the shop for the exact condenser model number, compressor part number, and whether the replacement is OEM Trane/American Standard or an approved cross-reference. Also ask whether they will replace the drier, flow nitrogen while brazing, install acid test/cleanup measures if needed, and evacuate below 500 microns with decay verification.",
+      "Before purchase, have the serial number checked for remaining parts warranty through a Trane distributor or dealer portal. Even if labor is not covered, parts coverage can materially reduce the repair cost.",
+      "If the compressor is confirmed bad and out of warranty, compare OEM pricing with a reputable Trane distributor quote and at least one independent contractor quote. Do not buy a compressor direct unless the installing contractor agrees in writing to use customer-supplied parts."
+    ],
+    "negotiationTactics": [
+      "Ask for a line-item diagnostic summary with actual readings first. Once the numbers are on paper, price discussions become objective instead of emotional.",
+      "Use warranty as leverage: “Please check serial-based parts coverage before ordering anything.” That is a fair request and often changes the quote.",
+      "Ask labor-justification questions: “How many labor hours are included, and does that include recovery, drier replacement, nitrogen purge brazing, evacuation, weigh-in, and startup verification?” A solid shop can answer clearly.",
+      "Compare at least two quotes if the compressor is confirmed. On a $3,200 repair, even a 10-15% difference is meaningful.",
+      "Walk-away points are refusal to provide readings, refusal to check warranty, or pressure to authorize same-day compressor replacement without proof. Your leverage is that the unit is already off and the diagnosis is not yet complete."
+    ],
+    "likelyCausesRanked": [
+      "Primary cause: compressor internal failure when hot or excessive compressor current draw — 72% confidence. The timed trip and cooldown restart pattern fit very well, but the lack of electrical proof keeps confidence below the level needed to bless replacement.",
+      "Secondary cause: failed/weak/wrong dual run capacitor or high-resistance electrical supply issue — 18% confidence. The “struggles to start” symptom strongly supports this branch, and the recent capacitor replacement does not rule it out because replacement parts can be defective or misapplied.",
+      "Tertiary cause: high head pressure from condenser fan problem, dirty coil, overcharge, or refrigerant-side issue — 10% confidence. This can explain a delayed breaker trip after several minutes of operation, especially in warm weather, but no pressure or fan-performance data were documented."
+    ],
+    "recommendations": [
+      "Immediate action required: keep the condenser off until a technician performs locked-out electrical testing. Do not keep resetting the breaker.",
+      "Immediate action required: request a return visit or second opinion specifically for measured diagnostics, not another sales quote. Ask for capacitor microfarads, winding ohms, megohm-to-ground, amp draw, voltage, and pressure data in writing.",
+      "Immediate action required: have the full model and serial number documented and checked for Trane parts warranty before any compressor order.",
+      "Future maintenance: annual spring service should include condenser coil cleaning, capacitor test, contactor inspection, amp draw check, and temperature split verification. Filters every 60 days are good, but they do not replace outdoor electrical and coil maintenance.",
+      "Warning signs to monitor after repair: hard starting, dimming lights on startup, buzzing contactor, hot electrical smell, fan slowing, or breaker warmth. Any of those suggest the root cause was not fully corrected.",
+      "If the compressor is confirmed failed and the system is otherwise in good condition, repair can be reasonable at 11 seasons. If major coil issues, refrigerant leaks, or poor efficiency are also present, ask for a repair-versus-replace comparison."
+    ],
+    "sourceVerification": [
+      "We have not opened or checked these sources. Ask the shop for the exact document it is relying on.",
+      "Trane Residential owner support and product literature for XR-series condensers, including model/serial lookup and dealer support: trane.com",
+      "Trane/American Standard service literature access through HVAC partners and dealer channels is model-specific; ask the servicing dealer to provide the exact service facts sheet and compressor application by your condenser model/serial. Public-facing starting point: elibrary.tranetechnologies.com",
+      "Copeland compressor application guidance on megohm testing, winding checks, and compressor electrical diagnosis is directly relevant because many Trane systems use Copeland compressors and the hot-failure/insulation-testing principles apply: climate.emerson.com",
+      "Independent technician reference discussing why capacitors, contactors, voltage drop, and high head pressure must be ruled out before condemning a compressor on breaker-trip complaints: HVAC-Talk professional forum search portal for compressor breaker trip diagnostics: hvac-talk.com",
+      "EPA Section 608 refrigerant handling requirements, relevant to the quoted R-410A recovery/recharge work: epa.gov"
+    ],
+    "nextStepsSummary": [
+      "Leave the breaker off and authorize only a measured diagnostic that starts with locked-out compressor, capacitor, contactor, breaker, and wiring tests.",
+      "Get the full model/serial number and have Trane parts warranty checked before approving any compressor purchase.",
+      "If the shop cannot provide written electrical and pressure readings, get a second HVAC opinion before spending the quoted $3,200."
+    ]
+  }
+}

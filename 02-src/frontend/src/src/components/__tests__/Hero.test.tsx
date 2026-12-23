@@ -1,6 +1,9 @@
 import { fireEvent, render } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import Hero from "../Hero";
+import { MemoryRouter } from "react-router-dom";
+import HeroSection from "../Hero";
+
+const Hero = (props: { onStart: (review: boolean) => void }) => <MemoryRouter><HeroSection {...props} /></MemoryRouter>;
 
 describe("Hero Component", () => {
   it("introduces both customer needs at one price", () => {
@@ -19,9 +22,10 @@ describe("Hero Component", () => {
     expect(onStart).toHaveBeenLastCalledWith(true);
   });
 
-  it("displays the report contents", () => {
-    const { getByText } = render(<Hero onStart={jest.fn()} />);
-    expect(getByText("Questions to ask")).toBeInTheDocument();
-    expect(getByText("15 sections")).toBeInTheDocument();
+  it("links to every full sample report", () => {
+    const { getByRole } = render(<Hero onStart={jest.fn()} />);
+    expect(getByRole("link", { name: /Semi.*\$6,850/ })).toHaveAttribute("href", "/sample/semi");
+    expect(getByRole("link", { name: /Outboard.*\$9,780/ })).toHaveAttribute("href", "/sample/outboard");
+    expect(getByRole("link", { name: /Home AC.*\$3,200/ })).toHaveAttribute("href", "/sample/hvac");
   });
 });

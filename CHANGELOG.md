@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Three full sample reports (semi, outboard, home AC) open from the front page
+  before payment. They replace the short written examples.
 - Public pages show at once and stay on screen while the app loads. Fonts come
   from our own site, phones get a smaller hero picture, and a page that loses
   its connection while loading tries again before showing an error.
