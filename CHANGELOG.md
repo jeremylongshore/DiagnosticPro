@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The car repair question guide answers 40 owner questions with public references, checks to discuss with a shop and related questions.
+
 - Public pages show at once and stay on screen while the app loads. Fonts come
   from our own site, phones get a smaller hero picture, and a page that loses
   its connection while loading tries again before showing an error.

@@ -1,0 +1,802 @@
+[
+  {
+    "slug": "heater-core-test",
+    "topic": "Heating and cooling",
+    "question": "How should a shop test the heater core before replacing it?",
+    "answer": "Ask the shop which problem it found: coolant escaping from the heater core, or coolant failing to flow through it. A wet carpet and weak cabin heat point to different tests. Have the technician trace any leak and check coolant level and flow before authorizing work behind the dashboard.",
+    "steps": [
+      "For a leak, ask where coolant became visible during the shop’s pressure test.",
+      "For weak heat, request the inlet and outlet temperature findings and ask whether the air-mix door works."
+    ],
+    "takeaway": "Find out why the dashboard has to come apart before paying for that labor.",
+    "reference": "Four Seasons",
+    "referenceUrl": "https://www.4s.com/media/11476/tt331_en_ada_heater-core-failures.pdf",
+    "discussionUrl": "https://community.cartalk.com/t/206722",
+    "reviewed": "2026-12-23",
+    "related": [
+      "water-behind-glove-box",
+      "thermostat-operation-test",
+      "ac-low-charge-or-compressor"
+    ]
+  },
+  {
+    "slug": "hard-start-after-accessory-use",
+    "topic": "Starting and electrical",
+    "question": "Why is my car hard to start after running accessories for 20 minutes?",
+    "answer": "Accessories draw power from the battery while the engine is off. A slow crank afterward may reflect the battery’s starting charge, its remaining capacity or a poor connection. The elapsed time alone cannot distinguish these. Tell the shop what was switched on and what you heard when you tried to start.",
+    "steps": [
+      "Distinguish slow turning from a normal-speed crank followed by a failure to fire.",
+      "Ask for a battery test after charging and a check of the charging system if the problem returns."
+    ],
+    "takeaway": "A record of the load and the starting sound makes the battery test easier to interpret.",
+    "reference": "AAA",
+    "referenceUrl": "https://southjersey.aaa.com/automotive/accessory-overload-killing-car-battery",
+    "discussionUrl": "https://community.cartalk.com/t/180940",
+    "reviewed": "2026-12-23",
+    "related": [
+      "battery-test-before-replacement",
+      "intermittent-no-start-notes",
+      "civic-starter-or-battery"
+    ]
+  },
+  {
+    "slug": "clunk-after-new-struts",
+    "topic": "Wheels and steering",
+    "question": "Why did a new noise over bumps start after all four struts were replaced?",
+    "answer": "A clunk that begins just after strut replacement deserves a recheck of the installation. A loose mount, a spring seat assembled in the wrong position or a nearby stabilizer link can make a similar sound. Give the installer the original invoice and describe the bump that first brought it out.",
+    "steps": [
+      "Tell the installer whether it also happens while turning on smooth pavement.",
+      "Ask which mount, spring seat or link showed movement and how the shop verified the noise was gone."
+    ],
+    "takeaway": "Have the installer reproduce the new noise before agreeing to another set of struts.",
+    "reference": "KYB",
+    "referenceUrl": "https://www.kyb.com/resource/install-tip/diagnosing-noise-after-installation/",
+    "discussionUrl": "https://community.cartalk.com/t/205885",
+    "reviewed": "2026-12-23",
+    "related": [
+      "forester-inner-tie-rod",
+      "describe-an-unfamiliar-noise",
+      "confirm-wheel-bearing-noise"
+    ]
+  },
+  {
+    "slug": "brake-rotor-runout",
+    "topic": "Wheels and steering",
+    "question": "How can I tell whether my front brake rotors are out of round?",
+    "answer": "Pedal pulsation can warrant a rotor measurement, but feel alone cannot establish whether a front rotor runs out of true. A shop can measure side-to-side movement on the hub and compare disc thickness around the braking surface. Ask for the readings beside the limits for your particular vehicle.",
+    "steps": [
+      "Request separate findings for the left and right front rotors.",
+      "If runout is excessive, ask whether the hub face was checked before the rotor was condemned."
+    ],
+    "takeaway": "The readings tell you which surface or mounting problem the proposed repair addresses.",
+    "reference": "Delphi",
+    "referenceUrl": "https://www.delphiautoparts.com/apac/mom/how-to/article/how-to-check-brake-disc-runout-and-thickness",
+    "discussionUrl": "https://community.cartalk.com/t/206704",
+    "reviewed": "2026-12-23",
+    "related": [
+      "confirm-wheel-bearing-noise",
+      "forester-inner-tie-rod",
+      "sidewall-cracks-slow-leak"
+    ]
+  },
+  {
+    "slug": "forester-inner-tie-rod",
+    "topic": "Wheels and steering",
+    "question": "How can a shop confirm an inner tie rod needs replacement on a Forester?",
+    "answer": "Ask the technician to show where movement starts as the steering is moved back and forth. Play at the inner tie rod, the outer joint and the rack can feel similar through a wheel. A useful inspection identifies the side and the specific joint that moves independently of its neighbor.",
+    "steps": [
+      "Ask for a demonstration or a short shop video with the loose joint in view.",
+      "Have the quote identify the joint being replaced and whether alignment is included."
+    ],
+    "takeaway": "You can match the part on the quote to the movement the technician observed.",
+    "reference": "Suspension.com tie rod inspection guide",
+    "referenceUrl": "https://www.moog-suspension-parts.com/resources/tie-rod-ends-info/how-to-check-tie-rods.asp",
+    "discussionUrl": "https://community.cartalk.com/t/206529",
+    "reviewed": "2026-12-23",
+    "related": [
+      "clunk-after-new-struts",
+      "brake-rotor-runout",
+      "confirm-wheel-bearing-noise"
+    ]
+  },
+  {
+    "slug": "dark-honda-transmission-fluid",
+    "topic": "Transmission and maintenance",
+    "question": "Does black Honda transmission fluid mean my transmission needs work?",
+    "answer": "Dark fluid alone cannot tell you whether a Honda transmission needs internal repairs. Ask how the fluid looks and smells, whether debris was found and whether the car slips or shifts differently. Match the service recommendation to the transmission fitted to your Honda and its maintenance history.",
+    "steps": [
+      "Bring the previous fluid-service invoice if you have it.",
+      "If an overhaul is proposed, ask which driving symptom or test supports work beyond a fluid service."
+    ],
+    "takeaway": "A color observation can start the discussion without deciding the repair.",
+    "reference": "Universal Technical Institute",
+    "referenceUrl": "https://www.uti.edu/blog/automotive/transmission-fluid-color-guide-with-chart",
+    "discussionUrl": "https://community.cartalk.com/t/206708",
+    "reviewed": "2026-12-23",
+    "related": [
+      "kia-cvt-flush-questions",
+      "engine-speed-flares-during-shift",
+      "which-car-services-are-due"
+    ]
+  },
+  {
+    "slug": "sonata-cylinder-misfire",
+    "topic": "Engine tests and warning lights",
+    "question": "What should the shop check for a cylinder 2 misfire on a 2016 Sonata?",
+    "answer": "A cylinder-specific misfire tells the shop where combustion was uneven. It leaves several possible causes, including ignition, fuel delivery and compression. Ask the technician to explain what happened to the misfire during testing and how that finding identifies the part they want to replace on your Sonata.",
+    "steps": [
+      "Ask for the stored code and the operating conditions recorded with it.",
+      "If a coil was exchanged between cylinders for testing, ask whether the misfire followed the coil or stayed in place."
+    ],
+    "takeaway": "A misfire that stays on the same cylinder calls for a different next test.",
+    "reference": "RepairPal",
+    "referenceUrl": "https://repairpal.com/obd-ii-code-p0302",
+    "discussionUrl": "https://community.cartalk.com/t/206005",
+    "reviewed": "2026-12-23",
+    "related": [
+      "oxygen-sensor-no-activity",
+      "ask-about-p0420",
+      "high-pressure-fuel-pump-test"
+    ]
+  },
+  {
+    "slug": "describe-an-unfamiliar-noise",
+    "topic": "Wheels and steering",
+    "question": "What information helps a mechanic trace a noise I can't pinpoint?",
+    "answer": "Describe the noise using something the technician can reproduce: a rattle over rough pavement, a scrape while braking or a whine that rises with engine speed. Include when it began and any recent work. If the direction is unclear, say where you heard it from the driver’s seat.",
+    "steps": [
+      "Note whether the sound changes when the car is stopped, turning or coasting.",
+      "If a passenger already captured the sound, bring the recording along with a description of the road."
+    ],
+    "takeaway": "A repeatable condition gives the shop somewhere to start listening.",
+    "reference": "AAA Guide to Auto Repair",
+    "referenceUrl": "https://www.aaa.com/AAA/common/AAR/files/AAA-Guide-to-Auto-Repair-2016.pdf",
+    "discussionUrl": "https://community.cartalk.com/t/206664",
+    "reviewed": "2026-12-23",
+    "related": [
+      "clunk-after-new-struts",
+      "confirm-wheel-bearing-noise",
+      "rhythmic-highway-hum"
+    ]
+  },
+  {
+    "slug": "thermostat-operation-test",
+    "topic": "Heating and cooling",
+    "question": "How can a shop tell if a thermostat is working properly?",
+    "answer": "A shop can follow coolant temperature from a cold start and check when heat reaches the radiator. The expected pattern depends on the engine and thermostat design. Ask whether coolant level, sensor readings and actual operating temperature agree before accepting a thermostat diagnosis based on the dashboard gauge alone.",
+    "steps": [
+      "Provide the conditions when the gauge changes, including cabin heat and road speed.",
+      "Ask which temperature reading disagreed with the service information for your engine."
+    ],
+    "takeaway": "A warm-up record helps distinguish a thermostat fault from a misleading gauge reading.",
+    "reference": "Gates cooling system troubleshooting guide",
+    "referenceUrl": "https://www.gatesaustralia.com.au/~/media/files/gates-au/automotive/catalogues/cooling-system-troubleshooting-manual-ausnz-august-2020.pdf",
+    "discussionUrl": "https://community.cartalk.com/t/206697",
+    "reviewed": "2026-12-23",
+    "related": [
+      "heater-core-test",
+      "water-behind-glove-box",
+      "ac-low-charge-or-compressor"
+    ]
+  },
+  {
+    "slug": "engine-speed-flares-during-shift",
+    "topic": "Transmission and maintenance",
+    "question": "What can cause RPM to flare between gear changes?",
+    "answer": "A shift flare is a rise in engine speed while the transmission changes gears, with little corresponding increase in road speed. Fluid level, transmission controls and internal clutch operation are among the things a shop may investigate. Tell the technician which shift is affected and whether the transmission was cold or warm.",
+    "steps": [
+      "Describe the throttle position and whether the flare ended with a harsh engagement.",
+      "Ask what the technician reproduced and what the transmission data showed during that shift."
+    ],
+    "takeaway": "The affected shift helps narrow the investigation before a rebuild is discussed.",
+    "reference": "Mazda service information",
+    "referenceUrl": "https://foxed.ca/rx7manual/2003mazdarx8/esicont/en/srvc/html/BHE050301026W21.html",
+    "discussionUrl": "https://community.cartalk.com/t/206628",
+    "reviewed": "2026-12-23",
+    "related": [
+      "dark-honda-transmission-fluid",
+      "kia-cvt-flush-questions",
+      "record-a-car-jerk"
+    ]
+  },
+  {
+    "slug": "confirm-wheel-bearing-noise",
+    "topic": "Wheels and steering",
+    "question": "How does a shop confirm a growling noise is a wheel bearing?",
+    "answer": "A growl that follows road speed can come from a wheel bearing or from the tires. A technician can inspect tread wear, listen under different loads and isolate the noisy wheel. The sound can travel through the car, so the side you hear from the seat is only a clue.",
+    "steps": [
+      "Describe whether the growl changes with the road surface or in ordinary turns.",
+      "Ask how the shop distinguished the proposed bearing from the tire on the same corner."
+    ],
+    "takeaway": "A localized finding helps avoid replacing a quiet bearing on the opposite side.",
+    "reference": "GMB",
+    "referenceUrl": "https://gmb.net/blog/wheel-bearing-noise-vs-tire-noise/",
+    "discussionUrl": "https://community.cartalk.com/t/206390",
+    "reviewed": "2026-12-23",
+    "related": [
+      "rhythmic-highway-hum",
+      "describe-an-unfamiliar-noise",
+      "sidewall-cracks-slow-leak"
+    ]
+  },
+  {
+    "slug": "cam-timing-codes-together",
+    "topic": "Engine tests and warning lights",
+    "question": "What does it mean when P0014 and P0017 appear together?",
+    "answer": "Together these codes direct attention to camshaft timing and how the camshaft position lines up with the crankshaft. Neither code identifies a failed part on its own. Ask the shop to use the engine-specific diagnostic procedure and explain whether it found an oil-control problem, a signal problem or a mechanical timing discrepancy.",
+    "steps": [
+      "Keep a copy of all codes and the conditions saved with them.",
+      "Ask whether commanded and actual cam positions agreed during testing and what follow-up confirmed the cause."
+    ],
+    "takeaway": "A timing-chain estimate should explain the evidence for a mechanical fault.",
+    "reference": "General Motors",
+    "referenceUrl": "https://gsi.ext.gm.com/gmspo/mode6/pdf/2015/15OBDG06%20Engine%20Diagnostics.pdf",
+    "discussionUrl": "https://community.cartalk.com/t/179351",
+    "reviewed": "2026-12-23",
+    "related": [
+      "sonata-cylinder-misfire",
+      "prius-oil-level-check",
+      "hyundai-engine-repair-authorization"
+    ]
+  },
+  {
+    "slug": "kia-cvt-flush-questions",
+    "topic": "Transmission and maintenance",
+    "question": "What should I ask before agreeing to a CVT flush on my Kia?",
+    "answer": "Before agreeing to a flush, ask the shop to identify the transmission in your Kia and show the maintenance procedure for that model year and driving conditions. A fluid exchange offered on a service menu can differ from the manufacturer’s specified procedure. Get the fluid specification and service method in writing.",
+    "steps": [
+      "Bring the maintenance schedule and the last fluid-service record.",
+      "If the reason for service is slipping or hesitation, ask how the shop will diagnose that symptom separately."
+    ],
+    "takeaway": "You can compare a specific procedure and fluid with the instructions for your Kia.",
+    "reference": "Kia",
+    "referenceUrl": "https://www.kia.com/kw/discover-kia/ask/when-to-change-the-transmission-fluid.html",
+    "discussionUrl": "https://community.cartalk.com/t/206544",
+    "reviewed": "2026-12-23",
+    "related": [
+      "dark-honda-transmission-fluid",
+      "engine-speed-flares-during-shift",
+      "which-car-services-are-due"
+    ]
+  },
+  {
+    "slug": "intermittent-no-start-notes",
+    "topic": "Starting and electrical",
+    "question": "What details should I record for a mechanic when a starting issue is intermittent?",
+    "answer": "For an intermittent starting problem, record whether the engine turns, whether the dash lights stay bright and what changes on the successful attempt. Note whether the engine was cold, recently stopped or parked overnight. Those details help the shop decide when to test and which circuit to observe.",
+    "steps": [
+      "Write down the failed attempt while it is fresh, including any warning message.",
+      "Tell the shop whether waiting, a jump start or using a different key changed the outcome."
+    ],
+    "takeaway": "A failure log gives the technician evidence even when the car starts at the appointment.",
+    "reference": "Green Flag",
+    "referenceUrl": "https://blog.greenflag.com/2018/report-intermittent-fault-garage/",
+    "discussionUrl": "https://community.cartalk.com/t/206484",
+    "reviewed": "2026-12-23",
+    "related": [
+      "hard-start-after-accessory-use",
+      "civic-starter-or-battery",
+      "fuel-pump-or-relay"
+    ]
+  },
+  {
+    "slug": "car-coming-out-of-storage",
+    "topic": "Transmission and maintenance",
+    "question": "What should be inspected when a car comes out of storage?",
+    "answer": "Before returning a stored car to regular use, arrange a check of tire pressure and condition, battery charge, fluid levels, leaks and brake condition. Tell the shop where the car sat and how it was prepared. A car kept outdoors can need different attention from one maintained in a dry garage.",
+    "steps": [
+      "Mention whether the battery was maintained and whether the tires lost air.",
+      "Point out fluid spots, signs of nesting or a brake that feels stuck before the car is moved."
+    ],
+    "takeaway": "The storage history helps the shop decide what needs inspection before a road test.",
+    "reference": "AAA",
+    "referenceUrl": "https://mwg.aaa.com/via/car/parked-car-storage-tips",
+    "discussionUrl": "https://community.cartalk.com/t/62961",
+    "reviewed": "2026-12-23",
+    "related": [
+      "battery-test-before-replacement",
+      "sidewall-cracks-slow-leak",
+      "which-car-services-are-due"
+    ]
+  },
+  {
+    "slug": "which-car-services-are-due",
+    "topic": "Transmission and maintenance",
+    "question": "How do I figure out which services are due on my car?",
+    "answer": "Start with the maintenance schedule for your exact model, engine and operating conditions. Compare its time and mileage intervals with dated invoices and any maintenance reminder on the dash. A reminder reset can clear a message without documenting which work was done, so keep the service record beside the schedule.",
+    "steps": [
+      "Mark the last recorded date and mileage for each proposed service.",
+      "Ask the shop to separate scheduled work from repairs triggered by a finding during inspection."
+    ],
+    "takeaway": "You can approve overdue items and ask for evidence on everything else.",
+    "reference": "AAA",
+    "referenceUrl": "https://www.aaa.com/autorepair/articles/maintenance-reminder-systems",
+    "discussionUrl": "https://community.cartalk.com/t/206280",
+    "reviewed": "2026-12-23",
+    "related": [
+      "cabin-air-filter-due",
+      "odyssey-timing-belt-estimate",
+      "kia-cvt-flush-questions"
+    ]
+  },
+  {
+    "slug": "confirm-egr-valve-failure",
+    "topic": "Engine tests and warning lights",
+    "question": "How can the shop confirm my EGR valve needs replacing?",
+    "answer": "An exhaust gas recirculation fault can involve the valve, its control circuit or a restricted gas passage. Ask what happened when the shop commanded the valve to move and how it verified actual flow. A fault code describing insufficient flow leaves open which part of that path needs attention.",
+    "steps": [
+      "Request the exact code and whether the valve responded to a command.",
+      "Ask what the technician found in the passages or electrical connections before ordering a valve."
+    ],
+    "takeaway": "The repair should address the point where exhaust flow or control broke down.",
+    "reference": "HELLA",
+    "referenceUrl": "https://hella.com/techworld/us/ti/pdf/electrical-exhaust-gas-recirculation-valve/electrical-exhaust-gas-recirculation-valve.pdf",
+    "discussionUrl": "https://community.cartalk.com/t/194599",
+    "reviewed": "2026-12-23",
+    "related": [
+      "oxygen-sensor-no-activity",
+      "ask-about-p0420",
+      "sonata-cylinder-misfire"
+    ]
+  },
+  {
+    "slug": "rhythmic-highway-hum",
+    "topic": "Wheels and steering",
+    "question": "What could cause a rhythmic hum at highway speeds?",
+    "answer": "A rhythmic hum at highway speed can follow uneven tread wear or a rotating wheel component. Note whether the pitch follows road speed, changes on different pavement or persists when you ease off the accelerator. A tread inspection and a technician’s road test can narrow the possibilities before parts are ordered.",
+    "steps": [
+      "Tell the shop whether the noise began after a tire rotation or wheel change.",
+      "Ask the technician to show any uneven wear pattern and explain whether a bearing check is also needed."
+    ],
+    "takeaway": "A road-surface clue can save time when a tire and a bearing sound alike.",
+    "reference": "Mavis Tire",
+    "referenceUrl": "https://www.mavis.com/learning-center/how-to-tell-if-your-wheel-bearings-are-bad/",
+    "discussionUrl": "https://community.cartalk.com/t/196416",
+    "reviewed": "2026-12-23",
+    "related": [
+      "confirm-wheel-bearing-noise",
+      "describe-an-unfamiliar-noise",
+      "sidewall-cracks-slow-leak"
+    ]
+  },
+  {
+    "slug": "battery-test-before-replacement",
+    "topic": "Starting and electrical",
+    "question": "My battery is only 25 months old. What tests should I request before replacing it?",
+    "answer": "Ask for the battery’s state of charge, the result of a capacity or conductance test and a check of the terminal connections. A discharged battery may need charging before a replacement decision. If it repeatedly goes flat, the charging system and the load while parked also deserve attention.",
+    "steps": [
+      "Request the test printout with the battery type and rating used by the tester.",
+      "If the result calls for charging and retesting, ask for that second result before buying a battery."
+    ],
+    "takeaway": "A documented failure also gives you something to take to the battery warranty provider.",
+    "reference": "Midtronics",
+    "referenceUrl": "https://www.midtronics.com/blog/common-battery-tester-errors-what-they-mean/",
+    "discussionUrl": "https://community.cartalk.com/t/206216",
+    "reviewed": "2026-12-23",
+    "related": [
+      "hard-start-after-accessory-use",
+      "intermittent-no-start-notes",
+      "civic-starter-or-battery"
+    ]
+  },
+  {
+    "slug": "prius-oil-level-check",
+    "topic": "Transmission and maintenance",
+    "question": "How can I tell if my Prius was overfilled with oil?",
+    "answer": "Check the Prius oil level under the conditions described in the owner’s manual for your model year. Park on level ground, switch the hybrid system fully off and allow oil to settle. Wipe the dipstick, reinsert it fully and read it again. A repeatable mark above full warrants a call to the service shop.",
+    "steps": [
+      "Record where the oil sits relative to the upper mark and when it was checked.",
+      "Ask the servicing shop to confirm the level and correct excess oil before further use."
+    ],
+    "takeaway": "A repeatable dipstick reading gives the shop a clearer starting point than the invoice quantity.",
+    "reference": "CarCareKiosk",
+    "referenceUrl": "https://www.carcarekiosk.com/video/2010_Toyota_Prius_1.8L_4_Cyl./oil/check_oil_level",
+    "discussionUrl": "https://community.cartalk.com/t/55432",
+    "reviewed": "2026-12-23",
+    "related": [
+      "which-car-services-are-due",
+      "cam-timing-codes-together",
+      "hyundai-engine-repair-authorization"
+    ]
+  },
+  {
+    "slug": "chrysler-converter-estimate",
+    "topic": "Repair estimates",
+    "question": "What should I ask before replacing a catalytic converter on my Chrysler minivan?",
+    "answer": "Ask which converter on your Chrysler the estimate covers, what established its failure and how the shop matched the replacement to the vehicle’s emissions label. Applicable parts and warranty coverage can vary. Have the shop check the cause of the original failure so the replacement is not exposed to the same problem.",
+    "steps": [
+      "Request the part number, position and written parts and labor warranty.",
+      "If the vehicle is registered in California, ask the installer how it verified that the proposed part is approved for the application."
+    ],
+    "takeaway": "A complete quote identifies both the failed converter and the replacement you are buying.",
+    "reference": "California Air Resources Board",
+    "referenceUrl": "https://ww2.arb.ca.gov/aftermarket-catalytic-converters",
+    "discussionUrl": "https://community.cartalk.com/t/71127",
+    "reviewed": "2026-12-23",
+    "related": [
+      "ask-about-p0420",
+      "oxygen-sensor-no-activity",
+      "hyundai-engine-repair-authorization"
+    ]
+  },
+  {
+    "slug": "cabin-air-filter-due",
+    "topic": "Heating and cooling",
+    "question": "Is a cabin air filter replacement necessary or can it wait?",
+    "answer": "Compare the cabin filter’s condition with the replacement guidance in your owner’s manual. A loaded filter can restrict air from the vents, particularly after dusty driving. Ask to see the filter and check the last replacement date. Weak airflow that persists with a clean filter needs a separate explanation.",
+    "steps": [
+      "Check whether the estimate refers to the cabin filter or the engine air filter.",
+      "If the shop recommends early replacement, ask what debris or airflow symptom prompted it."
+    ],
+    "takeaway": "You can decide from the service interval and the condition of the actual filter.",
+    "reference": "AAA",
+    "referenceUrl": "https://www.aaa.com/autorepair/articles/changing-the-cabin-air-filter-in-your-car",
+    "discussionUrl": "https://community.cartalk.com/t/82692",
+    "reviewed": "2026-12-23",
+    "related": [
+      "heater-core-test",
+      "ac-low-charge-or-compressor",
+      "which-car-services-are-due"
+    ]
+  },
+  {
+    "slug": "windshield-for-head-up-display",
+    "topic": "Repair estimates",
+    "question": "Does my head-up display affect the kind of replacement windshield I need?",
+    "answer": "Yes. Tell the glass shop that the car projects information onto the windshield. The glass must match the display design or the projected image can appear doubled. The quote should also account for any windshield-mounted camera and the manufacturer’s calibration requirements for the exact vehicle and options.",
+    "steps": [
+      "Give the shop the VIN and confirm that the quote lists head-up-display compatibility.",
+      "Before collecting the car, check the image from your normal driving position and request any required camera calibration record."
+    ],
+    "takeaway": "A matching windshield preserves both the view through the glass and the display on it.",
+    "reference": "Pilkington",
+    "referenceUrl": "https://www.pilkington.com/en-us/united-states-and-canada/automotive-glass/automotive-glass-overview/automotive-product-catalogue/windshields/heads-up-display-%28hud%29",
+    "discussionUrl": "https://community.cartalk.com/t/199027",
+    "reviewed": "2026-12-23",
+    "related": [
+      "document-suspected-tow-damage",
+      "tacoma-seal-repair-quote",
+      "hyundai-engine-repair-authorization"
+    ]
+  },
+  {
+    "slug": "hyundai-engine-repair-authorization",
+    "topic": "Repair estimates",
+    "question": "What information should I get before authorizing engine repair on my Hyundai Accent?",
+    "answer": "Before authorizing engine work on an Accent, ask for a written diagnosis, the test results behind it and a price for the work currently proposed. If the shop needs to open the engine to learn more, agree on that inspection separately and specify when it must contact you again.",
+    "steps": [
+      "Ask which charges still apply if you stop after the inspection.",
+      "Request a breakdown of parts and labor, the warranty terms and any relevant coverage check by VIN."
+    ],
+    "takeaway": "You can authorize diagnosis while keeping the decision about the repair in your hands.",
+    "reference": "Federal Trade Commission",
+    "referenceUrl": "https://consumer.ftc.gov/articles/auto-repair-basics",
+    "discussionUrl": "https://community.cartalk.com/t/205299",
+    "reviewed": "2026-12-23",
+    "related": [
+      "wrangler-rebuild-or-engine-swap",
+      "maxima-clutch-or-replacement-car",
+      "cam-timing-codes-together"
+    ]
+  },
+  {
+    "slug": "wrangler-rebuild-or-engine-swap",
+    "topic": "Repair estimates",
+    "question": "Is a partial engine rebuild or an engine swap a better choice for my old Wrangler?",
+    "answer": "Compare written estimates that cover the same end result: a running Wrangler with the cause of the damage addressed. A partial rebuild keeps some existing parts. A replacement engine may be used or remanufactured and may exclude accessories. The condition of the remaining engine and the written warranty matter to the comparison.",
+    "steps": [
+      "Ask the rebuilder which components will be measured and which will be reused.",
+      "Ask the installer about the replacement engine’s history, included parts and who pays labor if it fails."
+    ],
+    "takeaway": "Compare the installed totals and the risk each warranty leaves with you.",
+    "reference": "Federal Trade Commission",
+    "referenceUrl": "https://consumer.ftc.gov/articles/auto-repair-basics",
+    "discussionUrl": "https://community.cartalk.com/t/167220",
+    "reviewed": "2026-12-23",
+    "related": [
+      "hyundai-engine-repair-authorization",
+      "maxima-clutch-or-replacement-car",
+      "tacoma-seal-repair-quote"
+    ]
+  },
+  {
+    "slug": "water-behind-glove-box",
+    "topic": "Heating and cooling",
+    "question": "Why is liquid leaking from behind my glove box?",
+    "answer": "Identify when the liquid appears before agreeing to a heater-core replacement. Clear water after air-conditioning use suggests checking the condensate drain. Water after rain points toward a body or windshield leak. A coolant smell or declining coolant level gives the technician a reason to check the heating system for a leak.",
+    "steps": [
+      "Tell the shop whether rain, a car wash or use of the AC preceded the wet carpet.",
+      "Ask where the technician saw the fluid enter the cabin and whether the leak could be reproduced."
+    ],
+    "takeaway": "The timing of the leak helps distinguish a drainage repair from dashboard work.",
+    "reference": "Haynes",
+    "referenceUrl": "https://us.haynes.com/blogs/tips-tutorials/how-trace-interior-water-leaks-your-car",
+    "discussionUrl": "https://community.cartalk.com/t/206117",
+    "reviewed": "2026-12-23",
+    "related": [
+      "heater-core-test",
+      "thermostat-operation-test",
+      "ac-low-charge-or-compressor"
+    ]
+  },
+  {
+    "slug": "oxygen-sensor-no-activity",
+    "topic": "Engine tests and warning lights",
+    "question": "What does it mean when an oxygen sensor shows no activity?",
+    "answer": "A no-activity code means the engine computer did not see the expected oxygen-sensor signal under the conditions it monitored. The sensor, its heater, wiring and connector can all affect that signal. Ask for the sensor location and the result of a circuit or response test before authorizing replacement.",
+    "steps": [
+      "Have the shop identify the bank and sensor position in the estimate.",
+      "Ask whether the sensor reached operating temperature and what happened to its signal during the test."
+    ],
+    "takeaway": "The code points to a signal to investigate and the test identifies where it was lost.",
+    "reference": "RepairPal",
+    "referenceUrl": "https://repairpal.com/obd-ii-code-p0134",
+    "discussionUrl": "https://community.cartalk.com/t/206087",
+    "reviewed": "2026-12-23",
+    "related": [
+      "ask-about-p0420",
+      "chrysler-converter-estimate",
+      "confirm-egr-valve-failure"
+    ]
+  },
+  {
+    "slug": "high-pressure-fuel-pump-test",
+    "topic": "Engine tests and warning lights",
+    "question": "How can a shop verify a suspected high-pressure fuel pump problem?",
+    "answer": "Ask the shop to compare the fuel pressure the engine requested with actual pressure when the symptom occurred. Low supply pressure feeding the high-pressure pump can affect the same reading. A useful diagnosis checks the supply side and the pressure signal before it attributes the shortfall to the pump itself.",
+    "steps": [
+      "Request the conditions of the test, such as starting, idling or accelerating.",
+      "Ask which result ruled out the feed pump or pressure sensor and why the high-pressure pump is next."
+    ],
+    "takeaway": "A pressure trace under the right conditions is more informative than a parts suggestion.",
+    "reference": "HELLA",
+    "referenceUrl": "https://www.hella.com/techworld/us/technical/sensors-and-actuators/checking-a-high-pressure-fuel-pump/",
+    "discussionUrl": "https://community.cartalk.com/t/205974",
+    "reviewed": "2026-12-23",
+    "related": [
+      "fuel-pump-or-relay",
+      "intermittent-no-start-notes",
+      "record-a-car-jerk"
+    ]
+  },
+  {
+    "slug": "record-a-car-jerk",
+    "topic": "Transmission and maintenance",
+    "question": "What information should I record before taking my jerking car to a shop?",
+    "answer": "Write down exactly when the jerk happens: pulling away, changing gear, cruising or releasing the accelerator. Note whether engine speed changes, a warning appears or the car briefly loses power. This helps a technician distinguish an engine hesitation from a shift or driveline complaint when arranging the road test.",
+    "steps": [
+      "Mention whether the engine was warm and whether the symptom followed recent service.",
+      "Give the shop one ordinary example it can reproduce safely without asking you to provoke the fault."
+    ],
+    "takeaway": "A precise description tells the shop which system to monitor during the event.",
+    "reference": "RAC",
+    "referenceUrl": "https://www.rac.co.uk/drive/advice/know-how/why-is-my-car-juddering-jerking-or-stuttering-and-what-should-i-do",
+    "discussionUrl": "https://community.cartalk.com/t/205970",
+    "reviewed": "2026-12-23",
+    "related": [
+      "engine-speed-flares-during-shift",
+      "sonata-cylinder-misfire",
+      "high-pressure-fuel-pump-test"
+    ]
+  },
+  {
+    "slug": "ask-about-p0420",
+    "topic": "Engine tests and warning lights",
+    "question": "What should I ask the mechanic when my check engine code is P0420?",
+    "answer": "P0420 means the engine computer judged catalyst efficiency below its threshold on bank one. Ask for the other stored codes and whether exhaust leaks, mixture problems or misfires were found. The mechanic should explain how sensor readings and follow-up tests support a converter repair on your particular vehicle.",
+    "steps": [
+      "Ask for the freeze-frame record saved when the fault appeared.",
+      "If the converter is recommended, ask whether a related engine fault needs attention before installation."
+    ],
+    "takeaway": "You can see how the shop moved from an efficiency code to a specific repair.",
+    "reference": "Identifix",
+    "referenceUrl": "https://www.identifix.com/blogs/p0420-code-the-guide-to-diagnosis-and-fast-fixes/",
+    "discussionUrl": "https://community.cartalk.com/t/187985",
+    "reviewed": "2026-12-23",
+    "related": [
+      "chrysler-converter-estimate",
+      "oxygen-sensor-no-activity",
+      "sonata-cylinder-misfire"
+    ]
+  },
+  {
+    "slug": "civic-starter-or-battery",
+    "topic": "Starting and electrical",
+    "question": "How can I distinguish a starter problem from a battery issue on a 2007 Civic?",
+    "answer": "Begin by describing whether the Civic clicks, turns slowly or cranks at normal speed without starting. A weak battery or high resistance at a connection can mimic a starter fault. Ask the technician to test the charged battery and check voltage at the starter during the failed attempt.",
+    "steps": [
+      "Record whether the lights dim and whether a jump changed the behavior.",
+      "Before approving a starter, ask whether power and the start command reached it when the engine would not turn."
+    ],
+    "takeaway": "The failed start is the best time to distinguish a supply problem from a starter fault.",
+    "reference": "Firestone Complete Auto Care",
+    "referenceUrl": "https://www.firestonecompleteautocare.com/blog/maintenance/signs-of-a-bad-starter/",
+    "discussionUrl": "https://community.cartalk.com/t/206011",
+    "reviewed": "2026-12-23",
+    "related": [
+      "hard-start-after-accessory-use",
+      "battery-test-before-replacement",
+      "intermittent-no-start-notes"
+    ]
+  },
+  {
+    "slug": "odyssey-timing-belt-estimate",
+    "topic": "Repair estimates",
+    "question": "What parts should be itemized on a Honda Odyssey timing belt estimate?",
+    "answer": "Ask the shop to list the timing belt, labor and any tensioner, idler, water pump or coolant included in its Odyssey quote. Check the schedule for your model year. Honda distinguishes replacing the belt from inspecting the water pump in its guidance for some Odysseys, so ask why each extra item is proposed.",
+    "steps": [
+      "For example, the 2022 Odyssey schedule calls for belt replacement and water-pump inspection. Ask what your model year specifies.",
+      "Ask whether additional labor overlaps with the belt job and what warranty covers the completed work."
+    ],
+    "takeaway": "Two belt estimates are comparable only when you know which parts and labor each includes.",
+    "reference": "Honda Odyssey Maintenance Minder",
+    "referenceUrl": "https://owners.honda.com/utility/download?path=%2Fstatic%2Fpdfs%2F2022%2FOdyssey%2F2022_Odyssey_Maintenance_Minder_System.pdf",
+    "discussionUrl": "https://community.cartalk.com/t/205916",
+    "reviewed": "2026-12-23",
+    "related": [
+      "which-car-services-are-due",
+      "hyundai-engine-repair-authorization",
+      "tacoma-seal-repair-quote"
+    ]
+  },
+  {
+    "slug": "tacoma-seal-repair-quote",
+    "topic": "Repair estimates",
+    "question": "How do I evaluate a quote to replace seals on an older Toyota Tacoma?",
+    "answer": "Ask the shop to identify the leaking seal by location and name the fluid that escaped. Oil can spread well beyond its source, so request the observation that traced it back to that seal. The estimate should explain the access work, replacement fluid and any labor shared with nearby repairs.",
+    "steps": [
+      "Ask for a photo of the leak source or an explanation of how the area was cleaned and rechecked.",
+      "For several seals in the same area, request a breakdown of shared removal and installation work."
+    ],
+    "takeaway": "A traceable leak and an itemized quote help you evaluate the scope of the job.",
+    "reference": "Mitchell 1 Estimate Guide",
+    "referenceUrl": "https://mitchell1.com/shopconnection/estimate-guide-faqs/",
+    "discussionUrl": "https://community.cartalk.com/t/205868",
+    "reviewed": "2026-12-23",
+    "related": [
+      "wrangler-rebuild-or-engine-swap",
+      "hyundai-engine-repair-authorization",
+      "odyssey-timing-belt-estimate"
+    ]
+  },
+  {
+    "slug": "sidewall-cracks-slow-leak",
+    "topic": "Wheels and steering",
+    "question": "What should I ask a tire shop about sidewall cracks and a slow leak?",
+    "answer": "Have a tire professional locate the air leak and inspect the cracked sidewall. A leaking valve or tread puncture and a damaged sidewall are separate findings. The U.S. Tire Manufacturers Association limits puncture repair to qualifying tread injuries after internal inspection. A sidewall puncture falls outside those limits.",
+    "steps": [
+      "Ask where the air is escaping. USTMA limits qualifying tread punctures to 1/4 inch (6 mm) in diameter and calls for inspection inside the tire.",
+      "If the tire cannot hold pressure or has a bulge, arrange roadside assistance rather than driving it to the shop."
+    ],
+    "takeaway": "Repairing a tread leak does not resolve separate structural damage to a sidewall.",
+    "reference": "U.S. Tire Manufacturers Association",
+    "referenceUrl": "https://www.ustires.org/tire-care-safety/tire-repair-basics",
+    "discussionUrl": "https://community.cartalk.com/t/200962",
+    "reviewed": "2026-12-23",
+    "related": [
+      "rhythmic-highway-hum",
+      "confirm-wheel-bearing-noise",
+      "car-coming-out-of-storage"
+    ]
+  },
+  {
+    "slug": "document-suspected-tow-damage",
+    "topic": "Repair estimates",
+    "question": "How should I document suspected tow damage before requesting an assessment?",
+    "answer": "Photograph the whole vehicle, then take close views of the suspected damage and the surrounding area. Keep the original files, tow receipt, pickup and delivery details, and any earlier pictures of the same surface. Ask the inspecting shop to describe what it can observe separately from its opinion about the cause.",
+    "steps": [
+      "Make a timeline of when the damage was first noticed and who saw it.",
+      "Ask the tow provider or insurer how to submit the records and retain copies of what you send."
+    ],
+    "takeaway": "A dated sequence and matching camera angles make the assessment easier to review.",
+    "reference": "ICBC",
+    "referenceUrl": "https://www.icbc.com/claims/report-view/taking-photos-for-your-claim",
+    "discussionUrl": "https://community.cartalk.com/t/58665",
+    "reviewed": "2026-12-23",
+    "related": [
+      "windshield-for-head-up-display",
+      "describe-an-unfamiliar-noise",
+      "tacoma-seal-repair-quote"
+    ]
+  },
+  {
+    "slug": "scanner-for-airbag-codes",
+    "topic": "Starting and electrical",
+    "question": "What kind of reader can retrieve SRS or airbag codes?",
+    "answer": "Choose a scanner that explicitly supports the supplemental restraint system for your vehicle’s year, make and model. A reader that retrieves engine emissions codes may not communicate with the airbag module. Check the manufacturer’s coverage information or ask a shop to confirm coverage before paying for a scan.",
+    "steps": [
+      "Request the complete code, its status and the name of the module that reported it.",
+      "Keep the scan report for the technician. Clearing a warning does not repair an airbag fault."
+    ],
+    "takeaway": "Vehicle-specific SRS coverage is the feature to check before buying a reader.",
+    "reference": "Innova",
+    "referenceUrl": "https://innova-electronics.helpscoutdocs.com/article/3297-innova-3215rs-how-to-scan-for-srs-codes",
+    "discussionUrl": "https://community.cartalk.com/t/205895",
+    "reviewed": "2026-12-23",
+    "related": [
+      "toyota-v6-recall-by-vin",
+      "intermittent-no-start-notes",
+      "hyundai-engine-repair-authorization"
+    ]
+  },
+  {
+    "slug": "toyota-v6-recall-by-vin",
+    "topic": "Repair estimates",
+    "question": "How do I check whether a Toyota turbo V6 recall applies to my vehicle?",
+    "answer": "Use your Toyota’s VIN in the U.S. National Highway Traffic Safety Administration recall lookup. A match by model or engine name alone does not establish whether your vehicle has an open recall. If a campaign was just announced, ask a Toyota dealer to check the VIN and follow the manufacturer’s instructions.",
+    "steps": [
+      "Copy the 17-character VIN from the windshield or registration. Save the campaign identifier and remedy shown for that VIN.",
+      "If the lookup is empty, check again after a new announcement because affected VINs can be added later."
+    ],
+    "takeaway": "The VIN-specific result gives you the right campaign to discuss with the dealer.",
+    "reference": "National Highway Traffic Safety Administration",
+    "referenceUrl": "https://www.nhtsa.gov/recalls",
+    "discussionUrl": "https://community.cartalk.com/t/205807",
+    "reviewed": "2026-12-23",
+    "related": [
+      "scanner-for-airbag-codes",
+      "hyundai-engine-repair-authorization",
+      "which-car-services-are-due"
+    ]
+  },
+  {
+    "slug": "maxima-clutch-or-replacement-car",
+    "topic": "Repair estimates",
+    "question": "Is it worth replacing the clutch on my 1999 Maxima or should I replace the car?",
+    "answer": "Compare the installed clutch quote with what it would cost you to obtain a dependable replacement car. Include other known repairs, the Maxima’s overall condition and how long you intend to keep it. Its market value is a reference point, while the cost and condition of an actual replacement shape the decision.",
+    "steps": [
+      "Ask whether the quote includes related work that can only be priced once the transmission is removed.",
+      "Compare an actual replacement candidate’s price, inspection findings and immediate service needs with the repair total."
+    ],
+    "takeaway": "A side-by-side estimate gives you a decision grounded in the cars actually available.",
+    "reference": "Kelley Blue Book",
+    "referenceUrl": "https://www.kbb.com/nissan/maxima/1999/",
+    "discussionUrl": "https://community.cartalk.com/t/205848",
+    "reviewed": "2026-12-23",
+    "related": [
+      "wrangler-rebuild-or-engine-swap",
+      "hyundai-engine-repair-authorization",
+      "tacoma-seal-repair-quote"
+    ]
+  },
+  {
+    "slug": "ac-low-charge-or-compressor",
+    "topic": "Heating and cooling",
+    "question": "How can a shop tell if the AC compressor is bad or the refrigerant is low?",
+    "answer": "Warm vent air alone cannot distinguish low refrigerant charge from a compressor fault. Ask the technician to confirm the charge against the vehicle specification, check for leakage and verify that the compressor receives the correct command. Pressure readings under documented operating conditions help show whether it is doing the expected work.",
+    "steps": [
+      "Request the amount recovered and the specified charge for the vehicle.",
+      "If replacement is proposed, ask what the pressure readings showed after charge and control were verified."
+    ],
+    "takeaway": "You can tell whether the estimate addresses lost refrigerant, a control issue or the compressor itself.",
+    "reference": "HELLA",
+    "referenceUrl": "https://www.hella.com/techworld/en/technical/car-air-conditioning/change-air-conditioning-compressor/",
+    "discussionUrl": "https://community.cartalk.com/t/205821",
+    "reviewed": "2026-12-23",
+    "related": [
+      "cabin-air-filter-due",
+      "water-behind-glove-box",
+      "heater-core-test"
+    ]
+  },
+  {
+    "slug": "fuel-pump-or-relay",
+    "topic": "Starting and electrical",
+    "question": "How can the shop tell if the fuel pump or its relay failed?",
+    "answer": "A silent fuel pump can have a failed motor or lack electrical power. Ask the technician to check the pump command, supply and ground during the no-start, then verify fuel delivery. A relay click alone cannot show that enough current reaches the pump when the circuit is under load.",
+    "steps": [
+      "Ask where the voltage was measured while the pump was commanded on.",
+      "If the pump received power and ground, request the pressure or delivery result that led to replacement."
+    ],
+    "takeaway": "The test should locate the break between the command to run and fuel reaching the engine.",
+    "reference": "MOTOR",
+    "referenceUrl": "https://www.motor.com/wp-content/uploads/Fuel-Pump-Diagnosis-Electrical-Tests-Feb-2003.pdf",
+    "discussionUrl": "https://community.cartalk.com/t/205633",
+    "reviewed": "2026-12-23",
+    "related": [
+      "high-pressure-fuel-pump-test",
+      "intermittent-no-start-notes",
+      "civic-starter-or-battery"
+    ]
+  }
+]

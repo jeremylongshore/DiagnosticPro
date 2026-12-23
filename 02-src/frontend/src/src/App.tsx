@@ -10,6 +10,7 @@ import { page } from "@/lib/page";
 
 // Lazy load all routes for better performance
 const Index = page(() => import("./pages/Index"));
+const RepairQuestions = page(() => import("./pages/RepairQuestions"));
 const Shops = page(() => import("./pages/Shops"));
 const About = page(() => import("./pages/About"));
 const Terms = page(() => import("./pages/Terms"));
@@ -38,6 +39,7 @@ const queryClient = new QueryClient({
 // The pages the build writes out ahead of time.
 const readyMade = [
   [/^\/$/, Index],
+  [/^\/questions(?:\/[^/]+)?\/?$/, RepairQuestions],
   [/^\/shops\/?$/, Shops],
   [/^\/about\/?$/, About],
   [/^\/terms\/?$/, Terms],
@@ -68,6 +70,7 @@ const App = () => (
           <Suspense fallback={<LoadingSpinner />}>
             <Routes>
               <Route path="/" element={<Index />} />
+              <Route path="/questions/:slug?" element={<RepairQuestions />} />
               <Route path="/shops" element={<Shops />} />
               <Route path="/about" element={<About />} />
               <Route path="/terms" element={<Terms />} />
