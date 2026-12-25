@@ -46,7 +46,7 @@ const { codeMeanings, cleanInput } = require('./firstLook.js');
 const { MAX_LINES, cleanQuote, readQuote, forReport } = require('./quoteLines.js');
 const { lookUp, recallSummary, vinNote, recallLines, recallUrl, matchRecalls, withoutUnlistedRecalls, startRecallUpdates, startBulletinUpdates } = require('./officialRecords.js');
 const { lookUpBulletins, bulletinSummary, bulletinLines, bulletinView, withoutUnlistedBulletins } = require('./serviceBulletins.js');
-const { reportBrief } = require('./reportBrief.js');
+const { reportBrief, withOneConfidence } = require('./reportBrief.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
 const { oweRefund, createRefunder } = require('./refunds.js');
 const { queueEmail, mailTransport, createMailer } = require('./emails.js');
@@ -2304,8 +2304,8 @@ Return your response as a comprehensive diagnostic report following this structu
 
   // Return the full analysis text for PDF generation (exact same shape as before)
   return {
-    fullAnalysis: withPriceBasis(withoutUnlistedBulletins(
-      withoutUnlistedRecalls(withoutUncheckedLinks(text, [recallSummary(opts.records), bulletinSummary(opts.records?.bulletins)]), opts.records, customerDataBlock),
+    fullAnalysis: withPriceBasis(withoutUnlistedBulletins(withOneConfidence(
+      withoutUnlistedRecalls(withoutUncheckedLinks(text, [recallSummary(opts.records), bulletinSummary(opts.records?.bulletins)]), opts.records, customerDataBlock)),
       opts.records?.bulletins, customerDataBlock), givenPrices(customerDataBlock, payload)),
     summary: "Comprehensive 15-section diagnostic analysis completed",
     confidence: 0.92,
