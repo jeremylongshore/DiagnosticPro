@@ -135,3 +135,15 @@ test('phone users can choose a second opinion and review a recommendation withou
   await page.getByRole('button', { name:'Edit', exact:true }).click();
   await expect(page.locator('#shop-recommendation')).toHaveValue('Replace the starter');
 });
+
+test('a bad email address is refused beside the field, in view on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('.equipment-choice').first().click();
+  await page.locator('#description').fill('Grinds when starting');
+  await page.locator('#full-name').fill('Test Person');
+  await page.locator('#email').fill('not-an-email');
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  await expect(page.locator('#email-problem')).toBeInViewport();
+  await expect(page.locator('#email')).toBeFocused();
+});

@@ -103,6 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An email address that cannot receive the report link is refused before payment.
+  Form problems now show beside the field instead of in a browser pop-up.
 - A report states one confidence figure for its top cause. Page one and the first
   section could show different percentages, including in two public samples.
 - A page whose first files are lost, as when a phone changes network, reloads

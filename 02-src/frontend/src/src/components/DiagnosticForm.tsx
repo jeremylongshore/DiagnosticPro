@@ -48,6 +48,9 @@ const yearOptions = Array.from({length: latestYear - 1899}, (_, i) => {
   return <SelectItem key={year} value={year}>{year}</SelectItem>;
 });
 
+// The same rule as the server's validateSubmissionPayload.
+const EMAIL = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
+
 export interface FormData {
   equipmentType: string;
   make: string;
@@ -109,6 +112,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
 
   const [hint, setHint] = useState("");
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<{ field: string; text: string } | null>(null);
   const [formData, setFormData] = useState<FormData>(draft || {
     equipmentType: initialEquipmentType || "",
     make: "",
@@ -200,11 +204,13 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
 
   const handleSymptomChange = (symptom: string, checked: boolean) => {
     const newSymptoms = checked ? [...symptoms, symptom] : symptoms.filter((s) => s !== symptom);
+    setProblem(null);
     setSymptoms(newSymptoms);
     setFormData((prev) => ({ ...prev, symptoms: newSymptoms }));
   };
 
   const handleInputChange = (field: string, value: string | string[]) => {
+    setProblem(null);
     setFormData((prev) => ({ ...prev, [field]: value }));
 
     if (field === "equipmentType" && typeof value === "string") {
@@ -293,11 +299,24 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
 
   const preview = { data: formData, reviewOrder, equipment: equipmentTypes.find(type => type.value === equipmentType)?.label };
 
+  /** Say what is missing beside the field it belongs to, and go there. */
+  const stop = (field: string, text: string) => setProblem({ field, text });
+  // After the message is drawn, or a phone stays where it was.
+  useEffect(() => {
+    if (!problem) return;
+    const target = problem.field === "equipment-types"
+      ? document.querySelector<HTMLElement>(".equipment-choice") : document.getElementById(problem.field);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: "center" });
+  }, [problem]);
+  const problemWith = (field: string) => problem?.field === field && (
+    <p id={`${field}-problem`} role="alert" className="text-sm text-destructive">{problem.text}</p>
+  );
+  const invalid = (field: string) => problem?.field === field
+    ? { "aria-invalid": true, "aria-describedby": `${field}-problem` } : {};
+
   const handleSubmit = () => {
-    if (!formData.fullName || !formData.email) {
-      alert("Please fill in your name and email address.");
-      return;
-    }
+    if (!equipmentType) return stop("equipment-types", "Select your equipment type.");
     // Mirror the backend saveSubmission contract, which requires `symptoms`
     // OR `problemDescription`. Without this gate a customer could reach the
     // Stripe payment step with an un-analyzable submission and hit a raw 400
@@ -305,19 +324,17 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
     const hasProblemText = formData.problemDescription.trim().length > 0;
     const hasSymptoms = Array.isArray(formData.symptoms) && formData.symptoms.length > 0;
     if (!hasProblemText && !hasSymptoms && !hasRecommendation) {
-      if (reviewOrder) {
-        alert("Enter the shop’s recommendation or describe what you want checked.");
-        document.getElementById("description")?.focus();
-        return;
-      }
-      alert("Please describe the problem or select at least one symptom before continuing.");
-      return;
+      return stop("description", reviewOrder
+        ? "Enter the shop’s recommendation or describe what you want checked."
+        : "Describe the problem, or select at least one symptom under Add Details.");
     }
-    if (!equipmentType) {
-      alert("Select your equipment type above before continuing.");
-      document.getElementById("equipment-types")?.scrollIntoView?.();
-      return;
+    if (!formData.fullName.trim()) return stop("full-name", "Enter your name.");
+    if (!EMAIL.test(formData.email.trim())) {
+      return stop("email", formData.email.trim()
+        ? "Check this email address. It should look like name@example.com, and we send your report link there."
+        : "Enter your email address. We send your report link there.");
     }
+    setProblem(null);
     const equipmentDetails = (equipmentConfig?.fields || []).flatMap(field => {
       const raw = formData[field.id];
       const values = (Array.isArray(raw) ? raw : [raw]).filter(Boolean);
@@ -327,7 +344,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
       return [`${field.label}: ${labels.join(", ")}`];
     }).concat(formData.locationEnvironment === OTHER && formData.locationOther ? `Where used: ${formData.locationOther}` : []).join(" · ");
     const answer = (value: string) => (value === OTHER ? "" : value.trim());
-    onFormSubmit({ ...formData, make: answer(formData.make), model: answer(formData.model),
+    onFormSubmit({ ...formData, email: formData.email.trim(), make: answer(formData.make), model: answer(formData.model),
       equipmentDetails, reportFocus: reviewOrder ? "work_order" : "diagnosis" });
   };
 
@@ -494,6 +511,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
                     );
                   })}
                 </div>
+                {problemWith("equipment-types")}
               </div>
 
               {/* Make / Model / Year */}
@@ -576,11 +594,13 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
                 </div>}
                 <Textarea
                   id="description"
+                  {...invalid("description")}
                   placeholder={reviewOrder ? "The shop quoted a new starter. What tests support that repair, and is the labor charge reasonable?" : hint || "Describe the problem in detail: sounds, behaviors, and the conditions when it happens."}
                   className="min-h-[100px]"
                   value={formData.problemDescription}
                   onChange={(e) => handleInputChange("problemDescription", e.target.value)}
                 />
+                {problemWith("description")}
               </div>
 
               {reviewOrder && shopFields}
@@ -594,22 +614,26 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
                   <Label htmlFor="full-name">Full Name *</Label>
                   <Input
                     id="full-name"
+                    {...invalid("full-name")}
                     placeholder="Your full name"
                     value={formData.fullName}
                     onChange={(e) => handleInputChange("fullName", e.target.value)}
                     required
                   />
+                  {problemWith("full-name")}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="email">Email Address *</Label>
                   <Input
                     id="email"
+                    {...invalid("email")}
                     type="email"
                     placeholder="your.email@example.com"
                     value={formData.email}
                     onChange={(e) => handleInputChange("email", e.target.value)}
                     required
                   />
+                  {problemWith("email")}
                 </div>
               </div>
 
