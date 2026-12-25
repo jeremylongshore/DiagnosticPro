@@ -145,6 +145,19 @@ test('a discount lowers what the evidence supports and is never questioned', () 
   expect(plan('ask').quote[2].verdict).toBe('supported');
 });
 
+test('a total for the whole job is not repeated as the price of each item', () => {
+  const plan = (quote) => checkPlan({
+    decision: 'hold', headline: 'Wait.', why: '', safety: '', message: 'Please test first.', quote,
+    causes: [{ name: 'Coil', confidence: null, why: '' }],
+    tests: [{ name: 'Swap coils', why: '', how: '', pass: { label: 'Moves', means: '' }, fail: { label: 'Stays', means: '' } }],
+  }, { report: '', customer: buildCustomerDataBlock({ shopQuoteAmount: '1850' }), quotedTotal: '1850' });
+  const line = (item) => ({ item, amount: 1850, verdict: 'ask', ask: 'Why?' });
+  const several = plan([line('Coils'), line('Plugs')]);
+  expect(several.quote.map((q) => q.amount)).toEqual([null, null]);
+  expect(several.money).toEqual({ total: 1850, supported: 0, hold: 1850 });
+  expect(plan([line('Starter')]).quote[0].amount).toBe(1850);
+});
+
 test('the decision covers exactly the confirmed lines, whatever the AI returns', () => {
   const customer = buildCustomerDataBlock({ quoteLines: READ });
   const plan = (quote) => checkPlan({
