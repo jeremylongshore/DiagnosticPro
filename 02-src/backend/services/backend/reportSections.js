@@ -106,4 +106,4 @@ function withoutUncheckedLinks(text, checked = []) {
   }).join('\n');
 }
 
-module.exports = { withoutUncheckedLinks, SECTIONS, parseFullAnalysis, missingSections };
+module.exports = { withoutUncheckedLinks, headingOf, SECTIONS, parseFullAnalysis, missingSections };

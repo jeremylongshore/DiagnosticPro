@@ -67,6 +67,7 @@ export interface FormData {
   modifications: string;
   troubleshootingSteps: string;
   shopQuoteAmount: string;
+  shopLaborRate: string;
   shopRecommendation: string;
   fullName: string;
   email: string;
@@ -127,6 +128,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
     modifications: "",
     troubleshootingSteps: "",
     shopQuoteAmount: "",
+    shopLaborRate: "",
     shopRecommendation: "",
     fullName: "",
     email: "",
@@ -231,6 +233,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
         modifications: "",
         troubleshootingSteps: "",
         shopQuoteAmount: equipmentType ? "" : prev.shopQuoteAmount,
+        shopLaborRate: equipmentType ? "" : prev.shopLaborRate,
         shopRecommendation: equipmentType ? "" : prev.shopRecommendation,
       }));
     } else if (field === "make" && typeof value === "string") {
@@ -263,6 +266,21 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
           value={formData.shopRecommendation}
           onChange={(e) => handleInputChange("shopRecommendation", e.target.value)}
         />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="labor-rate">Shop Labor Rate per Hour (optional)</Label>
+        <Input
+          id="labor-rate"
+          placeholder="$0.00"
+          type="number"
+          min={10}
+          max={1000}
+          step="any"
+          aria-describedby="labor-rate-help"
+          value={formData.shopLaborRate}
+          onChange={(e) => handleInputChange("shopLaborRate", e.target.value)}
+        />
+        <p id="labor-rate-help" className="text-sm text-muted-foreground">Often posted at the counter. Your report uses it for labor costs.</p>
       </div>
     </div>
   );

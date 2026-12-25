@@ -5,6 +5,7 @@
  */
 
 const { quoteBlock } = require('../quoteLines');
+const { laborRate } = require('../priceBasis');
 
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const DEFAULT_MAX_BYTES = 2 * 1024 * 1024; // 2 MiB
@@ -141,7 +142,8 @@ function buildCustomerDataBlock(payload = {}, detectedCodes = [], photoItems = [
     `- Modifications: ${payload.modifications || 'N/A'}`,
     `- Troubleshooting Done: ${payload.troubleshootingSteps || 'N/A'}`,
     `- Shop Quote: ${payload.shopQuoteAmount || 'N/A'}`,
-    `- Shop Recommendation: ${payload.shopRecommendation || 'N/A'}`
+    `- Shop Recommendation: ${payload.shopRecommendation || 'N/A'}`,
+    ...(laborRate(payload.shopLaborRate) ? [`- Shop Labor Rate: $${laborRate(payload.shopLaborRate)} per hour. Use this rate for every labor estimate and show hours times rate.`] : [])
   ].join('\n');
 
   const evidenceBlocks = [

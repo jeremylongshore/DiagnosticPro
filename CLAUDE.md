@@ -237,7 +237,8 @@ route, waits as `uploaded`, and is transcribed after payment (`transcribe` in
 so. The customer can also have it read before payment (`quoteLines.js`); that costs
 about a cent a page, so `quoteReadLimiters` caps it per visitor and site-wide, and
 the text is kept so payment does not read it again. Confirmed lines are
-`payload.quoteLines`; what we read is `payload.quoteRead`. The report prompt gets
+`payload.quoteLines`; what we read is `payload.quoteRead`. `priceBasis.js` marks every
+price the customer did not give us as "est." after the AI replies. The report prompt gets
 the lines only when they differ from the page (`forReport`), because repeating
 them did not help the report. `savePlan` always gets them and judges exactly those.
 The evidence token is scoped to a submission,

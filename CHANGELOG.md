@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Every price in a report says what it is based on. A price from the customer's quote
+  or details is left as it is; any other is marked “est.” as our AI's estimate, and
+  the cost section explains the mark. An optional shop labor rate is used for the
+  labor costs.
 - Reports for road vehicles list up to three manufacturer service bulletins that
   describe the reported problem, each linked to its document at NHTSA. They come
   from a weekly copy of NHTSA's files. A bulletin whose document cannot be opened

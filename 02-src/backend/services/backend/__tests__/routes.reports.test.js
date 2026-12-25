@@ -40,6 +40,7 @@ jest.mock('openai', () =>
 
 const request = require('supertest');
 const { withoutUncheckedLinks } = require('../reportSections.js');
+const { withPriceBasis } = require('../priceBasis.js');
 const { recallSummary } = require('../officialRecords.js');
 const app = require('../index.js');
 const { reportKey, replaceReportKey, holdsKey, pdfUrls } = require('../reportLinks.js');
@@ -233,7 +234,7 @@ describe('POST /analyzeDiagnostic (mock LLM full run)', () => {
     // Attribution survives the run (the old INSERT OR REPLACE nulled model)
     expect(analysis.model).toBe('gpt-4o');
     expect(analysis.framework_version).toBe('v2.0');
-    expect(analysis.full_analysis).toBe(withoutUncheckedLinks(CANNED_REPORT, [recallSummary({ status: 'unverified', reason: 'not_covered' })]));
+    expect(analysis.full_analysis).toBe(withPriceBasis(withoutUncheckedLinks(CANNED_REPORT, [recallSummary({ status: 'unverified', reason: 'not_covered' })]), new Set()));
 
     const pdfPath = path.join(process.env.REPORTS_DIR, `${analyzedId}.pdf`);
     expect(fs.existsSync(pdfPath)).toBe(true);
