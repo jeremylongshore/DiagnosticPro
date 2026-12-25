@@ -14,6 +14,7 @@ test.each([
   ['rvs', 'Propane leak at the stove', /Leave, then call/],
   ['hvac', 'The breaker keeps tripping', /Don’t reset it/],
   ['semi-trucks', 'Low oil pressure light came on', /shut the engine off/],
+  ['semi-trucks', 'SPN 3251 FMI 0', /most severe level/],
   ['motorcycles', 'It dies while riding', /stay off fast roads/],
   ['farm-ag', 'Smoke from the dash', /switch it off/],
   ['power-tools', 'Battery is swollen', /stop using and charging/],
@@ -28,6 +29,7 @@ test('a symptom tick box alone is enough for a warning', () => {
 test('ordinary problems raise no alarm', () => {
   expect(warned('automotive', 'The radio has no sound')).toBe('');
   expect(warned('hvac', 'The upstairs rooms stay warm')).toBe('');
+  expect(warned('semi-trucks', 'SPN 3216 FMI 10')).toBe('');
 });
 
 test('the shop’s own recommendation decides the test first', () => {
