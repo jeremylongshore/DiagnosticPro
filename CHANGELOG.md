@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The front-page starter comes apart once and its parts can be picked: each shows
+  a common complaint and what to ask the shop, and can start the form. The
+  marine, semi and HVAC pages have their own machine, headline and sample.
+- A preview of the report fills in beside the form while the customer types. The
+  parts our AI writes stay blank until payment.
+
 - The car repair question guide answers 40 owner questions with public references, checks to discuss with a shop and related questions.
 
 - Three full sample reports (semi, outboard, home AC) open from the front page
