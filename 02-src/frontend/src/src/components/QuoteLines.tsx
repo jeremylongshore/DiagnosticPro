@@ -3,7 +3,7 @@ import { Loader2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { readQuote, saveQuote, type ShopQuote } from "@/services/evidence";
 
-const MAX_LINES = 25;
+const MAX_LINES = 40;
 
 interface Row { id: number; item: string; amount: string }
 interface QuoteLinesProps { submissionId: string; evidenceToken: string; hasWorkOrder: boolean }
@@ -11,20 +11,29 @@ interface QuoteLinesProps { submissionId: string; evidenceToken: string; hasWork
 const money = (value: number) => value.toLocaleString("en-US", { style: "currency", currency: "USD" });
 const typed = (value: number | null) => (value === null ? "" : value.toFixed(2));
 
-/** Dollars from what was typed; null when blank, NaN when it is not a price. */
+/** Dollars from what was typed, below zero for a discount; null when blank, NaN when it is not a price. */
 function parseAmount(value: string): number | null {
   const plain = value.replace(/[$,\s]/g, "");
   if (!plain) return null;
-  return /^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(plain) && Number(plain) > 0 ? Number(plain) : NaN;
+  return /^-?(\d+\.?\d{0,2}|\.\d{1,2})$/.test(plain) && Number(plain) !== 0 ? Number(plain) : NaN;
 }
 
-/** Whether the lines add up to the total, once every price is known. */
+/** Phone number pads have no minus key, so a discount gets the full keyboard. */
+const isDiscount = (row: Row) => row.amount.startsWith("-") || /discount|coupon|credit|rebate/i.test(row.item);
+
+/**
+ * Whether the lines add up to the total. A blank price can explain a sum that is
+ * too low, never one that is too high. In real paperwork every misread price
+ * showed up here.
+ */
 function sumNote(rows: Row[], total: string): string {
   const amounts = rows.filter((row) => row.item.trim()).map((row) => parseAmount(row.amount));
   const quoted = parseAmount(total);
-  if (!amounts.length || !amounts.every(Boolean)) return "";
-  const sum = Math.round(amounts.reduce<number>((all, amount) => all + (amount as number), 0) * 100) / 100;
+  if (!amounts.some(Boolean) || amounts.some(Number.isNaN)) return "";
+  const blanks = amounts.filter((amount) => amount === null).length;
+  const sum = Math.round(amounts.reduce<number>((all, amount) => all + (amount ?? 0), 0) * 100) / 100;
   if (!quoted) return `These items add up to ${money(sum)}.`;
+  if (blanks && sum < quoted) return `The prices so far add up to ${money(sum)} of ${money(quoted)}. ${blanks === 1 ? "One item has" : `${blanks} items have`} no price.`;
   return sum === quoted ? `These items add up to the total, ${money(sum)}.`
     : `These items add up to ${money(sum)}, but the total is ${money(quoted)}. Check for a missed item, a wrong price or a discount.`;
 }
@@ -116,7 +125,7 @@ export const QuoteLines = ({ submissionId, evidenceToken, hasWorkOrder }: QuoteL
               <li key={r.id}>
                 <textarea aria-label={`Item ${i + 1}`} value={r.item} rows={1} maxLength={100} placeholder="Brake pads"
                   onChange={(event) => edit(r.id, { item: event.target.value })} />
-                <input aria-label={`Price of item ${i + 1}`} value={r.amount} inputMode="decimal" placeholder="0.00" aria-invalid={bad(r.amount)}
+                <input aria-label={`Price of item ${i + 1}`} value={r.amount} inputMode={isDiscount(r) ? "text" : "decimal"} placeholder="0.00" aria-invalid={bad(r.amount)}
                   onChange={(event) => edit(r.id, { amount: event.target.value })} />
                 <button type="button" aria-label={`Remove item ${i + 1}`}
                   onClick={() => { setRows(rows.filter((other) => other.id !== r.id)); changed(); list.current?.focus(); }}>

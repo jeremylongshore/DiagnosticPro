@@ -32,6 +32,14 @@ test('nothing is read until asked, then the customer corrects and confirms the i
   await expect(panel.getByLabel('Price of item 2')).toHaveValue('');
   await expect(panel).toContainText('couldn’t read one page');
 
+  await expect(panel).toContainText('add up to $3,961.30 of $5,033.30. One item has no price');
+  await panel.getByLabel('Price of item 1').fill('6650');
+  await expect(panel).toContainText('add up to $6,961.30, but the total is $5,033.30');
+  await panel.getByLabel('Price of item 1').fill('5650');
+  await panel.getByLabel('Price of item 2').fill('-928');
+  await expect(panel).toContainText('add up to the total, $5,033.30');
+  await panel.getByLabel('Price of item 1').fill('3650');
+
   await panel.getByLabel('Price of item 2').fill('1,0x');
   await panel.getByRole('button', { name: 'These match my quote' }).click();
   await expect(panel.getByRole('alert')).toContainText('isn’t a number');

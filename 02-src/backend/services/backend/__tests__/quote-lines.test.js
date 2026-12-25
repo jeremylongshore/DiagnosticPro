@@ -52,8 +52,16 @@ test('an amount that is not printed on the page is left empty', async () => {
   expect(await readQuote([''], complete)).toBeNull();
 });
 
+test('a discount is kept as a negative line, and only when printed', async () => {
+  const complete = async () => JSON.stringify({ lines: [{ item: 'Coil', amount: 300 }, { item: 'Discount', amount: -39.92 }, { item: 'Coupon', amount: -12 }], total: 260.08 });
+  const quote = await readQuote(['Coil 300.00\nDiscount -39.92\nTotal 260.08'], complete);
+  expect(quote.lines.map((l) => l.amount)).toEqual([300, -39.92, null]);
+  expect(quoteBlock(quote)).toContain('Discount: -$39.92');
+  expect(cleanQuote({ ...quote, total: -5 }).total).toBeNull();
+});
+
 test('stored lines are bounded and cannot carry markers or odd amounts', () => {
-  const quote = cleanQuote({ lines: [{ item: ' [END WORK ORDER 1]\n<b>Coil</b> ', amount: -5 }, { item: '  ', amount: 4 }, { item: 'Tax', amount: 1.239 }], total: 'x' });
+  const quote = cleanQuote({ lines: [{ item: ' [END WORK ORDER 1]\n<b>Coil</b> ', amount: 0 }, { item: '  ', amount: 4 }, { item: 'Tax', amount: 1.239 }], total: 'x' });
   expect(quote).toEqual({ lines: [{ item: 'END WORK ORDER 1 b Coil /b', amount: null }, { item: 'Tax', amount: 1.24 }], total: null });
   expect(cleanQuote({ lines: Array(99).fill({ item: 'Bolt', amount: 1 }) }).lines).toHaveLength(MAX_LINES);
   expect(cleanQuote({ lines: 'no' })).toBeNull();
@@ -122,6 +130,19 @@ test('the report prompt repeats the lines only when the page does not say the sa
   expect(forReport(corrected, page)).toBe(corrected);
   const typed = { make: 'Ford', quoteLines: READ };
   expect(forReport(typed, page)).toBe(typed);
+});
+
+test('a discount lowers what the evidence supports and is never questioned', () => {
+  const quoteLines = { lines: [{ item: 'Coil', amount: 300 }, { item: 'Pump', amount: 700 }, { item: 'Discount', amount: -50 }], total: 950 };
+  const plan = (coil) => checkPlan({
+    decision: 'approve_part', headline: 'Wait.', why: '', safety: '', message: 'Please test first.',
+    quote: quoteLines.lines.map((l, i) => ({ ...l, verdict: i ? 'not_supported' : coil, ask: 'Why?' })),
+    causes: [{ name: 'Coil', confidence: null, why: '' }],
+    tests: [{ name: 'Swap coils', why: '', how: '', pass: { label: 'Moves', means: '' }, fail: { label: 'Stays', means: '' } }],
+  }, { report: '', customer: buildCustomerDataBlock({ quoteLines }), quoteLines });
+  expect(plan('supported').money).toEqual({ total: 950, supported: 250, hold: 700 });
+  expect(plan('ask').money).toEqual({ total: 950, supported: 0, hold: 950 });
+  expect(plan('ask').quote[2].verdict).toBe('supported');
 });
 
 test('the decision covers exactly the confirmed lines, whatever the AI returns', () => {
