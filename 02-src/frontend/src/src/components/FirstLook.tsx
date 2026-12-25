@@ -4,7 +4,7 @@ import { hasProblem, ROAD, safetyWarnings, testToAskFor } from "@/lib/firstLook"
 import { CHECK_VIN, Item, warning } from "./OfficialRecalls";
 import type { FormData } from "./DiagnosticForm";
 
-const CODE = /\b[PU][0-3][0-9A-F]{3}\b|\bSPN\s*[:#]?\s*\d{1,6}[\s,/:-]*FMI\s*[:#]?\s*\d{1,2}\b/gi;
+const CODE = /\b[PU][0-3][0-9A-F]{3}\b|\bSPN\s*[:#]?\s*\d{1,6}\b(?:[\s,/:-]*FMI\s*[:#]?\s*\d{1,2}\b)?/gi;
 const known = (value: string) => (value && value !== "other" ? value.trim() : "");
 
 /** What to look up, or null while there is too little. Only codes leave the description. */
