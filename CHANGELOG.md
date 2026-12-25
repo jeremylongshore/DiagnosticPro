@@ -103,6 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Payment is paused while the AI account is out of credit or locked out, because no
+  report can be written then. The owner is alerted once a day until it is fixed.
 - An email address that cannot receive the report link is refused before payment.
   Form problems now show beside the field instead of in a browser pop-up.
 - A report states one confidence figure for its top cause. Page one and the first

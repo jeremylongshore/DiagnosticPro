@@ -246,6 +246,10 @@ them did not help the report. `savePlan` always gets them and judges exactly tho
 The evidence token is scoped to a submission,
 hashed at rest, and mutations are rejected after payment.
 
+`/saveSubmission` answers 503 `REPORTS_PAUSED` while the AI account is out of credit or
+locked out (`aiCheck.js`), so no pay button appears. A timeout or rate limit does not
+pause orders. `scripts/order-alerts.js` tells the owner once a day.
+
 A report opens only with its key (`reportLinks.js`). `/checkout/session` returns
 the key for a paid session, and customers keep it as `/report/<id>#<key>`. For a
 lost link run `node scripts/report-link.js <id>` in the container; `--replace`

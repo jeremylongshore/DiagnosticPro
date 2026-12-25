@@ -249,7 +249,9 @@ describe('checkout success contract (child process with fake stripe SDK)', () =>
         DB_PATH: path.join(childTmp, 'child.db'),
         REPORTS_DIR: path.join(childTmp, 'reports'),
         NODE_ENV: 'test',
-        // No LLM env needed: this child only exercises saveSubmission +
+        // Nothing answers here, so the credit check cannot reach a real provider.
+        LLM_BASE_URL: 'http://127.0.0.1:9',
+        // This child only exercises saveSubmission +
         // checkout-session creation — analysis is never triggered.
         STRIPE_SECRET_KEY: 'sk_test_placeholder_preload_fake'
       },
