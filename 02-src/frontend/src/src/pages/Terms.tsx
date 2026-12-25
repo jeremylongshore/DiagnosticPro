@@ -30,7 +30,12 @@ const Terms = () => {
             <h2 className="text-2xl font-semibold mb-4">3. Payment Terms</h2>
             <p>
               Payment for diagnostic analysis is $4.99 per submission. All payments are processed
-              securely through Stripe. Payments are non-refundable once the analysis is delivered.
+              securely through Stripe.
+            </p>
+            <p>
+              <strong>Money-back promise.</strong> If we cannot deliver your report, we refund your
+              full payment automatically. If you are not satisfied with a report we delivered, email
+              support@diagnosticpro.io within 30 days of payment and we will refund it in full.
             </p>
           </section>
 
@@ -46,8 +51,10 @@ const Terms = () => {
           <section>
             <h2 className="text-2xl font-semibold mb-4">5. Data Usage</h2>
             <p>
-              The information you provide will be used solely for generating your diagnostic
-              analysis. We may retain anonymized data for service improvement purposes.
+              We use the information you provide to produce your report, contact you about your order
+              and run the service. The{" "}
+              <a href="/privacy" className="underline">Privacy Policy</a> explains what we collect and
+              who receives it.
             </p>
           </section>
 

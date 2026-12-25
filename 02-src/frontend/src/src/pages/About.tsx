@@ -25,7 +25,7 @@ const faq = [
   {
     question: "What does it cost and are there contracts?",
     answer:
-      "A diagnostic report costs $4.99 as a one-time payment, with no subscription or long-term contract. Under the current terms, payment becomes non-refundable once the analysis is delivered.",
+      "A diagnostic report costs $4.99 as a one-time payment, with no subscription or long-term contract. If we cannot deliver your report, we refund you automatically. If you are not satisfied, ask within 30 days for a full refund.",
   },
   {
     question: "How does DiagnosticPro relate to Intent Solutions?",
@@ -431,7 +431,7 @@ const About = () => {
                       Contract Terms
                     </th>
                     <td className="py-4 text-muted-foreground">
-                      One-time purchase; no subscription; non-refundable after analysis delivery
+                      One-time purchase; no subscription; full refund on request within 30 days
                     </td>
                   </tr>
                   <tr>

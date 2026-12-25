@@ -62,6 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The refund promise appears beside the pay button, and Privacy, Terms and About
+  now match it and describe what is sent to the AI provider.
 - "Share with Mechanic", which sent the owner's private link, is replaced by a
   shop screen and printed sheet without prices or contact details.
 - Phone photos of any size are shrunk before the size check, and attachments

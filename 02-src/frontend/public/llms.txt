@@ -35,7 +35,7 @@ Operator: DiagnosticPro is built and operated by Intent Solutions (intentsolutio
 
 ## Policies and contact
 
-- [Terms of service](https://diagnosticpro.io/terms): Terms for AI-assisted equipment diagnostic reports. Under the current terms, payment is non-refundable once the analysis is delivered.
+- [Terms of service](https://diagnosticpro.io/terms): Terms for AI-assisted equipment diagnostic reports. If a report cannot be delivered, payment is refunded automatically; a full refund is available on request within 30 days.
 - [Privacy policy](https://diagnosticpro.io/privacy): How diagnostic submissions, payments and optional photo evidence are handled.
 - [Acceptable use](https://diagnosticpro.io/acceptable-use): Rules for diagnostic requests and report access.
 - Support: support@diagnosticpro.io

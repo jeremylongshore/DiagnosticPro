@@ -6,7 +6,8 @@ const Privacy = () => {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="container mx-auto px-4 py-16 max-w-4xl">
-        <h1 className="text-4xl font-bold mb-8">Privacy Policy</h1>
+        <h1 className="text-4xl font-bold mb-2">Privacy Policy</h1>
+        <p className="text-muted-foreground mb-8">Effective December 25, 2026</p>
 
         <div className="prose prose-lg max-w-none space-y-6">
           <section>
@@ -24,6 +25,9 @@ const Privacy = () => {
                 submission, JPEG/PNG/WebP, shrunk on your device before upload). Photo attachments are entirely optional; you
                 can complete a purchase without ever attaching an image.
               </li>
+              <li><strong>Optional documents</strong> such as a work order or estimate, as a file or a photo. We store the document and the text we read from it.</li>
+              <li><strong>Your unfinished form</strong> is kept in your browser tab so a refresh does not lose it. It clears when you close the tab or finish an order.</li>
+              <li><strong>Recall and code lookups</strong> run while you fill in the form, before you submit it. Our server receives the machine type, make, model, year, VIN if you entered one, and any trouble codes. That lookup does not include your name, email or description, and we do not store it.</li>
             </ul>
           </section>
 
@@ -33,28 +37,28 @@ const Privacy = () => {
             <ul className="list-disc pl-6 space-y-2">
               <li>Generate your AI diagnostic analysis</li>
               <li>Provide access to your report after payment</li>
+              <li>Email you about your order: payment received, report ready, or refunded</li>
               <li>Process payments securely</li>
               <li>Measure how visitors find us with self-hosted Umami. We also save a source category with a submission and record when the server sends the report. The category can stay in your browser tab for 30 minutes. It contains no referring URL or search terms.</li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">3. Photo Evidence and AI Vision Processing</h2>
+            <h2 className="text-2xl font-semibold mb-4">3. What We Send to the AI Provider</h2>
             <p>
-              If you choose to attach photos, they are processed by an AI vision provider (OpenAI&apos;s
-              GPT-4o multimodal model, configured via our self-hosted environment) to extract a caption
-              and any visible printed text (for example, an error code on a dashboard). The caption and
-              text are fused into your diagnostic report; the AI only describes what is visible and never
-              diagnoses beyond the image.
+              OpenAI&apos;s models write your report and read your photos. After you pay, we send them
+              the equipment details, serial number, problem description, location and shop quote you
+              entered, plus any photos and the text of any documents you attached. We do not send the
+              name, email or phone number you typed in the form. If those appear in a photo or
+              document, they are sent with it, so cover anything you do not want read.
             </p>
             <p>
-              Attached photos are stored privately on a self-hosted volume alongside your submission. They
+              Attached photos and documents are stored privately on our own server with your submission. They
               are <strong>not</strong> publicly served — there is no public URL, no listing endpoint, and
-              no CDN. They are never shared with third parties other than the configured AI vision
-              provider for captioning purposes.
+              no CDN. They are not shared with anyone except the AI provider, for the purpose above.
             </p>
             <p>
-              You may delete any attached photo at any time before payment. After payment, the photos
+              You may delete any attached photo or document at any time before payment. After payment, they
               become part of the locked submission record and can only be removed by emailing
               privacy@diagnosticpro.io with your submission ID.
             </p>
@@ -75,9 +79,8 @@ const Privacy = () => {
             <h2 className="text-2xl font-semibold mb-4">5. Data Sharing</h2>
             <p>
               We do not sell, trade, or rent your personal information to third parties. We may
-              share anonymized, aggregated data for analytical purposes. The only third party that
-              ever sees your raw photo is the configured AI vision provider used solely to generate
-              the caption described in Section 3.
+              share anonymized, aggregated data for analytical purposes. The only outside company that
+              receives your photos and documents is the AI provider described in Section 3.
             </p>
           </section>
 
@@ -88,7 +91,8 @@ const Privacy = () => {
               purposes. You may request deletion of your data at any time by contacting us.
               Photo attachments for unpaid submissions are automatically purged after 48 hours.
               Photo attachments tied to paid submissions are retained for the life of the
-              submission record and removed on request.
+              submission record and removed on request. Copies in our backups are deleted later, when
+              those backups expire.
             </p>
           </section>
 
@@ -97,8 +101,9 @@ const Privacy = () => {
             <p>We use third-party services including:</p>
             <ul className="list-disc pl-6 space-y-2">
               <li>Stripe for payment processing</li>
-              <li>Email delivery services for sending reports</li>
-              <li>OpenAI (gpt-5.4 for the diagnostic report and gpt-4o for optional photo captioning)</li>
+              <li>An email provider for sending order emails</li>
+              <li>OpenAI for writing the report and reading photos and documents</li>
+              <li>NHTSA, a US government agency, for decoding the part of a VIN that describes the model. We never send it the check digit or serial number.</li>
             </ul>
           </section>
 
