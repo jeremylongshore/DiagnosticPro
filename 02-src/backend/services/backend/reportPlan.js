@@ -53,10 +53,12 @@ function money(quote, quotedTotal) {
   const sum = (lines) => Math.round(lines.reduce((total, line) => total + line.amount, 0) * 100) / 100;
   const total = quotedTotal ?? (listed.length && listed.length === quote.length ? sum(listed) : null);
   if (!total || sum(listed) > total + 0.005) return null;
-  const supported = sum(listed.filter((line) => line.verdict === 'supported'));
+  // A discount comes off what is supported first, never below zero.
+  const supported = Math.max(0, sum(listed.filter((line) => line.verdict === 'supported' || line.amount < 0)));
   return { total, supported, hold: Math.round((total - supported) * 100) / 100 };
 }
 
+const DISCOUNT = { verdict: 'supported', ask: 'A discount. Check that it is on the final bill.' };
 const UNJUDGED = 'What test result shows this is needed?';
 
 /** The customer's own lines, each with the verdict the AI gave that line. */
@@ -64,6 +66,7 @@ function judgeLines(confirmed, judged) {
   const key = (q) => `${q.item.toLowerCase()}|${q.amount}`;
   const inOrder = judged.length === confirmed.length;
   return confirmed.map((line, i) => {
+    if (line.amount < 0) return { ...line, ...DISCOUNT };
     const found = judged.find((q) => key(q) === key(line)) || (inOrder && judged[i].amount === line.amount ? judged[i] : null);
     return { ...line, verdict: found?.verdict || 'ask', ask: found ? found.ask : UNJUDGED };
   });
@@ -87,7 +90,7 @@ function checkPlan(raw, { report, customer, quotedTotal, quoteLines }) {
   const confirmed = cleanQuote(quoteLines);
   const judged = raw.quote.slice(0, MAX_LINES).map((q) => ({
     item: clean(q?.item, 100),
-    amount: typeof q?.amount === 'number' && q.amount > 0 && given.has(q.amount) ? q.amount : null,
+    amount: typeof q?.amount === 'number' && q.amount !== 0 && given.has(Math.abs(q.amount)) ? q.amount : null,
     verdict: verdicts.includes(q?.verdict) ? q.verdict : 'ask',
     ask: clean(q?.ask, 240),
   })).filter((q) => q.item);

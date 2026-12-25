@@ -1890,7 +1890,7 @@ async function savePlan(job, payload, report) {
     const customer = buildCustomerDataBlock(payload, extractDiagnosticCodes(payload),
       rows.filter((r) => r.kind === 'photo').map((r) => toPhotoItem(r.derived)),
       rows.filter((r) => r.kind !== 'photo').map((r) => ({ kind: r.kind, label: r.original_name, text: r.derived.text })));
-    const plan = await makePlan({ complete: shortCompletion({ maxTokens: 4096, timeout: 60_000 }), report, customer, quotedTotal: payload.shopQuoteAmount, quoteLines: payload.quoteLines });
+    const plan = await makePlan({ complete: shortCompletion({ maxTokens: 6000, timeout: 60_000 }), report, customer, quotedTotal: payload.shopQuoteAmount, quoteLines: payload.quoteLines });
     if (!plan) throw new Error('The plan did not pass its checks');
     if (ownsJob(db, job)) db.prepare('UPDATE analyses SET plan = ? WHERE id = ?').run(JSON.stringify(plan), submissionId);
     logStructured({ phase: 'reportPlan', status: 'ok', reqId, submissionId, tests: plan.tests.length, quoteLines: plan.quote.length });

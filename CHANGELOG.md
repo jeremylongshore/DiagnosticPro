@@ -25,7 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   files nor the customer is removed.
 - Customers can have the items read off a photographed or attached work order
   before they pay, correct them, or type them in. The report then judges each item
-  they confirmed. A price that is not printed on the page is left blank. Reading
+  they confirmed, up to 40, with discounts as negative prices. A price that is not
+  printed on the page is left blank, and the screen says when the prices do not add
+  up to the total. Reading
   happens only when asked, and is limited per visitor and for the whole site.
 - A free first look appears in the form before any name or payment: safety
   warnings, official recalls, what trouble codes mean and one test to ask for.
