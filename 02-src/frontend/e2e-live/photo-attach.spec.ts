@@ -13,6 +13,7 @@
 //   pnpm exec playwright test --project=live-journey e2e-live/photo-attach.spec.ts
 
 import { test, expect } from '@playwright/test';
+import { completeFreeCheckout } from './free-checkout';
 import { getSignedUrls, reportKeyFor } from './report-access';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,6 +23,8 @@ import { DEFAULT_SEED, type SeedCase } from './fixtures/seed-cases';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..', '..');
 const FIXTURE_PHOTO = path.join(HERE, 'fixtures', 'dash-P0301.jpg');
+// A made-up estimate. Its prices appear nowhere else in the order.
+const FIXTURE_WORK_ORDER = path.join(HERE, 'fixtures', 'work-order.jpg');
 const RESULTS_DIR = path.join(REPO_ROOT, 'tests', 'live');
 const RUN_EPOCH = Date.now();
 
@@ -161,6 +164,14 @@ test('P1-01 form submit + photo attach -> submission pending + 1 evidence row', 
   evidenceId = uploadBody.evidence?.id ?? '';
   expect(evidenceId).toMatch(/^ev_/);
 
+  // Photograph the work order too. It is transcribed after payment.
+  await page.getByTestId('document-attach-camera').click();
+  const [orderRes] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/document') && r.request().method() === 'POST', { timeout: 30_000 }),
+    page.setInputFiles('[data-testid="document-attach-camera-input"]', FIXTURE_WORK_ORDER),
+  ]);
+  expect(orderRes.status()).toBe(201);
+
   // Verify the evidence row exists server-side.
   const listRes = await page.request.get(`/evidence/${encodeURIComponent(submissionId)}`, {
     headers: { 'x-evidence-token': evidenceToken }
@@ -190,28 +201,7 @@ test('P1-03 hosted checkout completes free (coupon) and redirects to /success', 
   test.skip(!checkoutUrl, 'no checkout from P1-02');
   test.setTimeout(180_000);
 
-  await page.goto(checkoutUrl, { waitUntil: 'domcontentloaded' });
-  const emailField = page.locator('#email');
-  if (await emailField.count()) await emailField.fill((test as unknown as { email: string }).email);
-  const cardNumber = page.locator('#cardNumber');
-  if ((await cardNumber.count()) && (await cardNumber.isVisible().catch(() => false))) {
-    const cardRadio = page.locator('#payment-method-accordion-item-title-card');
-    if ((await cardRadio.count()) && !(await cardRadio.isChecked())) await cardRadio.click();
-    await cardNumber.fill('4242 4242 4242 4242');
-    await page.locator('#cardExpiry').fill('12 / 34');
-    await page.locator('#cardCvc').fill('123');
-    const name = page.locator('#billingName');
-    if (await name.count()) await name.fill(seed.fullName);
-    const zip = page.locator('#billingPostalCode');
-    if (await zip.count()) await zip.fill('30301');
-  }
-  const submit = page.locator('[data-testid="hosted-payment-submit-button"]');
-  if (await submit.count()) {
-    await submit.click();
-  } else {
-    await page.getByRole('button', { name: /pay|submit|start|complete/i }).first().click();
-  }
-  await page.waitForURL(/\/success\?session_id=cs_/, { timeout: 90_000 });
+  await completeFreeCheckout(page, checkoutUrl, (test as unknown as { email: string }).email);
   ev('P1-03', { redirectedTo: new URL(page.url()).pathname + new URL(page.url()).search });
 });
 
@@ -295,4 +285,36 @@ test('P1-05 PDF download + text contains photo-evidence citation', async ({ requ
   // gpt-4o should describe it; either the literal "P0301" appears OR a clear
   // "photo" reference. We assert at least 1 hit.
   expect(hits.length).toBeGreaterThanOrEqual(1);
+
+  // Only the photographed estimate has these, so the report must have read it.
+  const estimateHits = ['318.75', '146.20', '147.45', '612.40', 'BG-44K'].filter((m) => pdfText.includes(m));
+  ev('P1-05', { estimateHits });
+  expect(estimateHits.length).toBeGreaterThanOrEqual(1);
+});
+
+test('P1-06 the private link opens the live report, and the shop link shows only the tests', async ({ browser, request }, testInfo) => {
+  test.skip(!PAY_READY, PAY_BLOCKED);
+  test.skip(!submissionId, 'no submission');
+  const owner = await browser.newPage({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  await owner.goto(`/report/${submissionId}#${await reportKeyFor(request, checkoutSessionId)}`);
+  await expect(owner.locator('.live-report h1')).toBeVisible();
+  await expect(owner.locator('.next-test')).toBeInViewport({ ratio: 1 });
+  const amounts = (await owner.locator('.quote').innerText()).match(/\$[\d,.]+/g) ?? [];
+  expect(amounts).toContain('$318.75');
+  await owner.screenshot({ path: testInfo.outputPath('live-report.png'), fullPage: true });
+
+  await owner.getByRole('button', { name: 'Copy shop link' }).click();
+  await expect(owner.getByText('Shop link copied.')).toBeVisible();
+  const shopUrl = await owner.evaluate(() => navigator.clipboard.readText());
+  const shop = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await shop.goto(shopUrl);
+  await expect(shop.getByRole('heading', { level: 1 })).toContainText('Please run these tests');
+  expect(await shop.locator('body').innerText()).not.toMatch(/\$|@|318\.75/);
+  await shop.screenshot({ path: testInfo.outputPath('shop.png'), fullPage: true });
+
+  await owner.getByRole('button', { name: 'Turn off shop link' }).click();
+  await expect(owner.getByText('The shop link is off.')).toBeVisible();
+  await shop.reload();
+  await expect(shop.getByRole('heading', { level: 1 })).toHaveText('This link is turned off.');
+  ev('P1-06', { amounts });
 });

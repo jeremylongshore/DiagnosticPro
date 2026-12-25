@@ -4,14 +4,15 @@ import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import HowItWorks from "@/components/HowItWorks";
 import DiagnosticForm from "@/components/DiagnosticForm";
-import SuccessStories from "@/components/SuccessStories";
+import SampleReports from "@/components/SampleReports";
 import Pricing from "@/components/Pricing";
 import Footer from "@/components/Footer";
 import type { FormData } from "@/components/DiagnosticForm";
 import { loadDraft } from "@/lib/draft";
+import { load } from "@/lib/page";
 
-const DiagnosticReview = lazy(() => import("@/components/DiagnosticReview"));
-const PaymentSuccess = lazy(() => import("@/components/PaymentSuccess"));
+const DiagnosticReview = lazy(() => load(() => import("@/components/DiagnosticReview")));
+const PaymentSuccess = lazy(() => load(() => import("@/components/PaymentSuccess")));
 
 const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
   const [currentStep, setCurrentStep] = useState<"form" | "review" | "success">("form");
@@ -22,13 +23,21 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
     return !initialEquipmentType || !type || type === initialEquipmentType ? draft : null;
   });
   const [reviewOrder, setReviewOrder] = useState(saved?.reviewOrder ?? false);
+  // The problem picked from the machine picture, on its way into the form.
+  const [picked, setPicked] = useState<{ problem: string }>();
   const [formData, setFormData] = useState<FormData | null>(saved?.formData ?? null);
 
   // The browser may resolve a footer link before this lazy route mounts.
   useEffect(() => {
     const target = window.location.hash.slice(1);
-    if (["walkthrough", "how-it-works", "examples", "pricing", "shops"].includes(target)) {
-      document.getElementById(target)?.scrollIntoView();
+    if (["diagnostic-form", "walkthrough", "how-it-works", "examples", "pricing", "shops"].includes(target)) {
+      // Images still loading can interrupt a smooth scroll or push the target down.
+      const jump = () => document.getElementById(target)?.scrollIntoView({ behavior: "instant" });
+      jump();
+      if (document.readyState !== "complete") {
+        window.addEventListener("load", jump, { once: true });
+        return () => window.removeEventListener("load", jump);
+      }
     }
   }, []);
 
@@ -50,8 +59,10 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
   return (
     <div className="min-h-screen bg-background">
       <Header showPartner={false} localSections />
-      {currentStep === "form" && <Hero onStart={review => {
+      <main>
+      {currentStep === "form" && <Hero equipmentType={initialEquipmentType} onStart={(review, problem) => {
         setReviewOrder(review);
+        if (problem) setPicked({ problem });
         requestAnimationFrame(() => {
           const form = document.getElementById("diagnostic-form");
           form?.focus({ preventScroll: true });
@@ -60,7 +71,7 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
       }} />}
 
       {/* Product surface first — form is the product */}
-      {currentStep === "form" && <DiagnosticForm reviewOrder={reviewOrder} onChangeReview={setReviewOrder} initialEquipmentType={initialEquipmentType} draft={formData} onFormSubmit={handleFormSubmit} />}
+      {currentStep === "form" && <DiagnosticForm picked={picked} reviewOrder={reviewOrder} onChangeReview={setReviewOrder} initialEquipmentType={initialEquipmentType} draft={formData} onFormSubmit={handleFormSubmit} />}
 
       <Suspense fallback={<p role="status" className="min-h-screen p-12">Loading report details…</p>}>
         {currentStep === "review" && formData && (
@@ -75,8 +86,9 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
       </Suspense>
 
       <HowItWorks />
-      <SuccessStories />
+      <SampleReports />
       <Pricing />
+      </main>
       <Footer localSections />
     </div>
   );

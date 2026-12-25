@@ -22,6 +22,7 @@
 // Customer email defaults to jeremy@intentsolutions.io (override with DPRO_TEST_EMAIL).
 
 import { test, expect } from '@playwright/test';
+import { completeFreeCheckout } from './free-checkout';
 import { getSignedUrls, reportKeyFor } from './report-access';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -292,47 +293,7 @@ test('C1-04 hosted checkout completes free (coupon) and redirects to /success', 
     expect(checkoutSessionId).toMatch(/^cs_test_/);
   }
 
-  await page.goto(checkoutUrl, { waitUntil: 'domcontentloaded' });
-
-  // Email is often pre-required even on $0 sessions.
-  const emailField = page.locator('#email');
-  if (await emailField.count()) {
-    await emailField.fill(email);
-  }
-
-  // Card fields: only fill 4242 on TEST sessions. Live free-coupon must stay $0
-  // with no payment method — if Stripe asks for a card on live, fail loud.
-  const cardNumber = page.locator('#cardNumber');
-  const cardVisible =
-    (await cardNumber.count()) > 0 && (await cardNumber.isVisible().catch(() => false));
-  if (cardVisible) {
-    if (checkoutSessionId.startsWith('cs_live_')) {
-      throw new Error(
-        'Live free-coupon session still requires a card — promo did not zero the total. Aborting to avoid a real charge.',
-      );
-    }
-    const cardRadio = page.locator('#payment-method-accordion-item-title-card');
-    if ((await cardRadio.count()) && !(await cardRadio.isChecked())) await cardRadio.click();
-    await cardNumber.fill('4242 4242 4242 4242');
-    await page.locator('#cardExpiry').fill('12 / 34');
-    await page.locator('#cardCvc').fill('123');
-    const name = page.locator('#billingName');
-    if (await name.count()) await name.fill(seed.fullName);
-    const zip = page.locator('#billingPostalCode');
-    if (await zip.count()) await zip.fill('30301');
-    const linkPass = page.locator('#enableStripePass');
-    if ((await linkPass.count()) && (await linkPass.isChecked())) await linkPass.uncheck();
-  }
-
-  // Prefer the hosted submit button; fall back to text match for $0 "Pay $0" / "Start trial".
-  const submit = page.locator('[data-testid="hosted-payment-submit-button"]');
-  if (await submit.count()) {
-    await submit.click();
-  } else {
-    await page.getByRole('button', { name: /pay|submit|start|complete/i }).first().click();
-  }
-
-  await page.waitForURL(/\/success\?session_id=cs_/, { timeout: 90_000 });
+  await completeFreeCheckout(page, checkoutUrl, email);
   const url = new URL(page.url());
   expect(url.searchParams.get('session_id')).toBe(checkoutSessionId);
   ev('C1-04', { redirectedTo: url.pathname + url.search, coupon: COUPON });

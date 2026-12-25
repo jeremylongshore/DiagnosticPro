@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+test.use({ viewport: { width: 390, height: 844 }, contextOptions: { reducedMotion: 'reduce' } });
 
 test.beforeEach(({ page }) => page.route('**/checkout/session?*', route => route.fulfill({
   json: { submissionId: 'diag_test', reportKey: 'key_test' }
@@ -15,7 +15,8 @@ test('footer stays compact and every secondary link is reachable', async ({ page
   await expect(footer.getByText('GitHub')).toBeHidden();
   await footer.getByText('More links').press('Enter');
   await expect(footer.getByText('GitHub')).toBeVisible();
-  await expect(footer.locator('a')).toHaveCount(16);
+  await expect(footer.getByRole('link', { name: 'Car repair questions' })).toHaveAttribute('href', '/questions/');
+  await expect(footer.locator('a')).toHaveCount(17);
   await footer.getByText('How it works').click();
   await expect(page.locator('#how-it-works')).toBeInViewport();
 });
@@ -108,7 +109,7 @@ test('walkthrough waits for a click and plays with English captions', async ({ p
   const player = page.locator('#walkthrough video');
   await expect(player).toBeInViewport();
   expect(downloads).toHaveLength(0);
-  await page.getByRole('button', { name: /Play DiagnosticPro walkthrough/ }).click();
+  await page.getByRole('button', { name: /DiagnosticPro walkthrough/ }).click();
   await expect.poll(() => player.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
   await expect.poll(() => player.evaluate((v: HTMLVideoElement) => v.textTracks[0].cues?.length ?? 0)).toBeGreaterThan(10);
   expect(await player.evaluate((v: HTMLVideoElement) => v.duration)).toBeCloseTo(69, 0);

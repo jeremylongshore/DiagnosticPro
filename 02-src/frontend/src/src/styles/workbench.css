@@ -73,13 +73,30 @@
 .bench-actions a, .report-strip a { min-height: 44px; gap: .4rem; font-size: .9rem; font-weight: 600; }
 .bench-actions a:hover, .report-strip a:hover { text-decoration: underline; text-underline-offset: .3em; }
 .bench-actions strong { font-size: 1rem; }
-.starter { min-width: 0; }
-.starter-art {
+.explorer { min-width: 0; }
+.explorer-art {
   position: relative;
+  max-width: 560px;
+  margin-inline: auto;
   background: radial-gradient(hsl(var(--bench-ink) / .14) .75px, transparent 1px) center / 16px 16px;
 }
-.starter-art img { width: 100%; mix-blend-mode: multiply; }
-.starter-art label {
+.explorer-art[style*="1536"] { max-width: none; }
+.explorer-art img { width: 100%; height: 100%; mix-blend-mode: multiply; transition: opacity .25s, filter .25s; }
+.explorer-art :is(.lifted, .piece, .shade) { position: absolute; inset: 0; }
+/* A picked part keeps its colour and steps forward; the rest fades back. */
+.explorer-art[data-state=picked] > picture:first-child img { opacity: .3; filter: grayscale(1); }
+.explorer-art .lifted { animation: lift .35s cubic-bezier(.16, 1, .3, 1); }
+.explorer-art[data-state=moving] > picture:first-child img { opacity: 0; transition: none; }
+.explorer-art .piece { mix-blend-mode: normal; animation: come-apart 1.9s both; }
+.explorer-art[data-state=moving] fieldset { opacity: 0; }
+.explorer-art fieldset { transition: opacity .3s; }
+@keyframes lift { from { opacity: 0; transform: scale(.985); } }
+@keyframes come-apart {
+  0% { transform: none; animation-timing-function: cubic-bezier(.6, 0, .3, 1); }
+  38%, 46% { transform: var(--closed); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  100% { transform: none; }
+}
+.explorer-art label {
   position: absolute;
   display: grid;
   place-items: center;
@@ -88,39 +105,50 @@
   transform: translate(-50%, -50%);
   cursor: pointer;
 }
-.starter-art span {
+.explorer-art label span {
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
-  font: bold .85rem var(--bench-mono);
+  font: bold .95rem var(--font-body);
   background: hsl(var(--card));
   border-radius: 50%;
   box-shadow: 0 3px 12px hsl(var(--bench-ink) / .4);
   transition: transform .2s ease-out;
 }
-.starter-art input:checked + span {
+.explorer-art input:checked + span {
   color: hsl(var(--card));
   background: hsl(var(--primary));
-  border: 2px solid currentColor;
-  outline: 7px solid hsl(var(--bench-copper) / .4);
 }
-.starter-art label:hover span { transform: scale(1.12); }
-.starter-art input:focus-visible + span, .workbench :is(a, button):focus-visible {
+.explorer-art label:hover span { transform: scale(1.12); }
+.explorer-art input:focus-visible + span, .workbench :is(a, button):focus-visible {
   outline: 3px solid hsl(var(--bench-copper));
   outline-offset: 3px;
 }
-.starter figcaption { margin-top: 1rem; border-top: 1px solid hsl(var(--input)); }
-.starter figcaption button { width: 44px; height: 44px; display: grid; place-items: center; }
-.starter figcaption button:hover { background: hsl(var(--secondary)); }
-.starter figcaption p { min-height: 3em; font-size: .95rem; text-wrap: pretty; }
-.starter b { color: hsl(var(--primary)); margin-right: .45em; }
+.explorer figcaption { margin-top: 1rem; border-top: 1px solid hsl(var(--input)); }
+.explorer-head, .explorer-head > div { display: flex; align-items: center; justify-content: space-between; }
+.explorer-head strong { font-size: 1.125rem; letter-spacing: -.01em; }
+.explorer-head button { width: 44px; height: 44px; display: grid; place-items: center; }
+.explorer-head button:hover { background: hsl(var(--secondary)); }
+/* Room for the longest answer, so picking a part never moves the page. */
+.explorer-note { min-height: 8.25rem; }
+.explorer-note p { font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
+.explorer-note b { display: block; color: hsl(var(--primary)); }
+.use-problem {
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; margin-top: .6rem; padding-inline: 1rem;
+  border: 1px solid hsl(var(--primary)); border-radius: var(--radius); color: hsl(var(--primary)); font-weight: 600;
+}
+.use-problem:hover { background: hsl(var(--primary)); color: #fff; }
 .report-strip { background: hsl(var(--bench-ink)); color: hsl(var(--bench-metal)); }
-.report-strip > div { grid-template-columns: repeat(6, auto); justify-content: space-between; gap: 1rem; padding-block: 1rem; font-size: .9rem; }
+.report-strip > div { grid-template-columns: auto repeat(3, auto); justify-content: space-between; gap: 1rem 2rem; padding-block: 1rem; }
+.report-strip strong { font-size: 1.125rem; }
+.report-strip a { gap: .8rem; padding-block: .35rem; font-size: 1rem; }
+.report-strip small { display: block; font-size: .875rem; font-weight: 400; color: hsl(var(--bench-metal)); }
 .report-strip strong, .report-strip a { color: hsl(var(--card)); }
 .report-strip svg { color: hsl(var(--bench-copper)); }
 @media (max-width: 1100px) {
   .report-strip > div { grid-template-columns: repeat(3, auto); }
+  .report-strip strong { grid-column: 1/-1; }
 }
 @media (max-width: 900px) {
   .bench-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; max-width: 640px; }
@@ -128,13 +156,13 @@
   .bench-copy h1 { font-size: clamp(2.1rem, 9.5vw, 3.5rem); margin: 0; }
   .bench-actions { margin: .25rem 0; gap: .25rem 1rem; }
   .bench-copy .intent-partner { order: 1; }
-  .starter figcaption p { min-height: 4.5em; }
+  .explorer-note { min-height: 9.75rem; }
 }
 @media (max-width: 650px) {
-  .report-strip > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; font-size: .82rem; }
-  .report-strip strong, .report-strip a { grid-column: 1/-1; }
-  .starter .instrument-label { font-size: .68rem; letter-spacing: .04em; }
+  .report-strip > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .report-strip a { border-top: 1px solid hsl(var(--bench-metal) / .25); min-height: 60px; }
+  .report-strip strong { padding-bottom: .6rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .starter-art span { transition: none; }
+  .explorer-art :is(img, span, fieldset) { transition: none; animation: none; }
 }

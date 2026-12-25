@@ -18,6 +18,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A free first look appears in the form before any name or payment: safety
+  warnings, official recalls, what trouble codes mean and one test to ask for.
+  Lookups are limited per visitor. Safety warnings are worked out in the browser,
+  so neither the limit nor an outage hides them.
+- Recalls are found for the names people use for Volvo and International trucks,
+  Thor motorhomes, Harley-Davidsons, "C-Class" and "3 Series".
+- Reports list the official recalls for road vehicles, each linked to its NHTSA
+  record, from a daily copy of NHTSA's file. A recall that describes the reported
+  failure, or tells owners not to drive, is shown beside the decision. When nothing
+  could be checked, the report says "not verified" and why. A recall number the
+  AI wrote that is not in the file is removed.
+- A VIN is checked for typing mistakes and against the make and year entered.
+  Only the part that describes the model is sent to NHTSA, never the serial number.
+- The front-page starter comes apart once and its parts can be picked: each shows
+  a common complaint and what to ask the shop, and can start the form. The
+  marine, semi and HVAC pages have their own machine, headline and sample.
+- A preview of the report fills in beside the form while the customer types. The
+  parts our AI writes stay blank until payment.
+
+- The car repair question guide answers 40 owner questions with public references, checks to discuss with a shop and related questions.
+
+- Three full sample reports (semi, outboard, home AC) open from the front page
+  before payment. They replace the short written examples.
+- Public pages show at once and stay on screen while the app loads. Fonts come
+  from our own site, phones get a smaller hero picture, and a page that loses
+  its connection while loading tries again before showing an error.
+- Every report says whether the machine should stay in use until it is repaired.
+  Real limits show in the safety box; harmless faults do not raise a warning.
+- Owners can give the shop its own link, which shows only the tests, and turn it
+  off at any time.
+- The report opens as a live page: the decision, the next test, money on hold,
+  quote lines, a message for the shop and a one-page sheet to print.
+- Each new report is also stored as checked data: the decision, tests with their
+  outcomes, quote lines and a message for the shop.
+- The funnel can be read from form start to download, leaving out our own tests.
 - Customers get an email with their private report link when they pay and when
   the report is ready, and an email if the order is refunded.
 - A work order or estimate can be photographed. It is transcribed after payment,
@@ -29,6 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The refund promise appears beside the pay button, and Privacy, Terms and About
   now match it and describe what is sent to the AI provider.
+- "Share with Mechanic", which sent the owner's private link, is replaced by a
+  shop screen and printed sheet without prices or contact details.
 - Phone photos of any size are shrunk before the size check, and attachments
   upload as soon as they are chosen. Payment waits until uploads finish, and a
   failed upload says why and can be retried.
@@ -50,6 +87,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A page whose first files are lost, as when a phone changes network, reloads
+  itself once and then offers a button instead of staying stuck.
+- Truck codes at the most severe level tell the owner to stop, not to limit use.
+  A tripped AC breaker stays off until electrical faults are ruled out, and
+  tests done with the power off come first.
+- Reports no longer suggest yearly flushing for saltwater outboards, call any
+  leakage reading a failed compressor, or cut a safety warning short.
+- Reports no longer print web addresses the AI wrote from memory. They name the
+  site and say the sources have not been checked.
+- Two tries at the same report can no longer overwrite each other's PDF, and an
+  empty PDF counts as a failed try.
 - Numbered lists inside a report section no longer cut that section short.
 - Page one of the report shows the top ranked cause with the confidence stated
   for that cause. The safety note has its own heading instead of appearing as

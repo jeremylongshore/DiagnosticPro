@@ -3,12 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
     <title>Equipment Diagnostics and Repair Second Opinions | DiagnosticPro</title>
     <meta
       name="description"
@@ -46,9 +40,45 @@
     <meta name="twitter:image" content="https://diagnosticpro.io/diagnostic-report.png?v=2" />
     <meta name="twitter:image:alt" content="DiagnosticPro — Diagnose a problem or get a second opinion. AI diagnostic report for $4.99." />
 
+    <!-- If the app's first files fail, as when a phone changes network, reload once
+         when back online. If that fails too, offer a button. lib/page.tsx covers
+         later files and shares the once-a-minute limit. -->
+    <script>
+      addEventListener("error", function (e) {
+        var file = e.target, doc = document.documentElement;
+        if (!/^(SCRIPT|LINK)$/.test(file.tagName) || !/\/assets\/[^/]+\.(js|css)$/.test(file.src || file.href)) return;
+        // A failed early download is only a hint; the app asks for the file again.
+        if (file.rel === "modulepreload" || doc.dataset.app || doc.dataset.failed) return;
+        doc.dataset.failed = "";
+        function again() { location.reload(); }
+        try {
+          var key = "diagnosticpro.reloaded";
+          if (Date.now() - Number(sessionStorage.getItem(key) || 0) > 60000) {
+            sessionStorage.setItem(key, String(Date.now()));
+            if (navigator.onLine) setTimeout(again, 1000);
+            else addEventListener("online", again);
+            return;
+          }
+        } catch (blocked) { /* no storage: ask instead of risking a loop */ }
+        function ask() {
+          var bar = document.createElement("div"), button = document.createElement("button");
+          bar.setAttribute("role", "alert");
+          bar.style.cssText = "position:fixed;inset:auto 0 0;z-index:99;padding:16px;background:#181d25;color:#fff;font:16px/1.5 system-ui,sans-serif;text-align:center";
+          bar.append("This page did not finish loading. ");
+          button.textContent = "Try again";
+          button.style.cssText = "min-height:44px;margin-left:8px;padding:0 20px;border:0;border-radius:6px;background:#fff;color:#181d25;font:inherit;font-weight:600;cursor:pointer";
+          button.onclick = again;
+          bar.append(button);
+          document.body.append(bar);
+        }
+        if (document.readyState === "loading") addEventListener("DOMContentLoaded", ask);
+        else ask();
+      }, true);
+    </script>
+
     <!-- Umami analytics (self-hosted, analytics.intentsolutions.io) — diagnosticpro.io site 52a9058c -->
     <script defer src="/umami-privacy.js"></script>
-    <script defer data-before-send="diagnosticProAnalytics" src="https://analytics.intentsolutions.io/script.js" data-exclude-search="true" data-exclude-hash="true" data-website-id="52a9058c-e734-4276-a188-8e30c87941f6"></script>
+    <script defer data-before-send="diagnosticProAnalytics" src="https://analytics.intentsolutions.io/script.js" data-exclude-search="true" data-exclude-hash="true" data-domains="diagnosticpro.io" data-website-id="52a9058c-e734-4276-a188-8e30c87941f6"></script>
   </head>
   <body>
     <div id="root"></div>

@@ -39,6 +39,8 @@ jest.mock('openai', () =>
 );
 
 const request = require('supertest');
+const { withoutUncheckedLinks } = require('../reportSections.js');
+const { recallSummary } = require('../officialRecords.js');
 const app = require('../index.js');
 const { reportKey, replaceReportKey, holdsKey, pdfUrls } = require('../reportLinks.js');
 const { getDb, closeDb } = require('../db');
@@ -231,7 +233,7 @@ describe('POST /analyzeDiagnostic (mock LLM full run)', () => {
     // Attribution survives the run (the old INSERT OR REPLACE nulled model)
     expect(analysis.model).toBe('gpt-4o');
     expect(analysis.framework_version).toBe('v2.0');
-    expect(analysis.full_analysis).toBe(CANNED_REPORT);
+    expect(analysis.full_analysis).toBe(withoutUncheckedLinks(CANNED_REPORT, recallSummary({ status: 'unverified', reason: 'not_covered' })));
 
     const pdfPath = path.join(process.env.REPORTS_DIR, `${analyzedId}.pdf`);
     expect(fs.existsSync(pdfPath)).toBe(true);
@@ -444,4 +446,88 @@ describe('POST /reports/ensure', () => {
     expect(row.retry_count).toBe(1);
     expect(fs.existsSync(path.join(process.env.REPORTS_DIR, `${failedId}.pdf`))).toBe(true);
   }, 60000);
+});
+
+describe('GET /reports/content', () => {
+  const id = 'diag_1730423099001_c0ffee01';
+  const get = (key) => {
+    const req = request(app).get('/reports/content').query({ submissionId: id });
+    return key ? req.set('x-report-key', key) : req;
+  };
+  beforeAll(() => {
+    insertSubmission(id, 'ready', {
+      year: '2016', make: 'Honda', model: 'Accord', problemDescription: 'Shakes at idle',
+      fullName: 'Pat Private', email: 'pat@mail.test', phone: '555-0100',
+    });
+    db.prepare("INSERT INTO analyses (id, submission_id, status, sections, plan) VALUES (?, ?, 'ready', ?, ?)")
+      .run(id, id, JSON.stringify({ primaryDiagnosis: 'Coil 1 is failing.' }), JSON.stringify({ headline: 'Test the coil.' }));
+  });
+
+  test('needs the private key', async () => {
+    reportKey(db, id);
+    expect((await get()).status).toBe(403);
+    expect((await get('wrong')).status).toBe(403);
+  });
+
+  test('returns the report without contact details', async () => {
+    const res = await get(reportKey(db, id)).expect(200);
+    expect(res.body).toMatchObject({ machine: '2016 Honda Accord', problem: 'Shakes at idle', plan: { headline: 'Test the coil.' }, sections: { primaryDiagnosis: 'Coil 1 is failing.' } });
+    expect(res.text).not.toMatch(/Private|mail\.test|555/);
+    expect(res.headers['cache-control']).toBe('no-store');
+  });
+
+  test('an order from before plans existed still opens, and an unfinished one does not', async () => {
+    db.prepare('UPDATE analyses SET plan = NULL WHERE id = ?').run(id);
+    expect((await get(reportKey(db, id))).body.plan).toBeNull();
+    db.prepare("UPDATE diagnostic_submissions SET status = 'processing' WHERE id = ?").run(id);
+    expect((await get(reportKey(db, id))).status).toBe(400);
+  });
+});
+
+describe('the shop link', () => {
+  const id = 'diag_1730423099002_c0ffee02';
+  const shop = (key) => request(app).get('/reports/shop').set('X-Forwarded-For', '10.9.0.1').query({ submissionId: id }).set('x-shop-key', key);
+  const turn = (on, key) => request(app).post('/reports/shop-link').set('X-Forwarded-For', '10.9.0.1').set('x-report-key', key).send({ submissionId: id, on });
+  let owner;
+  beforeAll(() => {
+    insertSubmission(id, 'ready', { year: '2016', make: 'Honda', model: 'Accord', fullName: 'Pat Private', email: 'pat@mail.test', problemDescription: 'They quoted $740' });
+    db.prepare("INSERT INTO analyses (id, submission_id, status, sections, plan) VALUES (?, ?, 'ready', '{}', ?)").run(id, id, JSON.stringify({
+      headline: "Don't approve it.", message: 'Private message', money: { total: 740 }, quote: [{ item: 'Starter', amount: 740 }],
+      tests: [{ name: 'Load test', how: 'Above 9.6 V.', why: 'Private reason' }, { name: 'Voltage drop', how: 'Should cost about $90.' }],
+    }));
+    owner = reportKey(db, id);
+  });
+
+  test('is off until the owner turns it on, and only the owner can', async () => {
+    expect((await shop('')).status).toBe(403);
+    expect((await turn(true, 'wrong')).status).toBe(403);
+    expect((await request(app).post('/reports/shop-link').send({})).status).toBe(403);
+    expect(db.prepare('SELECT shop_key FROM diagnostic_submissions WHERE id = ?').get(id).shop_key).toBeNull();
+  });
+
+  test('shows the machine and tests and nothing else', async () => {
+    const { shopKey } = (await turn(true, owner).expect(200)).body;
+    expect((await shop(shopKey).expect(200)).body).toEqual({
+      machine: '2016 Honda Accord',
+      tests: [{ name: 'Load test', how: 'Above 9.6 V.' }, { name: 'Voltage drop', how: '' }],
+    });
+  });
+
+  test('its key never opens the owner report, nor the owner key the shop page', async () => {
+    const { shopKey } = (await turn(true, owner)).body;
+    for (const path of ['/reports/content', '/reports/signed-url']) {
+      expect((await request(app).get(path).query({ submissionId: id }).set('x-report-key', shopKey)).status).toBe(403);
+    }
+    expect((await turn(false, shopKey)).status).toBe(403);
+    expect((await shop(owner)).status).toBe(403);
+  });
+
+  test('turning it off closes copies already sent, even after it is turned on again', async () => {
+    const { shopKey } = (await turn(true, owner)).body;
+    expect((await turn(true, owner)).body.shopKey).toBe(shopKey);
+    expect((await turn(false, owner)).body).toEqual({ shopKey: null });
+    expect((await shop(shopKey)).status).toBe(403);
+    await turn(true, owner);
+    expect((await shop(shopKey)).status).toBe(403);
+  });
 });

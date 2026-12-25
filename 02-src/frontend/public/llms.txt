@@ -1,0 +1,48 @@
+# DiagnosticPro
+
+> DiagnosticPro is an AI-assisted equipment repair-diagnostics product from Intent Solutions. You describe a vehicle or equipment problem (symptoms, trouble codes, an optional sound measurement, optional photos and documents) or paste a shop's work order for a second opinion, and you receive a PDF report with likely causes, verification steps, repair options, cost estimates and questions to ask a technician. One report costs $4.99, paid once through Stripe, with no subscription. The report is AI-assisted information, not a physical inspection and not a guarantee of a diagnosis or repair outcome.
+
+How it works: (1) Submit the equipment details, symptoms, codes and repair context, with optional photos or supported documents. (2) Review the submission and pay $4.99 through Stripe; the evidence record is locked after payment. (3) The browser checks analysis status until the validated PDF is ready to view or download; processing typically takes 2-3 minutes. (4) Contact support@diagnosticpro.io if you need help. Each report is a 15-section PDF. Uploaded evidence (up to three photos and five supported documents) is stored privately and is not publicly served. Completed customer reports are private and are not published.
+
+Operator: DiagnosticPro is built and operated by Intent Solutions (intentsolutions.io LLC), founded by Jeremy Longshore in Gulf Shores, Alabama. The site is self-hosted. Source and operating documentation are public on GitHub.
+
+## Start here
+
+- [Home](https://diagnosticpro.io/): Start a diagnosis, describe a problem, or review a shop work order. $4.99 per AI report.
+- [How it works](https://diagnosticpro.io/#how-it-works): The three-step flow from submission to PDF report.
+- [Pricing](https://diagnosticpro.io/#pricing): $4.99 per report, one-time payment, no subscription.
+- [Walkthrough video](https://diagnosticpro.io/walkthrough/tour.mp4): A 1 minute 9 second video showing how to use DiagnosticPro.
+- [About DiagnosticPro](https://diagnosticpro.io/about): What the product does, who uses it, the team, key facts and a FAQ. The page is readable without JavaScript.
+- [Free printable shop intake sheet](https://diagnosticpro.io/shops/): A free worksheet to prepare symptoms, repair history and questions before a service visit, or to keep at a service counter.
+
+## Equipment types
+
+- [Cars and automotive](https://diagnosticpro.io/equipment/automotive): Diagnostics for cars and SUVs.
+- [Gas trucks](https://diagnosticpro.io/equipment/gas-trucks): Diagnostics for gas trucks.
+- [Diesel trucks](https://diagnosticpro.io/equipment/diesel-trucks): Diagnostics for diesel trucks.
+- [Semi trucks](https://diagnosticpro.io/equipment/semi-trucks): Diagnostics for semi trucks.
+- [Motorcycles](https://diagnosticpro.io/equipment/motorcycles): Diagnostics for motorcycles.
+- [ATVs and UTVs](https://diagnosticpro.io/equipment/atvs-utvs): Diagnostics for ATVs and UTVs.
+- [RVs](https://diagnosticpro.io/equipment/rvs): Diagnostics for RVs.
+- [Boats and marine](https://diagnosticpro.io/equipment/marine): Diagnostics for boats and marine equipment.
+- [Farm and agricultural equipment](https://diagnosticpro.io/equipment/farm-ag): Diagnostics for farm and ag equipment.
+- [Compact equipment](https://diagnosticpro.io/equipment/compact-equipment): Diagnostics for compact equipment.
+- [Lawn and garden](https://diagnosticpro.io/equipment/lawn-garden): Diagnostics for lawn and garden equipment.
+- [Power tools](https://diagnosticpro.io/equipment/power-tools): Diagnostics for power tools.
+- [HVAC](https://diagnosticpro.io/equipment/hvac): Diagnostics for HVAC equipment.
+- [Golf carts](https://diagnosticpro.io/equipment/golf-carts): Diagnostics for golf carts.
+- [Electronics](https://diagnosticpro.io/equipment/electronics): Diagnostics for electronics.
+
+## Policies and contact
+
+- [Terms of service](https://diagnosticpro.io/terms): Terms for AI-assisted equipment diagnostic reports. If a report cannot be delivered, payment is refunded automatically; a full refund is available on request within 30 days.
+- [Privacy policy](https://diagnosticpro.io/privacy): How diagnostic submissions, payments and optional photo evidence are handled.
+- [Acceptable use](https://diagnosticpro.io/acceptable-use): Rules for diagnostic requests and report access.
+- Support: support@diagnosticpro.io
+- Privacy requests: privacy@diagnosticpro.io
+
+## Optional
+
+- [Intent Solutions](https://intentsolutions.io/): The applied AI engineering company that builds and operates DiagnosticPro.
+- [Intent Solutions llms.txt](https://intentsolutions.io/llms.txt): The company-level index.
+- [GitHub](https://github.com/jeremylongshore): The product repository and operating documentation are public on GitHub.

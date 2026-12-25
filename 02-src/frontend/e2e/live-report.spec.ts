@@ -1,0 +1,161 @@
+import { readFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const sample = JSON.parse(readFileSync(new URL('./report-sample.json', import.meta.url), 'utf8'));
+const firstTest = sample.plan.tests[0];
+
+async function open(page: Page, report: object = sample) {
+  await page.route('**/analytics.intentsolutions.io/**', (route) => route.abort());
+  await page.route('**/analysisStatus', (route) => route.fulfill({ json: { status: 'ready' } }));
+  await page.route('**/reports/content?*', (route) => route.request().headers()['x-report-key'] === 'key_test'
+    ? route.fulfill({ json: report }) : route.fulfill({ status: 403, json: {} }));
+  await page.goto('/report/diag_test#key_test');
+  await expect(page.locator('.live-report h1')).toBeVisible();
+}
+
+test('a phone shows the decision and the next test without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(sample.plan.headline);
+  for (const part of [page.getByRole('heading', { level: 1 }), page.locator('.next-test')]) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('recording a result by keyboard explains it, moves to the next test and survives a reload', async ({ page }) => {
+  await open(page);
+  await page.getByRole('group', { name: firstTest.name }).getByRole('radio', { name: 'Not done' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#test-1 .means')).toContainText(firstTest.pass.means);
+  await expect(page.locator('.why')).toContainText(firstTest.pass.means);
+  await expect(page.locator('.next-test')).toContainText(sample.plan.tests[1].name);
+  await page.reload();
+  await expect(page.locator('.next-test')).toContainText(sample.plan.tests[1].name);
+});
+
+test('what the shop sees has the tests and no prices', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Show the shop' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText(firstTest.name);
+  expect(await dialog.innerText()).not.toMatch(/\$|quote is/);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.shop-sheet')).toBeVisible();
+  await expect(page.locator('.live-report main')).toBeHidden();
+  expect(await page.locator('.shop-sheet').innerText()).not.toMatch(/\$/);
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
+  expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+});
+
+test('a report without a plan still opens', async ({ page }) => {
+  await open(page, { ...sample, plan: null });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(sample.brief.cause);
+  await expect(page.getByRole('button', { name: 'Show the shop' })).toHaveCount(0);
+  await page.getByText('Primary diagnosis').click();
+  await expect(page.getByText('cylinder 1 ignition fault')).toBeVisible();
+});
+
+test('has no automated accessibility violations', async ({ page }) => {
+  await open(page);
+  const found = async () => (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].target}`);
+  expect(await found()).toEqual([]);
+  await page.getByRole('button', { name: 'Show the shop' }).click();
+  expect(await found()).toEqual([]);
+});
+
+test('the owner can copy a shop link and turn it off', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const sent: unknown[] = [];
+  await page.route('**/reports/shop-link', (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { shopKey: route.request().postDataJSON().on ? 'shop_key' : null } });
+  });
+  await open(page);
+  await page.getByRole('button', { name: 'Copy shop link' }).click();
+  await expect(page.getByText('Shop link copied.')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/report\/diag_test\/shop#shop_key$/);
+  await page.getByRole('button', { name: 'Turn off shop link' }).click();
+  await expect(page.getByText('The shop link is off.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Turn off shop link' })).toHaveCount(0);
+  expect(sent).toEqual([{ submissionId: 'diag_test', on: true }, { submissionId: 'diag_test', on: false }]);
+});
+
+test('the shop page fits a phone, prints on one page and explains a closed link', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/analytics.intentsolutions.io/**', (route) => route.abort());
+  await page.route('**/reports/shop?*', (route) => route.request().headers()['x-shop-key'] === 'shop_key'
+    ? route.fulfill({ json: { machine: sample.machine, tests: sample.plan.tests } }) : route.fulfill({ status: 403, json: {} }));
+  await page.goto('/report/diag_test/shop#shop_key');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Please run these tests before quoting parts.');
+  await expect(page.getByText(firstTest.name)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/shop-390.png`, fullPage: true });
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
+  expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+  await page.goto('about:blank');
+  await page.goto('/report/diag_test/shop#old');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This link is turned off.');
+});
+
+for (const slug of ['semi', 'outboard', 'hvac']) {
+  test(`the ${slug} sample is labelled, fits a phone and leads to the right form`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route('**/analytics.intentsolutions.io/**', (route) => route.abort());
+    // Production serves only files that exist, so the page needs its own.
+    expect(await (await page.request.get(`/sample/${slug}/`)).text()).toContain('noindex,nofollow');
+    await page.goto(`/sample/${slug}/`);
+    await expect(page.getByText('Sample report.')).toBeInViewport();
+    await expect(page.locator('.next-test')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: /Download PDF|link/ })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+    await page.getByRole('link', { name: 'Start my report' }).last().click();
+    await expect(page.locator('#diagnostic-form')).toBeInViewport();
+    await expect(page.locator('.equipment-choice[aria-pressed=true]')).toHaveCount(1);
+  });
+}
+
+test('an unknown sample is not found', async ({ page }) => {
+  await page.goto('/sample/none');
+  await expect(page.getByText('404')).toBeVisible();
+});
+
+const recall = (n: number, over = {}) => ({
+  id: `20V00000${n}`, url: `https://www.nhtsa.gov/recalls?nhtsaId=20V00000${n}`, date: '2020-01-02', component: `Engine part ${n}`,
+  summary: `Defect ${n}.`, remedy: 'Dealers will replace it free.', models: ['CAMRY'], doNotDrive: false, parkOutside: false, ...over,
+});
+const withRecalls = (list: object[], related: string[] = []) => ({
+  ...sample, recalls: { summary: 'Recalls: the summary.', vin: '', related, list },
+});
+
+test('recalls link to their record, with the related one first and the rest folded', async ({ page }) => {
+  await open(page, withRecalls([1, 2, 3, 4, 5].map((n) => recall(n)), ['20V000005']));
+  const section = page.getByRole('region', { name: 'Official recalls' });
+  await expect(section.getByRole('listitem').first()).toContainText('Engine part 5');
+  await expect(section.getByRole('listitem').first()).toContainText('May relate to your problem');
+  await expect(section.getByRole('link', { name: 'NHTSA recall 20V000005' })).toHaveAttribute('href', 'https://www.nhtsa.gov/recalls?nhtsaId=20V000005');
+  await section.getByText('2 more recalls').click();
+  await expect(section.getByRole('link', { name: 'NHTSA recall 20V000004' })).toBeVisible();
+  await expect(page.locator('.report-hero')).toContainText('This may be a free repair.');
+  await expect(page.getByText('Recall warning.')).toHaveCount(0);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+});
+
+test('a do-not-drive recall is shown beside the decision', async ({ page }) => {
+  await open(page, withRecalls([recall(1), recall(2, { doNotDrive: true })]));
+  await expect(page.locator('.report-hero')).toContainText('should not be driven until');
+  await expect(page.getByRole('region', { name: 'Official recalls' }).getByRole('listitem').first()).toContainText('Do not drive until repaired');
+});
+
+test('a machine NHTSA does not cover says so and lists nothing', async ({ page }) => {
+  await open(page, { ...withRecalls([]), recalls: { summary: 'Recalls: not verified. Ask the manufacturer.', vin: '', related: [], list: [] } });
+  const section = page.getByRole('region', { name: 'Official recalls' });
+  await expect(section).toContainText('Not verified');
+  await expect(section.getByRole('listitem')).toHaveCount(0);
+});

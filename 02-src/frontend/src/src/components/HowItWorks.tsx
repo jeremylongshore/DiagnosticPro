@@ -51,7 +51,7 @@ function Walkthrough() {
           <track default kind="captions" srcLang="en" label="English" src="/walkthrough/tour.vtt" />
         </video>
         {!started && (
-          <button type="button" onClick={start} aria-label="Play DiagnosticPro walkthrough, 1 minute 9 seconds">
+          <button type="button" onClick={start} aria-label="Play video: DiagnosticPro walkthrough, 1 minute 9 seconds">
             <Play size={20} aria-hidden fill="currentColor" /> Play video
           </button>
         )}

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.use({ reducedMotion: 'reduce' });
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 test('phone footer fits above the screen edge with navigation out of the way', async ({ page }) => {
   await page.goto('/');

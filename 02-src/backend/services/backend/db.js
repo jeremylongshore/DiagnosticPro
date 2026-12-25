@@ -189,13 +189,16 @@ const REQUIRED_COLUMNS = {
     acquisition_source: 'TEXT',
     delivered_at: 'TEXT',
     evidence_token_hash: 'TEXT',
-    report_key: 'TEXT'
+    report_key: 'TEXT',
+    shop_key: 'TEXT'
   },
   analyses: {
     model: 'TEXT',
     req_id: 'TEXT',
     paid_via: 'TEXT',
-    framework_version: 'TEXT'
+    framework_version: 'TEXT',
+    plan: 'TEXT',
+    records: 'TEXT'
   }
 };
 

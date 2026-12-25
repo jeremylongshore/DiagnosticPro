@@ -1,0 +1,210 @@
+{
+  "machine": "2018 Freightliner Cascadia",
+  "problem": "Cummins X15 engine. Derates on long grades and wants a parked regen about every 150 miles. The last parked regen finished, but the soot light was back the next day. Uses about a gallon of coolant a week and nobody has found a leak. The shop wants to replace the DPF.",
+  "brief": {
+    "cause": "False or exaggerated DPF restriction signal from the differential pressure sensor circuit or plugged pressure tubes",
+    "confidence": "AI confidence 38%",
+    "safety": "SPN 3251 FMI 0 is the most severe level of that reading. On a Cummins X15 in a 2018 Freightliner Cascadia, that severity commonly goes with an aggressive derate strategy and can be associated with a red stop-engine lamp depending on calibration. Stop working the truck until this reading has been checked. If a red stop-engine lamp comes on, stop as soon as it is safe.",
+    "next": "Authorize only diagnostic testing now: live DPF pressure verification with a manometer, pressure tube inspection, regen data review, cooling-system/EGR cooler testing, and CAC/boost checks."
+  },
+  "plan": {
+    "version": 1,
+    "decision": "hold",
+    "headline": "Don't approve the DPF replacement yet.",
+    "why": "The code and symptoms do not prove the DPF is bad. Coolant loss and an unverified pressure reading could be the real problem.",
+    "safety": "Stop hauling loads until the pressure reading and coolant loss are checked because derate and overheating risk can get worse. Stop at once if a red stop-engine lamp comes on.",
+    "causes": [
+      {
+        "name": "False high DPF restriction signal from sensor or tubes",
+        "confidence": 38,
+        "why": "This code points to the pressure reading path, and those parts were not shown as tested."
+      },
+      {
+        "name": "Excess soot from boost, CAC, EGR, or turbo fault",
+        "confidence": 34,
+        "why": "Derate on long grades and very frequent regens fit an engine making too much soot under load."
+      },
+      {
+        "name": "Coolant contamination of the aftertreatment",
+        "confidence": 28,
+        "why": "Using about a gallon of coolant a week with no leak found can foul the DOC or DPF."
+      }
+    ],
+    "tests": [
+      {
+        "name": "Inspect DPF pressure tubes and ports",
+        "why": "This is a common failure path and can mimic a bad DPF.",
+        "how": "Remove and inspect both tubes, hoses, and ports for plugging, moisture, kinks, heat damage, or collapse. Expected reading is clear, dry, open flow.",
+        "pass": {
+          "label": "Clear",
+          "means": "Hold DPF approval and move to pressure comparison."
+        },
+        "fail": {
+          "label": "Blocked/wet",
+          "means": "Approve only the sensor or plumbing repair, not the DPF yet."
+        }
+      },
+      {
+        "name": "Compare sensor to manometer",
+        "why": "This separates a false reading from a truly restricted filter.",
+        "how": "Measure DPF differential pressure at the ports with a manometer and compare it to the sensor at hot idle and with rpm or load. Expected result is low pressure at hot idle and a smooth rise that matches the sensor.",
+        "pass": {
+          "label": "Matches",
+          "means": "Sensor path looks valid; more testing is still needed before any DPF approval."
+        },
+        "fail": {
+          "label": "Mismatch",
+          "means": "Approve only the sensor or plumbing repair, not the DPF."
+        }
+      },
+      {
+        "name": "Review regen history and soot data",
+        "why": "This shows whether regen is restoring the filter or the load returns too fast.",
+        "how": "Pull miles since last regen, parked regen count, soot load before and after regen, ash estimate, and companion codes. Expected result is soot load drops during regen and does not return abnormally fast.",
+        "pass": {
+          "label": "Drops normal",
+          "means": "Hold parts approval and check engine-side soot or coolant causes."
+        },
+        "fail": {
+          "label": "Returns fast",
+          "means": "Do not approve the DPF alone; root cause is still not isolated."
+        }
+      },
+      {
+        "name": "Pressure-test cooling system and EGR cooler",
+        "why": "Coolant loss may be contaminating the aftertreatment.",
+        "how": "Pressure-test the cooling system and test the EGR cooler for internal leakage. Expected result is stable pressure with no internal loss and no coolant trace in the exhaust.",
+        "pass": {
+          "label": "No leak",
+          "means": "Hold DPF approval and continue air-handling checks."
+        },
+        "fail": {
+          "label": "Leak found",
+          "means": "Do not approve the DPF alone; fix the coolant source first or at the same time."
+        }
+      }
+    ],
+    "quote": [
+      {
+        "item": "Replace DPF filter",
+        "amount": 4150,
+        "verdict": "not_supported",
+        "ask": "What measured restriction, regen data, or physical damage proves the DPF is failed?"
+      },
+      {
+        "item": "Replace DPF differential pressure sensor",
+        "amount": 240,
+        "verdict": "ask",
+        "ask": "Did the sensor fail a manometer comparison, or is this precautionary?"
+      },
+      {
+        "item": "Forced regen",
+        "amount": 360,
+        "verdict": "ask",
+        "ask": "What did the last completed regen show before and after, and why would another one fix it?"
+      },
+      {
+        "item": "Labor",
+        "amount": 2100,
+        "verdict": "ask",
+        "ask": "Please break out what labor is diagnosis, removal and installation, and post-repair verification."
+      }
+    ],
+    "money": {
+      "total": 6850,
+      "supported": 0,
+      "hold": 6850
+    },
+    "message": "Thanks for looking at my truck. Before I approve the DPF quote, please send the INSITE data for SPN 3251, DPF differential pressure at hot idle and under load, and whether you compared it to a manometer. Please also send the regen history, soot and ash data, photos of the pressure tubes and ports, and the cooling-system and EGR cooler test results because of the coolant loss."
+  },
+  "shopKey": null,
+  "sections": {
+    "primaryDiagnosis": "- Safety: SPN 3251 FMI 0 is the most severe level of that reading. On a Cummins X15 in a 2018 Freightliner Cascadia, that severity commonly goes with an aggressive derate strategy and can be associated with a red stop-engine lamp depending on calibration. Stop working the truck until this reading has been checked. If a red stop-engine lamp comes on, stop as soon as it is safe. The added coolant loss of about one gallon per week raises a separate risk of overheating, coolant entering the aftertreatment, and roadside breakdown; if coolant level drops, exhaust smoke changes, or temperature rises, shut it down immediately.\n- The shop’s proposed DPF replacement is not well supported by the evidence you provided. SPN 3251 FMI 0 points to an aftertreatment diesel particulate filter differential pressure reading that is higher than expected or otherwise out of range on the severe side, but that code alone does not prove the DPF substrate itself is failed. On this truck, the code can be caused by a loaded or damaged DPF, a biased differential pressure sensor, restricted or melted pressure tubes, exhaust restriction upstream, excessive soot production from the engine, or coolant contamination of the aftertreatment.\n- The strongest pattern in your case is not simply “old DPF.” It is frequent regen requests every roughly 150 miles, derate on long grades, soot lamp returning the day after a completed parked regen, and unexplained coolant consumption. That combination fits an engine-side soot overload problem or coolant contamination problem at least as well as a bad filter. Replacing the DPF without proving why it is loading so quickly risks spending $6,850 and having the same regen frequency return.\n- Component failure analysis: the DPF was cleaned 60,000 miles ago, which is not automatically end-of-life for a Class 8 application. Many X15 trucks can go much farther between DPF service intervals when the engine is healthy and duty cycle is favorable. A DPF can certainly crack, melt, ash-load, or plug by 612,000 miles, but the rapid return of the soot light after a successful parked regen suggests either the pressure reading is false or the engine is making soot/coolant residue faster than normal.\n- The coolant loss is a major clue. On a Cummins X15, hidden coolant loss can come from EGR cooler leakage, head gasket/cylinder head issues, coolant dosing into the exhaust stream through a failed component, or external leaks that only show hot and under pressure. Coolant entering combustion or exhaust can poison or physically contaminate the DOC/DPF, increase regen frequency, and create high differential pressure readings.\n- Age/mileage considerations: at 612,000 miles, it is reasonable to suspect wear-related contributors such as EGR flow problems, turbocharger efficiency loss, charge-air leaks, injector spray quality issues, exhaust leaks ahead of the DPF, and sensor drift. Those are all common on high-mile Class 8 trucks and can mimic a condemned DPF.\n- Root cause, most likely: the truck has a true high-DPF-loading condition, but the underlying cause has not been isolated. The leading suspects are a faulty DPF differential pressure sensing circuit or plumbing, or excessive soot/coolant contamination from an engine-side fault such as EGR cooler leakage or air-handling inefficiency. A DPF replacement may eventually be needed, but the current evidence does not prove it should be the first repair.\n- Confidence: 74%.\n- Data Needed:\n- Cummins INSITE or equivalent snapshot showing SPN 3251 active/inactive status, freeze-frame, soot load, ash load estimate, DPF differential pressure at idle and under loaded snap/road test, and regen history.\n- Measured differential pressure with a manometer installed directly at the DPF pressure ports to compare against the sensor reading.\n- Inspection photos of both DPF pressure tubes/hoses, sensor ports, and any soot or moisture contamination in the lines.\n- Cooling-system pressure test results, EGR cooler leak test results, and any evidence of coolant residue in the exhaust or aftertreatment.\n- Boost/charge-air system test results, turbo actuator performance data, and intake/exhaust leak inspection findings.\n- DOC/DPF inlet and outlet temperature data during a commanded regen to confirm the aftertreatment is actually reaching proper oxidation and burn temperatures.",
+    "differentialDiagnosis": [
+      "Most likely: biased DPF differential pressure sensor or restricted/melted sensing tubes. This is ruled in because the shop already wants to replace the sensor, which suggests they may suspect the reading path, and because a false high pressure signal can trigger SPN 3251 FMI 0 and repeated regen requests. It is not ruled out because you were not told they tested the sensor, hoses, or ports.",
+      "Very likely: engine-side excessive soot production from boost leak, CAC leak, EGR malfunction, injector issue, or turbo efficiency loss. This fits derate on long grades, frequent regens, and soot light return shortly after regen. Long grades load the engine heavily; if air handling is weak, soot output rises sharply and the DPF loads fast.",
+      "Very likely: coolant contamination of the DOC/DPF from EGR cooler leakage or another internal coolant path. This is strongly ruled in by the gallon-per-week coolant loss with no found leak. Coolant contamination can create deposits that a normal regen does not remove and can permanently damage aftertreatment efficiency.",
+      "Moderate likelihood: DPF ash loading or substrate damage. At 612,000 miles and one cleaning 60,000 miles ago, the filter could be near end of service life, especially if prior engine issues increased soot or oil carryover. However, a cleaned DPF should not normally demand parked regens every 150 miles unless there is another active problem.",
+      "Moderate likelihood: DOC inefficiency causing poor passive/active regen performance. If the DOC is not lighting off correctly, the truck may complete a parked regen on paper but fail to fully restore the DPF. This can happen with contamination, cracking, or thermal damage.",
+      "Lower but real likelihood: exhaust leak upstream of the DPF pressure taps or temperature sensors. Leaks can distort pressure and temperature readings and hurt regen effectiveness, though they do not explain coolant loss by themselves.",
+      "Lower likelihood: software/calibration issue. Cummins and OEMs have released calibration updates over the years for aftertreatment logic, but software alone would not explain the coolant loss and grade-related derate pattern.",
+      "Lower likelihood: operator duty-cycle issue alone. Short-trip or low-load operation can increase regen frequency, but your complaint specifically mentions derate on long grades, which points more toward a fault than a simple usage pattern."
+    ],
+    "diagnosticVerification": "- The shop must compare the DPF differential pressure sensor reading to a known-good manometer at the DPF ports. Tools needed are Cummins INSITE or OE-level J1939 software, a calibrated low-range manometer, and basic hand tools. Expected result on a healthy, recently regenerated system is low differential pressure at hot idle and a smooth rise with rpm/load; a sensor that reads high compared with the manometer condemns the sensor or plumbing, not the DPF. Typical test cost is 0.8 to 1.5 labor hours.\n- The shop must remove and inspect both differential pressure tubes/hoses and the sensor ports for soot plugging, condensation, kinks, heat damage, or internal collapse. On Class 8 trucks this is a common failure path. Expected finding if faulty is restricted flow, wet contamination, or brittle tubing. Typical cost is 0.5 to 1.0 labor hour plus minor materials.\n- The shop must pull regen history and aftertreatment data with INSITE: miles since last regen, number of parked regens, soot load before/after regen, ash accumulator, and any companion codes. If soot load drops normally during regen but returns abnormally fast, suspect engine-out soot or false pressure reading. If soot load does not drop properly, suspect DOC/DPF efficiency or contamination. Typical diagnostic cost is 0.5 to 1.0 hour.\n- The shop must pressure-test the cooling system and specifically test the EGR cooler for internal leakage. Tools needed are a cooling-system pressure tester, borescope if available, and OEM leak-test procedure. Expected result is stable pressure with no internal loss; any unexplained pressure drop, coolant trace in exhaust, or white residue supports coolant contamination. Typical cost is 1.0 to 2.5 hours depending on access.\n- The shop must perform a charge-air cooler and intake tract pressure test, plus inspect turbocharger commanded versus actual boost under load. Expected result is minimal leakdown and boost tracking command. A leak or underboost on grades can explain soot production and derate. Typical cost is 1.0 to 2.0 hours.\n- The shop should verify DOC/DPF temperature performance during a commanded regen. Tools needed are INSITE and, ideally, an infrared cross-check or thermocouple verification. Expected result is proper temperature rise across the DOC and sustained DPF burn temperatures. If temperatures are low or unstable, replacing only the DPF may miss a bad DOC or dosing issue. Typical cost is 1.0 hour.\n- If the DPF is removed, the shop should document weight, visual condition, and whether the substrate is melted, cracked, oil-soaked, or coolant-fouled. That is the point where replacement becomes evidence-based rather than assumed.",
+    "shopInterrogation": [
+      "“Can you show me the actual SPN 3251 FMI 0 data in INSITE, including DPF differential pressure at hot idle and under load, and did you compare it to a manometer at the ports?” If they only have a code printout and no live-data comparison, more testing is warranted.",
+      "“What were the soot load, ash load estimate, and regen history before and after the last parked regen?” You want the exact values or screenshots. If they cannot show whether the regen actually restored the filter, they have not proven the DPF is the failed part.",
+      "“Did you remove and inspect the differential pressure sensor hoses and ports for plugging, moisture, or heat damage before quoting a filter and sensor?” A no answer means the quote may be based on assumption rather than isolation.",
+      "“Given the truck is using about a gallon of coolant a week, what cooling-system and EGR cooler tests did you perform, and did you find any sign of coolant contamination in the aftertreatment?” If they have not addressed coolant loss, the diagnosis is incomplete.",
+      "“What boost, CAC leak, EGR, and turbo data did you capture during the grade-derate complaint?” If they did not road test or log air-handling data, they may be missing the reason the DPF is loading.",
+      "Data worth asking to see includes INSITE screenshots, regen reports, pressure readings, cooling-system test results, and photos of the removed sensor tubes or DPF face.",
+      "Answers that suggest more testing is warranted include “the code means the DPF is bad,” “we usually replace the filter at this mileage,” or “we’ll know after we put parts on it.”"
+    ],
+    "conversationScripting": "- Opening: “I’ve done some research and want to understand what testing showed before I approve a DPF on an X15 that’s also losing coolant.”\n- Phrasing: keep it curious and specific. “Help me understand how you separated a bad filter from a bad pressure reading or an engine-side soot problem.”\n- Example dialogue: “Can you walk me through the live differential pressure numbers at idle and under load, and whether you verified them with a manometer?”\n- Example dialogue: “I see you quoted a DPF and the differential pressure sensor. Did the sensor fail a test, or is it being replaced as a precaution?”\n- Example dialogue: “Because it wants a parked regen every 150 miles and the soot light came back the next day, what evidence says the engine isn’t over-sooting or leaking coolant into the exhaust?”\n- Example dialogue: “What did the cooling-system pressure test and EGR cooler checks show? That coolant loss seems important to me.”\n- Body language: stay calm, take notes, and ask for printouts rather than debating from memory. On a commercial truck, you are authorizing a business expense, not challenging their competence.\n- Response handling: if they get defensive, say, “I’m not questioning your skill. I just want to approve the repair that fixes the cause, not only the symptom.”\n- Response handling: if they say the DPF is common at this mileage, reply, “I understand mileage matters, but I’d still like to see the test results that separate age from root cause.”\n- Exit strategy: “Please email me the diagnostic findings, the line-item quote, and any photos. I’ll review them and get back to you.”\n- NEVER say: “My AI report says...” or “I got a second opinion online.”\n- ALWAYS say: “I’ve done some research and want to understand...”",
+    "costBreakdown": [
+      "Quoted parts: DPF filter at $4,150 is plausible for a heavy-duty OEM-style aftertreatment component, but it is a major spend that should require proof of substrate failure, contamination, or non-recoverable restriction. Without that proof, it is a high-risk authorization.",
+      "Quoted sensor: $240 for a DPF differential pressure sensor is within a believable range for a Class 8 application, though exact fairness depends on whether it is Cummins/OE, aftermarket, or includes pigtail/hardware.",
+      "Forced regen at $360 is not unreasonable if it includes setup, monitoring, and post-test review, but charging for a forced regen as part of a package is only fair if the regen is diagnostically necessary and documented.",
+      "Labor: 10 hours at $210 per hour is a premium but not unheard of in heavy-duty markets. The issue is not only the rate; it is whether 10 hours is justified for the exact work. DPF replacement on a Cascadia can be labor-intensive, but if the diagnosis is unproven, labor fairness becomes secondary to repair appropriateness.",
+      "Fair testing-first range: expect roughly $500 to $1,500 for proper diagnostics including INSITE data review, pressure verification, cooling-system/EGR cooler testing, and CAC/boost checks. That is money better spent before authorizing a $6,850 parts-heavy repair.",
+      "Fair total if the DPF is truly failed and the sensor is also proven bad could still land near the quoted total, but only after documentation shows the filter is damaged, contaminated, or irreversibly restricted.",
+      "Line items worth asking about are new clamps/gaskets, sensor tube replacement, DOC inspection, and whether the quote includes ECM reset/adaptation and post-repair regen verification. Those items matter, but they should be itemized, not hidden."
+    ],
+    "ripoffDetection": [
+      "The quote covers more parts than the diagnosis currently supports because it includes both the DPF and the differential pressure sensor without showing which one failed testing. One may be bad, both may be bad, or neither may be the root cause if the engine is over-sooting.",
+      "Testing appears to have been skipped or at least not communicated. You specifically said they have not said whether they checked the sensor, its hoses, or the boost side. Those are first-line checks before condemning a DPF on an X15.",
+      "The quote does not appear to address the coolant loss, which is the biggest red flag in the whole case. A gallon a week with no found leak can directly cause aftertreatment problems. Ignoring that while selling a DPF is incomplete diagnosis.",
+      "The forced regen line deserves a second look. If the last parked regen already completed and the soot light returned the next day, another regen without root-cause testing may be billable activity that does not solve the problem.",
+      "The labor line deserves clarification. Ask what portion is diagnosis already performed, what portion is removal/installation, and what portion is post-repair verification. A single 10-hour block without detail is too broad for a commercial repair decision."
+    ],
+    "authorizationGuide": "- Approve immediately: one structured diagnostic block focused on live differential pressure verification, sensor tube inspection, regen data review, cooling-system pressure test, EGR cooler evaluation, and CAC/boost leak testing.\n- Approve immediately: removal and inspection of the pressure sensor lines/ports if not already done. That is low-cost, high-value diagnosis on this exact code.\n- Reject outright for now: replacing the DPF solely because SPN 3251 FMI 0 is present and the truck regens often. That evidence is not enough by itself.\n- Reject outright for now: any repeat forced regen as a stand-alone fix unless they can show why the previous completed regen did not restore normal operation.\n- Get a second opinion if the shop will not provide live data, will not address coolant loss, or insists the DPF must be replaced before basic sensor/plumbing/engine-side checks are completed.\n- If testing proves coolant contamination, approve root-cause repair first or at the same time. Installing a new DPF behind an unresolved coolant leak can ruin the new part.",
+    "technicalEducation": [
+      "The X15 aftertreatment system uses a DOC to oxidize exhaust heat and a DPF to trap soot. The ECM estimates soot load using pressure, temperature, and operating history. When soot load rises, the truck performs passive or active regen; if loading gets too high, it requests a parked regen and may derate.",
+      "SPN 3251 generally relates to DPF differential pressure. Differential pressure is simply the pressure drop across the filter. High pressure can mean the filter is restricted, but it can also mean the sensor is lying or the pressure tubes are plugged.",
+      "A parked regen can complete successfully yet still not solve the problem if the filter is contaminated with ash, coolant residue, or melted substrate, or if the engine keeps making excessive soot immediately afterward.",
+      "Coolant loss matters because coolant entering the exhaust leaves mineral deposits and can damage the DOC/DPF. On heavy-duty diesels, an EGR cooler leak is a classic hidden path. That is why your coolant complaint is not separate from the soot complaint; it may be the cause.",
+      "Long-grade derates matter because grades expose weak air-handling systems. A small CAC leak, sticky turbo actuator, or EGR fault may only become obvious under sustained load, and those faults increase soot output dramatically.",
+      "Prevention going forward means treating regen frequency as a symptom, not a maintenance item. If regen intervals shorten, investigate engine-out soot, coolant loss, oil consumption, and sensor accuracy early before the aftertreatment is permanently damaged."
+    ],
+    "oemPartsStrategy": [
+      "Exact part numbers depend on engine serial number, emissions calibration, and chassis configuration, so the shop should provide the Cummins ESN and VIN-based parts lookup before you approve a DPF. On X15 applications, DPF and sensor part numbers vary by aftertreatment canister family and emissions package.",
+      "OEM or OE-equivalent is critical for the differential pressure sensor. Cheap aftermarket sensors on heavy-duty aftertreatment systems are notorious for offset errors and repeat faults. If the sensor is replaced, ask for Cummins/OE or a proven Tier 1 supplier.",
+      "OEM is also strongly preferred for the DPF if replacement is truly required. The substrate volume, precious-metal loading, and pressure characteristics matter on a derate-sensitive Class 8 truck. A bargain filter that regens poorly can create repeat downtime and DOT exposure.",
+      "Ask the shop to identify whether the quoted DPF is new OEM, reman, or aftermarket. Those are not interchangeable from a value standpoint, and the price should reflect the category.",
+      "Pricing sources to compare include the Freightliner dealer parts counter, Cummins distributor, and reputable heavy-duty emissions suppliers. Ask for the exact part number first; without it, price comparison is meaningless."
+    ],
+    "negotiationTactics": [
+      "Ask for a line-item diagnostic path before parts authorization: “Please separate testing charges from replacement charges and show me what result would condemn the DPF versus the sensor versus an engine-side fault.”",
+      "Use the coolant-loss issue as leverage. A reasonable shop knows that a gallon per week with no leak found must be addressed. If they have not tested that, you have a strong basis to pause the DPF sale.",
+      "Ask whether any labor can be credited if diagnostics already paid for lead into the final repair. On heavy-duty work, some shops will apply part of the diagnostic time toward the job if you proceed.",
+      "Ask directly: “If the manometer and tube inspection show the pressure reading is false, will you revise the quote to sensor/plumbing only?” Their answer tells you whether they are diagnosing or selling assemblies.",
+      "Walk-away point: refusal to provide live data, refusal to address coolant loss, or insistence that mileage alone justifies a DPF. At that point, a Cummins-capable second shop is worth the tow or transfer."
+    ],
+    "likelyCausesRanked": [
+      "Primary cause: false or exaggerated DPF restriction signal from the differential pressure sensor circuit or plugged pressure tubes — 38% confidence. Reasoning: SPN 3251 FMI 0 directly implicates the pressure reading path, and you were not told those components were tested before quoting major parts.",
+      "Secondary cause: excessive soot production from engine air-handling/EGR/turbo/CAC fault — 34% confidence. Reasoning: derate on long grades and very frequent regen requests fit an engine making too much soot under load.",
+      "Tertiary cause: coolant contamination of the aftertreatment from EGR cooler or internal engine leak — 28% confidence. Reasoning: one gallon of coolant per week with no found external leak is too significant to ignore and can directly foul the DOC/DPF."
+    ],
+    "recommendations": [
+      "Immediate action required: do not keep running loads with this fault active until the pressure reading and coolant loss are checked. Severe FMI 0 aftertreatment faults can escalate to stronger derates, and unresolved coolant loss can turn an emissions repair into an engine repair.",
+      "Immediate action required: authorize diagnostics, not the DPF, unless the shop can show measured restriction, failed regen recovery, and evidence the filter is physically damaged or contaminated.",
+      "Immediate action required: insist on cooling-system and EGR cooler testing as part of the same visit. If coolant is entering the exhaust, repairing only the DPF is incomplete.",
+      "Future maintenance schedule: once repaired, track miles between regens, coolant usage, and any active/inactive aftertreatment codes. On a fleet truck, this trend data is often more valuable than a single code snapshot.",
+      "Future maintenance schedule: if the DPF is retained, document the last cleaning at 60,000 miles ago and compare current ash estimate to service limits. If the filter is replaced, record part number, serial, and baseline differential pressure after repair.",
+      "Warning signs to monitor: red stop-engine lamp, rising coolant temperature, white exhaust residue or steam, repeated parked regen requests inside a few hundred miles, and worsening power loss on grades."
+    ],
+    "sourceVerification": [
+      "We have not opened or checked these sources. Ask the shop for the exact document it is relying on.",
+      "Cummins QuickServe Online for X15 aftertreatment diagnostics and fault-code troubleshooting. Direct portal: quickserve.cummins.com — use engine serial number to pull the exact SPN 3251 troubleshooting tree, differential pressure test procedure, and EGR cooler checks for your engine family.",
+      "Freightliner Custom Chassis / DTNA service information portal for Cascadia VIN-specific service procedures and aftertreatment component identification. Direct portal: dtnaconnect.com — this is the correct source for chassis-specific routing, sensor plumbing, and labor procedures.",
+      "TMC Recommended Practices overview from American Trucking Associations Technology & Maintenance Council: tmc.trucking.org — use this to support best-practice fleet maintenance documentation for aftertreatment, cooling-system trend monitoring, and diagnostic process on Class 8 equipment.",
+      "FMCSA roadside inspection and out-of-service reference portal: fmcsa.dot.gov — relevant because active derate/emissions faults and overheating risk can create roadside compliance and operational exposure even when not an automatic OOS item by code alone.",
+      "Independent heavy-duty verification source with technician case studies and service discussions: diesellaptops.com — useful for cross-checking common Cummins X15 aftertreatment and differential pressure sensor failure patterns, though it should supplement, not replace, OEM procedures."
+    ],
+    "nextStepsSummary": [
+      "Authorize only diagnostic testing now: live DPF pressure verification with a manometer, pressure tube inspection, regen data review, cooling-system/EGR cooler testing, and CAC/boost checks.",
+      "Do not approve the $6,850 DPF replacement quote until the shop proves the filter is physically failed, contaminated, or irreversibly restricted and explains the coolant loss.",
+      "If the current shop cannot provide that data, move the truck to a Cummins-capable heavy-duty shop and request INSITE screenshots plus a written root-cause report."
+    ]
+  }
+}

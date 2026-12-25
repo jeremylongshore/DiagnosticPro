@@ -228,3 +228,38 @@ Output stats (partial): mean 14,625 chars / 2,290 words / 7,845 completion token
 - Aggregation is deterministic from `scores/*.jsonl` (dedupe by case, keep last record) + `outputs/*.json`; regenerated 2026-07-02 after the deepseek-v4-pro grid completed. No API calls were made for this regeneration.
 - Judges: `node judge.mjs --candidate <cell> --judge {openai|deepseek}` (deepseek-chat added to `lib/common.mjs` MODELS + `judge.mjs` JUDGE_MODELS as the Anthropic-credit-exhaustion fallback).
 - Machine-readable summary: `RESULTS.json` alongside this file.
+
+## Appendix C — use-until-repaired instruction (2026-12-23)
+
+One system instruction was added in `callLLM`: open with whether the machine should stay in use. The benched v3-b template is unchanged. Both arms ran the production code on `gpt-5.4` over the same 9 cases, judged blind by `gpt-5.4` only.
+
+| | Before | After |
+|---|---|---|
+| Mean score | 89.0 | 88.3 |
+| Preferred | 4 | 5 |
+
+Quality is level; one judge and nine cases cannot show a small difference. In 17 further-checked replies (these 9, the three sample quotes, a harmless blower fault, and repeats), all 15 replies for real faults opened with a safety note and both replies for the harmless fault did not.
+
+## Appendix D — maker facts and stop-level warnings (2026-12-23)
+
+The three sample quotes were checked against maker and trade publications. Four instructions were added where reports disagreed with them:
+
+| Report said | Source says |
+|---|---|
+| Limit use with SPN 3251 FMI 0 | Detroit sets the stop engine lamp and a 25% derate for it (NHTSA MC-10199617) |
+| Run the AC until the breaker trips to measure amps | Never reset a breaker without electrical testing (Copeland AE4-1491) |
+| Any leakage to ground condemns a compressor | Below 0.5 megohm is defective; one reading gives little insight (ACHR News, citing Copeland) |
+| Flush a saltwater outboard yearly | Flush after every use (Yamaha Outboards) |
+
+After the change, all 4 semi replies told the owner to stop working the truck, all 6 AC replies kept the breaker off and put power-off tests first, and the 3 outboard replies gave the right flushing advice. This checks those facts only. No blind quality comparison was run, and no technician reviewed the replies.
+
+## Appendix E — official recalls and the diagnosis (2026-12-25)
+
+NHTSA's recalls for the vehicle were added to the report prompt and compared with the live prompt: `gpt-5.4`, the same 9 cases, one blind `gpt-5.4` judge. The judge first had no recall list and called real recalls invented, so the second round gave it the list and ran both report orders.
+
+| | Recalls in the prompt | Live prompt | Preferred |
+|---|---|---|---|
+| Round 1 | 79.8 | 88.0 | 1 of 9 |
+| Round 2, stricter wording | 84.7 and 84.9 | 88.9 and 89.1 | 2 of 9 and 1 of 9 |
+
+Recalls pulled the diagnosis off the evidence (a cylinder-specific Camry misfire drifted to the fuel pump) and added clutter. So the report prompt was left as it was, and a separate step marks which listed recalls describe the reported failure. In three runs each it found the recall in all 5 complaints written to match one, and marked none in 10 unrelated complaints and 1 that told it to list everything. Those are the author's own cases, not customer orders.

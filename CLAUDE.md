@@ -193,7 +193,8 @@ is intentional because both Vite and Jest alias `@` to it.
 | `/`                                     | Landing page and diagnostic form/review/success flow |
 | `/equipment/:equipmentSlug`             | Equipment-specific landing page                      |
 | `/success`, `/payment-success`          | Post-payment report polling and download             |
-| `/report/:reportId`                     | Report status/download page                          |
+| `/report/:reportId`                     | Live report, or its status while it is being written |
+| `/sample/:slug`                         | Full sample report on a made-up quote (not indexed)  |
 | `/auth/callback`                        | Retained Whop OAuth callback                         |
 | `/terms`, `/privacy`, `/acceptable-use` | Legal pages                                          |
 
@@ -205,6 +206,7 @@ Core routes in `02-src/backend/services/backend/index.js`:
 | -------- | ------------------------------------- | -------------------------------------------------------------------------- |
 | `GET`    | `/healthz`                            | Returns `status`, service version, and build `gitSha`                      |
 | `POST`   | `/saveSubmission`                     | Saves a pending submission and returns `submissionId` plus `evidenceToken` |
+| `POST`   | `/api/first-look`                     | Free recalls and code meanings; stores nothing, 12 a minute, 60 a day      |
 | `POST`   | `/evidence/:submissionId`             | Adds one private JPEG, PNG, or WebP photo                                  |
 | `POST`   | `/evidence/:submissionId/document`    | Adds and parses one document                                               |
 | `GET`    | `/evidence/:submissionId`             | Lists evidence metadata with `x-evidence-token`                            |
@@ -213,6 +215,9 @@ Core routes in `02-src/backend/services/backend/index.js`:
 | `POST`   | `/stripeWebhookForward`               | Verifies Stripe events and queues paid analysis                            |
 | `POST`   | `/analyzeDiagnostic`                  | Queues or re-triggers analysis                                             |
 | `POST`   | `/analysisStatus`                     | Returns analysis status                                                    |
+| `GET`    | `/reports/content`                    | The report as data for the live page; needs `x-report-key`                 |
+| `POST`   | `/reports/shop-link`                  | Owner turns the shop's link on or off; needs `x-report-key`                |
+| `GET`    | `/reports/shop`                       | Machine and tests only, for the shop; needs `x-shop-key`                   |
 | `GET`    | `/reports/signed-url`                 | Trades `x-report-key` for one-hour PDF URLs when ready                     |
 | `GET`    | `/reports/download/:submissionId`     | Streams a local PDF; needs a signed URL                                    |
 | `GET`    | `/view/:submissionId`                 | Shows the PDF inline; needs a signed URL                                   |
@@ -234,6 +239,11 @@ A report opens only with its key (`reportLinks.js`). `/checkout/session` returns
 the key for a paid session, and customers keep it as `/report/<id>#<key>`. For a
 lost link run `node scripts/report-link.js <id>` in the container; `--replace`
 closes the old one.
+
+The free first look has two halves. `firstLook.ts` in the browser holds the
+safety and test rules, so a limit or outage never hides a warning. `firstLook.js`
+on the server answers recalls and code titles (`codeTitles.json`, from OBDex,
+CC0, kept only where a second list agrees). No AI call is involved.
 
 Order emails (`emails.js`) are rows in `emails`, written in the same transaction
 as the payment, the finished report or the refund, then sent over SMTP and
@@ -261,14 +271,25 @@ them. Each attempt:
    and `paid_via`);
 2. optional vision pass over uploaded photos (`evidence/vision.js`), which
    degrades to a text-only report instead of throwing;
-3. prompt build: `promptV3.js` (`V3B_SYSTEM`/`V3B_USER_TEMPLATE`) plus
+3. official recalls (`officialRecords.js`): `lookUp` reads `/data/recalls.db`, a
+   daily copy of NHTSA's file (`RECALLS_DB_PATH`, `scripts/update-recalls.js`),
+   and a short AI call marks which recalls describe the reported failure. Kept in
+   `analyses.records`. The report prompt never sees recalls: in blind comparisons
+   they made the diagnosis worse (`tests/prompt-eval/RESULTS.md`, Appendix E).
+   This step never fails a report; what was not checked is "not verified";
+4. prompt build: `promptV3.js` (`V3B_SYSTEM`/`V3B_USER_TEMPLATE`) plus
    `getEquipmentPromptContext` and parsed document/photo evidence from
    `evidence/promptEvidence.js`;
-4. `callLLM` → `createChatCompletionAdaptive` (OpenAI-compatible client); an
+5. `callLLM` → `createChatCompletionAdaptive` (OpenAI-compatible client); an
    empty, cut-off or incomplete reply (`missingSections` in
    `reportSections.js`) fails the attempt. Good text is saved before the PDF
    step and reused by later attempts;
-5. `generatePDFReport` → `reportPdfProduction.js`, which prefers the
+6. `savePlan` → `reportPlan.js`: a second short AI call turns the finished
+   report into checked data in `analyses.plan` (decision, causes, tests, quote
+   lines, message to the shop). Amounts must come from the customer and
+   percentages from the report, or they are dropped. If it fails, `plan` stays
+   null and the report is still delivered;
+7. `generatePDFReport` → `reportPdfProduction.js`, which prefers the
    whiteglove engine (`reportWhiteglove.js`, markdown → pandoc + xelatex) and
    falls back to PDFKit when those tools are missing — so a local PDF can look
    different from production unless pandoc/xelatex are installed.
@@ -294,6 +315,12 @@ against the imported app; contracts that need a live Stripe client spawn
 
 Do not describe the live journey as a local unit test. It can create real
 submissions and must use the test target and test credentials.
+
+## Funnel
+
+Visitors and the `form-start` event are in Umami. Everything after that is counted
+from the database, without our own test orders:
+`docker exec diagnosticpro-backend node scripts/customer-ops.js 30`.
 
 ## Security invariants
 

@@ -1,18 +1,63 @@
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
 
-test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+test.use({ viewport: { width: 390, height: 844 }, contextOptions: { reducedMotion: 'reduce' } });
 
-test('starter questions work with the keyboard and wrap around', async ({ page }) => {
+test('parts work with the keyboard and wrap around', async ({ page }) => {
   await page.goto('/');
-  const pin = page.getByRole('radio', { name: 'Solenoid' });
-  await expect(pin).toBeChecked();
-  await pin.press('ArrowRight');
-  await expect(page.locator('.starter figcaption')).toContainText('$490');
-  await page.getByRole('button', { name: 'Next question' }).click();
-  await expect(page.locator('.starter figcaption')).toContainText('$250');
-  await page.getByRole('button', { name: 'Next question' }).click();
-  await expect(pin).toBeChecked();
+  const caption = page.locator('.explorer figcaption');
+  await page.getByRole('radio', { name: 'Solenoid' }).press('Space');
+  await expect(caption).toContainText('voltage drop');
+  await page.keyboard.press('ArrowRight');
+  await expect(caption).toContainText('current draw');
+  await page.getByRole('button', { name: 'Next part' }).click();
+  await expect(caption).toContainText('ring gear');
+  await page.getByRole('button', { name: 'Next part' }).click();
+  await expect(page.getByRole('radio', { name: 'Solenoid' })).toBeChecked();
 });
+
+test('a picked problem fills the form and never replaces the customer’s words', async ({ page }) => {
+  await page.goto('/equipment/marine');
+  await page.getByRole('radio', { name: 'Propeller' }).press('Space');
+  await expect(page.locator('#description')).toHaveValue('');
+  const use = page.getByRole('button', { name: /That’s my problem/ });
+  await use.click();
+  await expect(page.locator('#diagnostic-form')).toBeFocused();
+  const picked = 'The engine revs up, but the boat doesn’t speed up.';
+  await expect(page.locator('#description')).toHaveValue(picked);
+  await page.locator('#description').fill(`It started in June. ${picked}`);
+  await page.getByRole('radio', { name: 'Cooling water intake' }).press('Space');
+  await use.click();
+  await expect(page.locator('#description')).toHaveValue('It started in June.\nThe overheat alarm goes off at cruising speed.');
+  const preview = page.locator('.report-preview:visible');
+  await expect(preview).toContainText('Marine');
+  await expect(preview).toContainText('It started in June.');
+  await expect(preview).toContainText('Our AI writes these after you pay');
+});
+
+test('the starter comes apart once, and stays still with reduced motion', async ({ page }) => {
+  const cutouts: string[] = [];
+  page.on('request', (request) => { if (request.url().includes('starter-parts')) cutouts.push(request.url()); });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('html[data-app=ready]')).toBeAttached();
+  await page.waitForTimeout(500);
+  expect(cutouts).toEqual([]);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
+  await expect(page.locator('.piece')).toHaveCount(7);
+  await expect(page.locator('.piece')).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByRole('img', { name: /starter motor/ })).toHaveCSS('opacity', '1');
+});
+
+for (const path of ['/', '/equipment/marine', '/equipment/semi-trucks', '/equipment/hvac']) {
+  test(`${path} has no automated accessibility violations with a part picked`, async ({ page }) => {
+    await page.goto(path);
+    await page.getByRole('radio').first().press('Space');
+    await expect(page.locator('.lifted')).toBeAttached();
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target)}`)).toEqual([]);
+  });
+}
 
 test('mobile navigation preserves equipment, review and edit preserve the draft', async ({ page }) => {
   await page.route('**/saveSubmission', route => route.fulfill({
@@ -43,14 +88,11 @@ test('sample reports work by keyboard and pricing returns to the same draft', as
   await description.fill('The motor runs hot');
   await page.getByRole('link', { name: /Explore sample reports/ }).click();
   const panel = page.getByRole('tabpanel');
-  await expect(panel).toContainText('P0420');
-  await page.getByRole('tab', { name: 'Automotive' }).press('ArrowRight');
-  await expect(panel).toContainText('Outboard overheating');
-  await page.getByRole('tab', { name: 'HVAC' }).click();
-  await panel.locator('summary').click();
-  await expect(panel.getByText('$800–$2,800')).toBeVisible();
-  await page.getByRole('tab', { name: 'Diesel' }).click();
   await expect(panel).toContainText('particulate filter');
+  await page.getByRole('tab', { name: 'Semi' }).press('ArrowRight');
+  await expect(panel).toContainText('$9,350');
+  await page.getByRole('tab', { name: 'Home AC' }).click();
+  await expect(panel.getByRole('link', { name: 'Open the full report' })).toHaveAttribute('href', '/sample/hvac');
   await page.locator('#pricing button').click();
   await expect(page.locator('#equipment-types')).toBeInViewport();
   await expect(description).toHaveValue('The motor runs hot');

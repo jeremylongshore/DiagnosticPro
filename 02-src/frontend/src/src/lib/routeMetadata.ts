@@ -85,6 +85,15 @@ export function metadataForPath(pathname: string) {
     };
   }
 
+  if (normalizedPath.startsWith("/sample/")) {
+    return {
+      title: "Sample report | DiagnosticPro",
+      description: "A full DiagnosticPro report on a made-up repair quote.",
+      robots: "noindex,follow",
+      canonicalPath: normalizedPath,
+    };
+  }
+
   const isPrivate = PRIVATE_PATHS.some((prefix) => normalizedPath.startsWith(prefix));
   return {
     title: isPrivate ? "DiagnosticPro" : "Page not found | DiagnosticPro",

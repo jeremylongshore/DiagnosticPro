@@ -14,15 +14,20 @@ process.env.LLM_API_KEY = 'sk-unit-test-fake-key-not-real';
 process.env.PDF_ENGINE = 'pdfkit';
 process.env.REPORT_RETRY_MS = '1';
 
-const { completeReport } = require('./helpers/complete-report.js');
-const mockCreate = jest.fn();
+const { completeReport, completePlan } = require('./helpers/complete-report.js');
+const mockCreate = jest.fn(); // reports and photo descriptions
+const mockPlan = jest.fn(); // the plan step that follows a report
+const mockIsPlan = (body) => body.response_format?.type === 'json_schema';
 jest.mock('openai', () => jest.fn().mockImplementation(() => ({
-  chat: { completions: { create: (...args) => mockCreate(...args) } },
+  chat: { completions: { create: (body) => (mockIsPlan(body) ? mockPlan(body) : mockCreate(body)) } },
 })));
 
 const request = require('supertest');
 const { getDb, closeDb } = require('../db');
 const app = require('../index.js');
+const { Readable } = require('stream');
+const { build } = require('../scripts/update-recalls.js');
+const { reportKey } = require('../reportLinks.js');
 const { enqueueJob, claimJob, renewJob, ownsJob, settleJob, recoverJobs, createWorker } = require('../jobs.js');
 
 const db = getDb();
@@ -56,6 +61,8 @@ const start = (id) => request(app).post('/analyzeDiagnostic')
 beforeEach(() => {
   mockCreate.mockReset();
   mockCreate.mockResolvedValue(reply(completeReport()));
+  mockPlan.mockReset();
+  mockPlan.mockResolvedValue(reply(JSON.stringify(completePlan())));
 });
 afterAll(() => {
   closeDb();
@@ -122,6 +129,24 @@ describe('queue rules', () => {
   });
 });
 
+test('a retry still runs when the clock steps back while it waits', async () => {
+  // Its own database: a worker left over from another test could take the job.
+  const own = new (require('better-sqlite3'))(':memory:');
+  own.exec(db.prepare("SELECT sql FROM sqlite_master WHERE name = 'report_jobs'").get().sql);
+  const realNow = Date.now;
+  enqueueJob(own, 'a');
+  const run = jest.fn().mockRejectedValueOnce(new Error('first try')).mockResolvedValue();
+  const onError = () => { Date.now = () => realNow() - 60; };
+  try {
+    createWorker({ db: own, run, onError, retryMs: 5 }).wake();
+    await until(() => own.prepare('SELECT state FROM report_jobs').get().state === 'done', 'the retry', 3000);
+    expect(run).toHaveBeenCalledTimes(2);
+  } finally {
+    Date.now = realNow;
+    own.close();
+  }
+});
+
 describe('what reaches the customer', () => {
   jest.setTimeout(30_000);
 
@@ -163,6 +188,51 @@ describe('what reaches the customer', () => {
     await until(() => submission(id).status === 'ready', 'ready');
     expect(mockCreate).toHaveBeenCalledTimes(1);
     expect(fs.statSync(blocker).size).toBeGreaterThan(1000);
+    expect(mockPlan).toHaveBeenCalledTimes(1);
+    const { plan } = db.prepare('SELECT plan FROM analyses WHERE id = ?').get(id);
+    expect(JSON.parse(plan)).toMatchObject({ decision: 'no_quote', headline: 'Test the coil first.' });
+  });
+
+  test('recalls are looked up once, kept from the diagnosis, saved with the order and never made up', async () => {
+    const row = Array(29).fill('');
+    Object.assign(row, { 1: '20V000001', 2: 'FORD', 3: 'F-150', 4: '2018', 6: 'ENGINE', 10: 'V', 15: '20200102', 19: 'The engine may stall.', 21: 'Free repair.', 27: 'No', 28: 'No' });
+    const file = path.join(tmpRoot, 'recalls.db');
+    process.env.RECALLS_DB_PATH = file;
+    const today = new Date().toISOString().slice(0, 10);
+    await build(file, (async function* one() { yield { text: Readable.from([Buffer.from(row.join('\t'))]), date: today }; })(), 1);
+    try {
+      mockCreate.mockResolvedValueOnce(reply('')).mockResolvedValue(reply(completeReport('See recall 20V000001 and recall 19V999000. Confidence 90%.')));
+      mockPlan.mockImplementation(async (body) => reply(JSON.stringify(
+        body.response_format.json_schema.name === 'recall_match' ? { recalls: ['20V000001', '19V999000'] } : completePlan())));
+      const id = addSubmission();
+      db.prepare("UPDATE diagnostic_submissions SET payload = json_set(payload, '$.year', '2018') WHERE id = ?").run(id);
+      await start(id);
+      await until(() => { if (mockCreate.mock.calls.length) fs.rmSync(file, { force: true }); return submission(id).status === 'ready'; }, 'ready');
+      const prompts = mockCreate.mock.calls.map(([body]) => body.messages[1].content);
+      expect(prompts).toHaveLength(2);
+      for (const prompt of prompts) expect(prompt).not.toMatch(/20V000001|may stall/);
+      const saved = db.prepare('SELECT full_analysis, plan, records FROM analyses WHERE id = ?').get(id);
+      expect(saved.full_analysis).toContain('See recall 20V000001 and recall (recall number not verified).');
+      expect(saved.full_analysis).toContain('Recall 20V000001 describes a failure like the one you reported.');
+      expect(JSON.parse(saved.records).related).toEqual(['20V000001']);
+      expect(mockPlan).toHaveBeenCalledTimes(2); // one match, one plan: the retry reused the match
+      const { body } = await request(app).get('/reports/content').query({ submissionId: id }).set('x-report-key', reportKey(db, id)).expect(200);
+      expect(body.recalls.list).toEqual([expect.objectContaining({ id: '20V000001', url: 'https://www.nhtsa.gov/recalls?nhtsaId=20V000001' })]);
+    } finally {
+      delete process.env.RECALLS_DB_PATH;
+    }
+  });
+
+  test.each([
+    ['fails', () => Promise.reject(new Error('response_format is not supported'))],
+    ['is not usable', () => Promise.resolve(reply('{}'))],
+  ])('the report still arrives when the plan step %s', async (_name, answer) => {
+    mockPlan.mockImplementation(answer);
+    const id = addSubmission();
+    await start(id);
+    await until(() => submission(id).status === 'ready', 'ready');
+    expect(db.prepare('SELECT plan, last_error FROM analyses WHERE id = ?').get(id)).toEqual({ plan: null, last_error: null });
+    expect(mockCreate).toHaveBeenCalledTimes(1);
   });
 
   test('photo descriptions survive a retry without being paid for twice', async () => {

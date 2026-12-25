@@ -4,12 +4,19 @@ The customer is deciding whether to approve a repair. The first screen should ma
 
 ## Visual system
 
-- Use the warm paper, orange action and ink tokens in `src/src/index.css`. The starter example adds graphite and copper in `src/src/styles/workbench.css`. Keep the darkest band for report contents and the selected equipment.
+- Use the warm paper, orange action and ink tokens in `src/src/index.css`. The machine adds graphite and copper in `src/src/styles/workbench.css`. Keep the darkest band for report contents and the selected equipment.
 - Use Inter for the headline, body and controls, Syne for the wordmark and section titles, and monospace for the small diagram labels. Keep the official partner artwork intact.
-- At desktop widths, pair the headline with the starter at its native 3:2 ratio. At 900px and below, put the example immediately after the primary action. Keep price and action visible before the illustration on phones.
-- The AI-generated starter illustration in `public/assets/starter.webp` interprets the existing fictional $740 quote. It is illustrative. Do not use it as a service diagram. If the crop changes, check all three marker positions. The $490 part and $250 labor are example amounts only.
-- The numbered points form one native radio group. Arrow keys and the adjacent buttons change the question. Avoid automatic progression. No part selection changes the customer's submission.
-- Keep the intake checklist derived from existing fields. It indicates presence, without promising validation or diagnosis. The homepage and equipment routes share the same form. Load review and payment completion code when those steps open.
+- At desktop widths, pair the headline with the machine. At 900px and below, put the machine after the two actions. Keep price and action visible before the illustration on phones.
+- `data/machines.ts` gives the marine, semi and HVAC pages their own machine, headline and sample; every other page uses the starter. The pictures are AI-generated illustrations, not service diagrams. If one changes, check every marker and `outline`.
+- The numbered points form one native radio group. Picking a part keeps its colour, fades the rest, and shows a common complaint with the first thing to ask the shop. “That’s my problem” puts the complaint in the form. Picking alone never does, because a paid report must not start from a symptom the customer did not confirm. It never replaces the customer's own words.
+- The starter closes up and comes apart once, when most of it is on screen. The finished picture is there first, so the motion delays nothing. `starter-parts.webp` and `starter-shadow.webp` load only for this. With reduced motion nothing moves. The other machines have no cutaway artwork, so they do not come apart.
+- `ReportPreview` fills in beside the form (above the Review button on phones) with what the customer typed. The parts our AI writes stay blank. Never show an example finding there.
+- `FirstLook` sits directly under the problem and again on the review page. Order: safety (red), one test, codes, recalls. It is free, so it never teases a hidden answer, and it says plainly when something was not checked.
+- Keep the phone checklist derived from existing fields. It indicates presence, without promising validation or diagnosis. The homepage and equipment routes share the same form. Load review and payment completion code when those steps open.
+
+## The live report
+
+`components/LiveReport.tsx` and `styles/report.css`. The first phone screen answers three things in order: what to do, which test is next, and how much money is on hold. Orange marks the next action and the held money. Recorded results stay neutral, because a finding such as "Stayed on cylinder 1" is not good or bad. Red is for safety and unsupported quote lines, always with words beside it. The dark route panel is drawn from the report's own tests; do not replace it with a wiring or parts diagram that is not true for that machine. The shop's screen and the printed sheet never show prices, contact details or advice on negotiating.
 
 ## Verification
 
@@ -17,9 +24,13 @@ Run the frontend lint, typecheck, Jest, production build and local Playwright su
 
 ## Below the starter
 
-The intake headings and checklist share the same order. Use the graphite checklist to show progress without repeating contact information. Keep the scanner walkthrough and the equipment examples below the form. Both illustrations are AI-generated and load lazily. The four crops in `public/assets/equipment.webp` follow the tab order from top left to bottom right. The tabs use Radix keyboard navigation and never modify the form.
+The intake headings and phone checklist share the same order. Keep the scanner walkthrough and the equipment examples below the form. Both illustrations are AI-generated and load lazily. The four crops in `public/assets/equipment.webp` follow the tab order from top left to bottom right. The tabs use Radix keyboard navigation and never modify the form.
 
 Separate illustrative costs from the sample recommendation when the symptom differs. The price panel covers one report. Keep proposed packs and the free worksheet outside that panel. The shared footer uses local section links on intake routes to preserve unsent work.
+
+## Sample reports
+
+`data/samples/` holds three full reports. The owners and quotes are made up; the reports are what the production AI wrote, unedited. `/sample/:slug` opens them in the same page customers get, with a sample label on the first screen. Never edit a report's text by hand: generate it again. Check the repair advice against published service information before a new sample goes live, and never say a technician reviewed it unless one did.
 
 ## About, checkout and report delivery
 

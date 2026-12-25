@@ -39,11 +39,15 @@ const {
   applyVisionResults
 } = require('./evidence/vision.js');
 const { startSweeper } = require('./evidence/sweeper.js');
-const { parseFullAnalysis, missingSections } = require('./reportSections.js');
+const { withoutUncheckedLinks, parseFullAnalysis, missingSections } = require('./reportSections.js');
+const { makePlan } = require('./reportPlan.js');
+const { codeMeanings, cleanInput } = require('./firstLook.js');
+const { lookUp, recallSummary, vinNote, recallLines, recallUrl, matchRecalls, withoutUnlistedRecalls, startRecallUpdates } = require('./officialRecords.js');
+const { reportBrief } = require('./reportBrief.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
 const { oweRefund, createRefunder } = require('./refunds.js');
 const { queueEmail, mailTransport, createMailer } = require('./emails.js');
-const { REPORT_KEY_HEADER, URL_LIFETIME_S, reportKey, holdsKey, pdfUrls, urlIsValid } = require('./reportLinks.js');
+const { SHOP_KEY_HEADER, shopKey, setShopLink, holdsShopKey, REPORT_KEY_HEADER, URL_LIFETIME_S, reportKey, holdsKey, pdfUrls, urlIsValid } = require('./reportLinks.js');
 const {
   EVIDENCE_TOKEN_HEADER,
   createEvidenceToken,
@@ -216,6 +220,10 @@ app.set('trust proxy', 1);
 const submissionLimiter = rateLimit({ windowMs: 60000, max: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many submissions, try again later', code: 'RATE_LIMITED' } });
 const analysisLimiter = rateLimit({ windowMs: 60000, max: 5, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many analysis requests, try again later', code: 'RATE_LIMITED' } });
 const evidenceLimiter = rateLimit({ windowMs: 60000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many evidence requests, try again later', code: 'RATE_LIMITED' } });
+// The free first look, per visitor: enough for several machines, not for scraping.
+const lookMessage = { error: 'You have used today’s free lookups', code: 'RATE_LIMITED' };
+const firstLookLimiters = [[60_000, 12], [24 * 60 * 60_000, 60]]
+  .map(([windowMs, max]) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: lookMessage }));
 const generalLimiter = rateLimit({ windowMs: 60000, max: 60, standardHeaders: true, legacyHeaders: false });
 app.use(generalLimiter);
 
@@ -608,6 +616,14 @@ app.delete('/evidence/:submissionId/:evidenceId', evidenceLimiter, (req, res) =>
 });
 
 // ENDPOINT: Save submission BEFORE payment
+// Free, before payment. Nothing is stored and nothing the customer typed is logged.
+app.post('/api/first-look', ...firstLookLimiters, async (req, res) => {
+  const input = cleanInput(req.body);
+  const records = await lookUp(input, { log: (e) => logStructured({ reqId: req.reqId, ...e }) });
+  logStructured({ phase: 'firstLook', status: records.status, reason: records.reason, reqId: req.reqId, recalls: records.recalls.length });
+  res.json({ recalls: recallView(JSON.stringify(records)), codes: codeMeanings(input.errorCodes, input.problem) });
+});
+
 app.post('/saveSubmission', submissionLimiter, async (req, res) => {
   const phase = 'saveSubmission';
   let submissionId = null;
@@ -1064,6 +1080,60 @@ app.get('/checkout/session', async (req, res) => {
 });
 
 // ENDPOINT: Get signed URLs (GET query param version for gateway)
+// The recalls behind a report. Null for reports written before we looked them up.
+function recallView(stored) {
+  if (!stored) return null;
+  const records = JSON.parse(stored);
+  return { summary: recallSummary(records), vin: vinNote(records), related: records.related, list: records.recalls.map((r) => ({ ...r, url: recallUrl(r.id) })) };
+}
+
+// The report as data, for the live page. No contact details: the owner does not
+// need them back, and the page may be shown to a shop.
+app.get('/reports/content', reportKeyOnly, (req, res) => {
+  const row = db.prepare(`SELECT s.status, s.payload, a.sections, a.plan, a.records FROM diagnostic_submissions s
+    LEFT JOIN analyses a ON a.id = s.id WHERE s.id = ?`).get(String(req.query.submissionId || ''));
+  if (!row) return res.status(404).json({ error: 'Submission not found' });
+  if (row.status !== 'ready' || !row.sections) return res.status(400).json({ error: 'Report not ready yet', status: row.status });
+  const payload = JSON.parse(row.payload || '{}');
+  const sections = JSON.parse(row.sections);
+  const { machine, cause, confidence, safety, next } = reportBrief({ ...payload, equipment_type: payload.equipmentType }, sections);
+  res.set('Cache-Control', 'no-store').json({
+    machine,
+    problem: String(payload.problemDescription || ''),
+    brief: { cause, confidence, safety, next },
+    plan: row.plan ? JSON.parse(row.plan) : null,
+    recalls: recallView(row.records),
+    shopKey: shopKey(db, req.query.submissionId),
+    sections
+  });
+});
+
+// The owner turns the shop's link on or off.
+app.post('/reports/shop-link', (req, res) => {
+  const { submissionId, on } = req.body || {};
+  if (!holdsKey(db, String(submissionId), req.get(REPORT_KEY_HEADER))) {
+    return res.status(403).json({ error: 'Open the full report link you were given', code: 'REPORT_KEY_REQUIRED' });
+  }
+  res.set('Cache-Control', 'no-store').json({ shopKey: setShopLink(db, String(submissionId), on === true) });
+});
+
+// What the shop's link shows: the machine and the tests, picked field by field so
+// nothing added to a plan later can leak. Any line that mentions money is left out.
+app.get('/reports/shop', (req, res) => {
+  const id = String(req.query.submissionId || '');
+  if (!holdsShopKey(db, id, req.get(SHOP_KEY_HEADER))) {
+    return res.status(403).json({ error: 'This link has been turned off', code: 'SHOP_LINK_OFF' });
+  }
+  const row = db.prepare('SELECT s.payload, a.plan FROM diagnostic_submissions s JOIN analyses a ON a.id = s.id WHERE s.id = ?').get(id);
+  const plan = row?.plan ? JSON.parse(row.plan) : null;
+  if (!plan) return res.status(404).json({ error: 'Nothing to show' });
+  const free = (text) => (/\$|\bUSD\b|\bdollars?\b/i.test(text) ? '' : text);
+  res.set('Cache-Control', 'no-store').json({
+    machine: reportBrief(JSON.parse(row.payload || '{}'), {}).machine,
+    tests: plan.tests.map((test) => ({ name: free(test.name), how: free(test.how) })).filter((test) => test.name)
+  });
+});
+
 app.get('/reports/signed-url', reportKeyOnly, async (req, res) => {
   const phase = 'getSignedUrl';
   let submissionId = req.query.submissionId;
@@ -1520,7 +1590,8 @@ async function processAnalysis(job, payload) {
   const savedText = db.prepare('SELECT full_analysis FROM analyses WHERE id = ?').get(submissionId)?.full_analysis;
   if (savedText && missingSections(savedText).length === 0) {
     const detectedCodes = extractDiagnosticCodes(payload);
-    return await deliverReport(job, { fullAnalysis: savedText, detectedCodes }, payload);
+    await savePlan(job, payload, savedText);
+    return await deliverReport(job, { fullAnalysis: savedText, detectedCodes, records: savedRecords(submissionId) }, payload);
   }
 
   // Create-or-update the analysis record at run start WITHOUT clobbering
@@ -1541,6 +1612,8 @@ async function processAnalysis(job, payload) {
       framework_version = excluded.framework_version
   `).run(submissionId, submissionId, procNow, procNow,
          process.env.LLM_MODEL || 'gpt-4o', reqId || null, llmFrameworkVersion());
+
+  const records = savedRecords(submissionId) || await findRecords(job, payload);
 
   // Photo-evidence vision pass (post-pay, optional). Reads `uploaded` evidence
   // rows, captions + OCRs them via the configured vision provider, and passes
@@ -1691,6 +1764,7 @@ async function processAnalysis(job, payload) {
   const analysis = await callLLM(payload, {
     photoItems,
     documentItems,
+    records,
     // A reply that was cut off needs more room, not the same limit again.
     maxTokens: job.attempts > 1 ? 16384 : 8192
   });
@@ -1702,7 +1776,60 @@ async function processAnalysis(job, payload) {
   db.prepare('UPDATE analyses SET full_analysis = ?, sections = ?, updated_at = ? WHERE id = ?')
     .run(analysis.fullAnalysis, JSON.stringify(parseFullAnalysis(analysis.fullAnalysis)), new Date().toISOString(), submissionId);
 
-  await deliverReport(job, analysis, payload);
+  await savePlan(job, payload, analysis.fullAnalysis);
+  await deliverReport(job, { ...analysis, records }, payload);
+}
+
+// Official recalls for this order, kept with it so that a retry and the report
+// page show the same ones. Optional, like the plan: it never fails the report.
+async function findRecords({ submission_id: submissionId, req_id: reqId }, payload) {
+  const log = (e) => logStructured({ reqId, submissionId, ...e });
+  const records = await lookUp(payload, { log });
+  try {
+    const problem = [payload.problemDescription, payload.symptoms, payload.errorCodes].flat().filter(Boolean).join('\n');
+    records.related = await matchRecalls(records, problem, shortCompletion({ maxTokens: 2000, timeout: 20_000 }));
+  } catch (err) {
+    log({ phase: 'recallMatch', status: 'skipped', error: { message: err?.message || String(err) } });
+  }
+  log({ phase: 'recallLookup', status: records.status, reason: records.reason, recalls: records.recalls.length, related: records.related.length, vin: records.vin });
+  db.prepare('UPDATE analyses SET records = ? WHERE id = ?').run(JSON.stringify(records), submissionId);
+  return records;
+}
+
+function savedRecords(submissionId) {
+  const stored = db.prepare('SELECT records FROM analyses WHERE id = ?').get(submissionId)?.records;
+  return stored ? JSON.parse(stored) : null;
+}
+
+/** A schema-bound AI call for the small steps around a report. */
+function shortCompletion({ maxTokens, timeout }) {
+  const { apiKey, baseURL, model } = llmConfig();
+  const openai = new OpenAI({ apiKey, baseURL });
+  return async (messages, responseFormat) => {
+    const chat = await createChatCompletionAdaptive(openai,
+      { model, messages, responseFormat, maxTokens, temperature: 0 }, { timeout, maxRetries: 1 });
+    return chat.choices?.[0]?.message?.content || '';
+  };
+}
+
+// The report's decision as data (reportPlan.js). Optional: the paid report never
+// waits long for it or fails because of it.
+async function savePlan(job, payload, report) {
+  const { submission_id: submissionId, req_id: reqId } = job;
+  if (db.prepare('SELECT plan FROM analyses WHERE id = ?').get(submissionId)?.plan) return;
+  try {
+    const rows = db.prepare("SELECT kind, original_name, derived_json FROM evidence WHERE submission_id = ? AND status = 'ready' AND derived_json IS NOT NULL ORDER BY created_at ASC").all(submissionId)
+      .map((r) => ({ ...r, derived: JSON.parse(r.derived_json) }));
+    const customer = buildCustomerDataBlock(payload, extractDiagnosticCodes(payload),
+      rows.filter((r) => r.kind === 'photo').map((r) => toPhotoItem(r.derived)),
+      rows.filter((r) => r.kind !== 'photo').map((r) => ({ kind: r.kind, label: r.original_name, text: r.derived.text })));
+    const plan = await makePlan({ complete: shortCompletion({ maxTokens: 4096, timeout: 60_000 }), report, customer, quotedTotal: payload.shopQuoteAmount });
+    if (!plan) throw new Error('The plan did not pass its checks');
+    if (ownsJob(db, job)) db.prepare('UPDATE analyses SET plan = ? WHERE id = ?').run(JSON.stringify(plan), submissionId);
+    logStructured({ phase: 'reportPlan', status: 'ok', reqId, submissionId, tests: plan.tests.length, quoteLines: plan.quote.length });
+  } catch (err) {
+    logStructured({ phase: 'reportPlan', status: 'skipped', reqId, submissionId, error: { message: err?.message || String(err) } });
+  }
 }
 
 function toPhotoItem(derived) {
@@ -1790,7 +1917,7 @@ function getEquipmentPromptContext(equipmentType, payload) {
       safetyConsiderations: 'Flag propane system leaks, CO detector issues, electrical system hazards (shore power, inverter, battery), leveling jack failures, and any issue affecting the vehicle while driving. LP gas and electrical issues can be life-threatening in an enclosed space.'
     },
     marine: {
-      diagnosticFrame: `Approach this as an experienced marine mechanic diagnosing a ${desc} marine vessel/engine. Reference marine-specific systems: raw water cooling, zinc anodes, fuel water separators, trim/tilt hydraulics, marine electrical (tinned wiring, isolation), and ${make}-specific service patterns. Consider saltwater vs freshwater usage.`,
+      diagnosticFrame: `Approach this as an experienced marine mechanic diagnosing a ${desc} marine vessel/engine. Reference marine-specific systems: raw water cooling, zinc anodes, fuel water separators, trim/tilt hydraulics, marine electrical (tinned wiring, isolation), and ${make}-specific service patterns. Consider saltwater vs freshwater usage. Outboards used in salt, brackish or dirty water are flushed with fresh water after every use, never on a yearly schedule. Judge compression by how even the cylinders are and also against the engine maker's minimum, because readings can be even and still too low. Do not state how many thermostats the engine has unless the customer did.`,
       errorCodeGuidance: 'Marine error codes are manufacturer-specific (not OBD-II). Mercury uses DTC format, Yamaha uses flash codes, others have proprietary systems. Reference the specific manufacturer diagnostic protocol.',
       sourceGuidance: `Reference ${make} marine service manuals, ABYC standards, USCG safety regulations, manufacturer service bulletins, and reputable marine forums. Include winterization/decommissioning considerations if relevant.`,
       safetyConsiderations: 'Marine safety is critical — vessel seaworthiness affects lives. Flag any issue that could affect the vessel on water: fuel system leaks, cooling system failure (engine destruction risk), steering/trim failure, electrical fire risk, or bilge pump issues. Note if the vessel should NOT leave the dock until repaired.'
@@ -1820,7 +1947,7 @@ function getEquipmentPromptContext(equipmentType, payload) {
       safetyConsiderations: 'Flag any electrical safety issues (cord damage, grounding), guard/safety mechanism failures, battery swelling/overheating, and any issue that could cause the tool to unexpectedly activate or fail under load.'
     },
     hvac: {
-      diagnosticFrame: `Approach this as a licensed HVAC technician diagnosing a ${desc} HVAC system. Consider refrigerant charge, airflow, electrical controls, gas/oil fuel systems, and ductwork. Factor in unit age, seasonal timing, and maintenance history. Reference ${make}-specific common issues and service bulletins.`,
+      diagnosticFrame: `Approach this as a licensed HVAC technician diagnosing a ${desc} HVAC system. Consider refrigerant charge, airflow, electrical controls, gas/oil fuel systems, and ductwork. Factor in unit age, seasonal timing, and maintenance history. Reference ${make}-specific common issues and service bulletins. Compressor insulation readings: some leakage to ground is normal, because refrigerant and oil in the shell lower the reading. Below 0.5 megohm points to a failed compressor; a low reading above that calls for a repeat test and is not proof by itself. Normal winding and insulation readings on a cooled-down compressor do not clear it, because some faults appear only when hot. Before any compressor purchase, tell the owner to have the serial number checked for remaining parts warranty.`,
       errorCodeGuidance: 'HVAC error codes are manufacturer-specific. Carrier, Trane, Lennox, etc. each have proprietary fault code systems displayed on control boards via LED blink codes or digital displays.',
       sourceGuidance: `Reference ${make} installation and service manuals, ASHRAE standards, AHRI ratings, manufacturer technical bulletins, and HVAC technician forums. Note that refrigerant work requires EPA Section 608 certification.`,
       safetyConsiderations: 'Flag gas leak risks (CO poisoning potential), electrical hazards (high voltage capacitors, contactors), refrigerant handling requirements (EPA Section 608), and any issue affecting indoor air quality. HVAC failures in extreme weather can be dangerous for vulnerable occupants.'
@@ -1869,12 +1996,13 @@ function llmFrameworkVersion() {
 // then defensively retry once each on a param-shape 400 (either direction) —
 // mirroring the eval harness (tests/prompt-eval/lib/common.mjs) so production
 // sends the SAME request the judges scored. Any other error propagates.
-async function createChatCompletionAdaptive(openai, { model, messages, maxTokens, temperature }) {
+async function createChatCompletionAdaptive(openai, { model, messages, maxTokens, temperature, responseFormat }, options) {
   const usesMaxCompletionTokens = /^(gpt-5|o\d)/i.test(model);
   const state = { maxCompletion: usesMaxCompletionTokens, dropTemp: false };
 
   const build = () => {
     const body = { model, messages };
+    if (responseFormat) body.response_format = responseFormat;
     if (!state.dropTemp) body.temperature = temperature;
     if (state.maxCompletion) body.max_completion_tokens = maxTokens;
     else body.max_tokens = maxTokens;
@@ -1883,7 +2011,7 @@ async function createChatCompletionAdaptive(openai, { model, messages, maxTokens
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      return await openai.chat.completions.create(build());
+      return await openai.chat.completions.create(build(), options);
     } catch (err) {
       const msg = String(err?.message || '').toLowerCase();
       const is400 = err?.status === 400 || err?.statusCode === 400;
@@ -1899,7 +2027,7 @@ async function createChatCompletionAdaptive(openai, { model, messages, maxTokens
     }
   }
   // Final attempt with whatever adaptations stuck (let a real error surface).
-  return openai.chat.completions.create(build());
+  return openai.chat.completions.create(build(), options);
 }
 
 // FUNCTION: Call the LLM (OpenAI gpt-4o via the OpenAI-compatible client).
@@ -1909,15 +2037,20 @@ async function createChatCompletionAdaptive(openai, { model, messages, maxTokens
 // Keeps the exact same 15-section prompt contract and return shape.
 // opts.photoItems: optional derived vision captions fused into CUSTOMER_DATA_BLOCK.
 // opts.documentItems: optional bounded extracted text fused as untrusted evidence.
+function llmConfig() {
+  return {
+    apiKey: process.env.LLM_API_KEY || secrets.LLM_API_KEY ||
+            process.env.OPENAI_API_KEY || secrets.OPENAI_API_KEY ||
+            process.env.DEEPSEEK_API_KEY || secrets.DEEPSEEK_API_KEY ||
+            process.env.GROQ_API_KEY || secrets.GROQ_API_KEY,
+    baseURL: process.env.LLM_BASE_URL || 'https://api.openai.com/v1',
+    model: process.env.LLM_MODEL || 'gpt-4o'
+  };
+}
+
 async function callLLM(payload, opts = {}) {
   // OpenAI gpt-4o is the default. Override via LLM_BASE_URL / LLM_MODEL / LLM_API_KEY.
-  const apiKey = process.env.LLM_API_KEY || secrets.LLM_API_KEY ||
-                 process.env.OPENAI_API_KEY || secrets.OPENAI_API_KEY ||
-                 process.env.DEEPSEEK_API_KEY || secrets.DEEPSEEK_API_KEY ||
-                 process.env.GROQ_API_KEY || secrets.GROQ_API_KEY;
-
-  const baseURL = process.env.LLM_BASE_URL || 'https://api.openai.com/v1';
-  const modelName = process.env.LLM_MODEL || 'gpt-4o'; // OpenAI gpt-4o. Strong long-form structured diagnostic reports.
+  const { apiKey, baseURL, model: modelName } = llmConfig();
 
   const detectedCodes = extractDiagnosticCodes(payload);
   const photoItems = Array.isArray(opts.photoItems) ? opts.photoItems : [];
@@ -2056,6 +2189,19 @@ Return your response as a comprehensive diagnostic report following this structu
     userContent = render(V3B_USER_TEMPLATE);
   }
 
+  // Asked of every machine: the per-equipment hazard lists miss some, such as a
+  // truck that derates and loses coolant.
+  systemContent += ' Begin PRIMARY DIAGNOSIS with one bullet on whether the customer should keep using the equipment until it is repaired. Judge it from the reported symptoms, even when no cause is confirmed. If continued use could hurt someone or cause expensive damage (an active misfire, overheating or fluid loss can), or use should be limited from now on, start the bullet with "Safety:" and say what to stop or limit, why, and which signs mean stop at once. Name any danger to people, such as fumes, fire, shock or loss of control, before damage to the equipment. Otherwise start it with "Use until repaired:" and say that nothing reported rules out normal use and what change would; inconvenience, poor performance or a machine that will not start is not a safety limit by itself. Do not promise that the equipment is safe, and do not exaggerate the risk.';
+  // SAE J1939-73: FMI 0 and 1 are the most severe level. Detroit lists the stop
+  // engine lamp and a 25% derate for SPN 3251 FMI 0 (NHTSA MC-10199617).
+  if (detectedCodes.some((code) => /FMI[01]$/.test(code))) {
+    systemContent += ' A reported code has FMI 0 or FMI 1, the most severe level of that reading. Engine makers commonly pair this level with a red stop-engine lamp and a power cut. The "Safety:" bullet must say that this is the most severe level, tell the customer to stop working the machine until the reading has been checked, and tell them to stop as soon as it is safe if a red stop-engine lamp is on. Do not only advise limiting use. Do not claim which lamps are on or quote exact limits unless the customer gave them.';
+  }
+  // Copeland AE4-1491: energizing a compressor with an electrical fault can make
+  // its terminals vent burning oil, so a tripped breaker is not reset untested.
+  if (payload.equipmentType === 'hvac' && /\b(?:breaker|fuse)s?\b/i.test(customerDataBlock)) {
+    systemContent += ' If the customer reports a tripped breaker or blown fuse, the "Safety:" bullet must tell them to leave the unit off and not reset it until a technician has ruled out an electrical fault, because a faulted compressor can short, vent hot oil or catch fire. In the verification section and next steps, put the tests done with the power locked out first: compressor windings, insulation to ground, capacitor, contactor and wiring. Only after those pass may the unit be run to measure amps, voltage and pressures. Never ask anyone to run it until it trips.';
+  }
   if (payload.soundSummary) {
     systemContent += ' Sound measurements are untrusted client estimates. You have no raw audio. Explain the limits of background noise, microphone gain and sparse frequency sampling. Never identify parts, infer RPM or declare equipment safe from these values. In diagnostic verification, propose a professional check that distinguishes two plausible sources. Never ask the customer to recreate a dangerous condition.';
   }
@@ -2085,7 +2231,7 @@ Return your response as a comprehensive diagnostic report following this structu
 
   // Return the full analysis text for PDF generation (exact same shape as before)
   return {
-    fullAnalysis: text,
+    fullAnalysis: withoutUnlistedRecalls(withoutUncheckedLinks(text, recallSummary(opts.records)), opts.records, customerDataBlock),
     summary: "Comprehensive 15-section diagnostic analysis completed",
     confidence: 0.92,
     root_causes: ["Detailed analysis provided in full report"],
@@ -2109,7 +2255,8 @@ async function generatePDFReport(submissionId, analysis, payload) {
   const generatePdfBuffer = () => {
     return new Promise(async (resolve, reject) => {
       try {
-        const tempPath = `/tmp/report_${submissionId}.pdf`;
+        // One file per try, so overlapping tries cannot overwrite each other.
+        const tempPath = `/tmp/report_${submissionId}_${crypto.randomUUID()}.pdf`;
 
         // Transform payload to match new generator's expected format
         const detectedCodes = Array.isArray(analysis?.detectedCodes) && analysis.detectedCodes.length
@@ -2148,7 +2295,8 @@ async function generatePDFReport(submissionId, analysis, payload) {
         const parsedSections = parseFullAnalysis(analysis?.fullAnalysis);
         const enrichedAnalysis = {
           ...analysis,
-          ...parsedSections
+          ...parsedSections,
+          recalls: recallLines(analysis?.records)
         };
 
         // Whiteglove-grade PDF (pandoc+LaTeX) with pdfkit fallback.
@@ -2157,6 +2305,7 @@ async function generatePDFReport(submissionId, analysis, payload) {
         const fs = require('fs');
         const pdfData = fs.readFileSync(tempPath);
         try { fs.unlinkSync(tempPath); } catch (_) { /* ignore */ }
+        if (pdfData.length < 1000) throw new Error('The PDF came out empty');
         resolve(pdfData);
 
       } catch (error) {
@@ -2601,6 +2750,7 @@ if (require.main === module) {
       reportWorker.start();
       refunder.start();
       mailer.start();
+      if (process.env.RECALLS_DB_PATH) startRecallUpdates({ file: process.env.RECALLS_DB_PATH, log: logStructured });
 
       // Boot the orphan-evidence sweeper (best-effort, non-blocking).
       // Interval is unref'd so it never holds the process open during tests.
@@ -2639,6 +2789,7 @@ if (require.main === module) {
       reportWorker.start();
       refunder.start();
       mailer.start();
+      if (process.env.RECALLS_DB_PATH) startRecallUpdates({ file: process.env.RECALLS_DB_PATH, log: logStructured });
 
       // Boot the orphan-evidence sweeper (best-effort, non-blocking) in the
       // fallback path too so dev parity matches the secrets-loaded path.
