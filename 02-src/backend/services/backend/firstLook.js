@@ -7,7 +7,12 @@
 // separately compiled python-OBD list says the same, plus 20 checked by hand.
 const TITLES = require('./codeTitles.json');
 
+// What an SPN number names, in our words. Kept only where documents from at least
+// two makers agree; "makers" lists whose. A number not here is unknown.
+const SPN_NAMES = require('./spnNames.json');
+
 const MAX_CODES = 8;
+const SPN = /\bSPN\s*[:#]?\s*(\d{1,6})(?!\d)(?:[\s,/:-]*FMI\s*[:#]?\s*(\d{1,2})\b)?/g;
 
 // How the part failed, from the SAE J1939 failure mode number, in our words.
 const FMI = [
@@ -31,10 +36,16 @@ function codeMeanings(errorCodes = '', problem = '') {
       ? { code, meaning: TITLES[code], verified: true }
       : { code, meaning: makerOnly ? 'The vehicle maker defines this code. Ask the shop for the maker’s exact wording.' : 'Not verified. Ask the shop for the exact wording in its service information.', verified: false });
   }
-  for (const [, spn, fmi] of text.matchAll(/\bSPN\s*[:#]?\s*(\d{1,6})[\s,/:-]*FMI\s*[:#]?\s*(\d{1,2})\b/g)) {
-    const code = `SPN ${spn} FMI ${fmi}`;
+  for (const [, spn, fmi] of text.matchAll(SPN)) {
+    const code = fmi ? `SPN ${spn} FMI ${fmi}` : `SPN ${spn}`;
+    const part = SPN_NAMES[spn]?.name;
     const how = FMI[Number(fmi)];
-    found.set(code, { code, meaning: `${how ? `How it failed: ${how}.` : 'Not verified.'} The SPN number names the part or reading. Ask the shop which one it is.`, verified: Boolean(how) });
+    found.set(code, {
+      code,
+      meaning: [part && `${part}.`, how && `How it failed: ${how}.`, !part && !how && 'Not verified.',
+        !part && 'The SPN number names the part or reading. Ask the shop which one it is.'].filter(Boolean).join(' '),
+      verified: Boolean(part || how),
+    });
   }
   return [...found.values()].slice(0, MAX_CODES);
 }

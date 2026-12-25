@@ -103,6 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The free first look names the part or reading behind 112 common truck codes (SPN
+  numbers). A name is used only where documents from at least two makers agree.
 - Payment is paused while the AI account is out of credit or locked out, because no
   report can be written then. The owner is alerted once a day until it is fixed.
 - An email address that cannot receive the report link is refused before payment.
