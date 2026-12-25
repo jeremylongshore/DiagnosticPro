@@ -183,7 +183,9 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
           // Show the customer a plain-language message; keep the raw backend
           // response in the console only (never render JSON at the pay step).
           const friendly =
-            response.status === 400
+            response.status === 503
+              ? "We can't write reports right now, so we've paused payment. You haven't been charged. Keep this tab open and try again later. Your answers will still be here."
+              : response.status === 400
               ? "Please go back and describe the problem (or select at least one symptom) before continuing."
               : "We couldn't save your submission. Please try again in a moment.";
           throw new Error(friendly);

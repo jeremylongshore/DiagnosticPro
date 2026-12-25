@@ -47,10 +47,24 @@ function problems(db, now = Date.now()) {
   return found;
 }
 
-if (require.main === module) {
+/** Once a day while the AI account is out of credit or locked, since no report can be written. */
+async function aiAccountProblem(aiProblem, now = new Date()) {
+  const reason = await aiProblem();
+  return reason ? [{ key: `ai_account:${now.toISOString().slice(0, 10)}`, text: `Reports cannot be written and payment is paused: the AI provider answers "${reason}". Add credit or fix the key.` }] : [];
+}
+
+async function main() {
   if (!process.env.DB_PATH) throw Error('Set DB_PATH');
   const db = new Database(process.env.DB_PATH, { readonly: true, fileMustExist: true });
-  console.log(JSON.stringify(problems(db)));
+  const found = problems(db);
   db.close();
+  // The host asks every 5 minutes; the AI is asked about once an hour.
+  if (new Date().getMinutes() < 5 && process.env.LLM_API_KEY) {
+    const { createAiCheck, smallestCall } = require('../aiCheck.js');
+    const { LLM_API_KEY: apiKey, LLM_BASE_URL: baseURL = 'https://api.openai.com/v1', LLM_MODEL: model = 'gpt-4o' } = process.env;
+    found.push(...await aiAccountProblem(createAiCheck({ probe: () => smallestCall({ apiKey, baseURL, model }) })));
+  }
+  console.log(JSON.stringify(found));
 }
-module.exports = { problems };
+if (require.main === module) main();
+module.exports = { problems, aiAccountProblem };

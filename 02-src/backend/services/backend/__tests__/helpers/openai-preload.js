@@ -9,6 +9,7 @@ class FakeOpenAI {
   constructor() {
     this.chat = { completions: { create: async (body) => {
       const { completeReport, completePlan } = require('./complete-report.js');
+      if (body.messages[0].content === 'Reply with ok.') return { choices: [] }; // aiCheck.js
       if (body.response_format?.type === 'json_schema') return { choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(completePlan()) } }] };
       fs.appendFileSync(process.env.FAKE_LLM_LOG, 'call\n');
       while (fs.existsSync(process.env.FAKE_LLM_HOLD)) await new Promise((r) => setTimeout(r, 50));
