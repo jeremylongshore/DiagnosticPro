@@ -258,7 +258,9 @@ closes the old one.
 The free first look has two halves. `firstLook.ts` in the browser holds the
 safety and test rules, so a limit or outage never hides a warning. `firstLook.js`
 on the server answers recalls and code titles (`codeTitles.json`, from OBDex,
-CC0, kept only where a second list agrees). No AI call is involved.
+CC0, kept only where a second list agrees) and truck SPN names (`spnNames.json`, our
+wording, kept only where documents from two makers agree). `*.json` is git-ignored, so
+add new data files with `git add -f`. No AI call is involved.
 
 Order emails (`emails.js`) are rows in `emails`, written in the same transaction
 as the payment, the finished report or the refund, then sent over SMTP and
