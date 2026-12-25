@@ -46,6 +46,9 @@ const SAFETY: Rule[] = [
     say: "If the brake pedal or lever feels soft, sinks or takes longer to stop you, don’t drive it. Have it towed." },
   { match: /\bsteer(?:s|ing)?\b/, and: /loose|wander|lock|stiff|hard to|heavy|lost|los(?:e|ing)|bind|play|clunk|steering (?:problems|issues)|pull/, not: [...HOME, ...DEVICES],
     say: "If the steering feels loose, sticks or suddenly gets heavy, don’t drive it. Have it towed." },
+  // Same rule as the paid report: engine makers pair this level with a stop-engine lamp.
+  { match: /\bfmi\s*[:#]?\s*0?[01]\b/, not: [...HOME, ...DEVICES],
+    say: "FMI 0 or 1 is the most severe level of that reading. Stop working the machine until it has been checked. If a red stop-engine light is on, stop as soon as it’s safe." },
   { match: /\boil (?:pressure|light|lamp)|low oil pressure/, not: [...HOME, ...DEVICES],
     say: "If the oil pressure light comes on, stop as soon as it’s safe and shut the engine off. Running on can destroy it." },
   { match: /overheat\w*|temperature (?:gauge|light|warning)|running hot|\bsteam\b|boil\w* over/, not: [...HOME, ...DEVICES],
