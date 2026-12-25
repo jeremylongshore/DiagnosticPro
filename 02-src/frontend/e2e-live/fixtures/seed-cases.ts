@@ -30,6 +30,7 @@ export type SeedCase = {
   details?: {
     previousRepairs?: string;
     shopQuoteAmount?: string;
+    shopLaborRate?: string;
     shopRecommendation?: string;
     troubleshootingSteps?: string;
   };
@@ -59,6 +60,7 @@ export const SEED_CASES: SeedCase[] = [
     details: {
       previousRepairs: 'Oil change only; no ignition work in last 40k miles.',
       shopQuoteAmount: '1850',
+      shopLaborRate: '165',
       shopRecommendation: 'Replace all coils and plugs; inspect injector if misfire continues.',
       troubleshootingSteps: 'Cleared codes once; P0301 returned within 12 miles. No vacuum leak spray test yet.',
     },

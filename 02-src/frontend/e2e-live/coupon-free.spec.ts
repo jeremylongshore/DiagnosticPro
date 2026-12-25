@@ -128,6 +128,9 @@ async function submitSeedViaUi(
     if (caseData.details?.shopQuoteAmount) {
       await page.locator('#quote-amount').fill(caseData.details.shopQuoteAmount);
     }
+    if (caseData.details?.shopLaborRate) {
+      await page.locator('#labor-rate').fill(caseData.details.shopLaborRate);
+    }
     if (caseData.details?.shopRecommendation) {
       await page.locator('#shop-recommendation').fill(caseData.details.shopRecommendation);
     }

@@ -97,7 +97,11 @@ function checkPlan(raw, { report, customer, quotedTotal, quoteLines }) {
   // A quote's own total is not one more thing to pay for.
   const total = confirmed?.total ?? dollars(quotedTotal);
   const quote = confirmed ? judgeLines(confirmed.lines, judged) : judged;
-  const lines = !confirmed && quote.some((q) => q.amount !== null && q.amount !== total) ? quote.filter((q) => q.amount !== total) : quote;
+  const isTotal = (q) => q.amount !== null && q.amount === total;
+  let lines = quote;
+  if (!confirmed && quote.some((q) => q.amount !== null && !isTotal(q))) lines = quote.filter((q) => !isTotal(q));
+  // Only a total was given: it is the price of the whole job, not of each item.
+  else if (!confirmed && quote.length > 1) lines = quote.map((q) => (isTotal(q) ? { ...q, amount: null } : q));
 
   const headline = clean(raw.headline, 80);
   const message = clean(raw.message, 700);
