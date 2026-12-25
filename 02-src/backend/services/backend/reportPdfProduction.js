@@ -620,10 +620,11 @@ class DiagnosticPDFGenerator {
 
       // Step 5: Render submission summary
       this.createSubmissionSummary(submission, this.typographer);
-      if (analysis?.recalls) {
-        this.typographer.renderHeading2('Official Recalls');
-        for (const note of analysis.recalls.notes) this.typographer.renderParagraph(note);
-        if (analysis.recalls.list.length) this.typographer.renderBulletList(analysis.recalls.list.map((r) => `${r.id}: ${r.text}`));
+      for (const [title, records] of [['Official Recalls', analysis?.recalls], ['Manufacturer Service Bulletins', analysis?.bulletins]]) {
+        if (!records) continue;
+        this.typographer.renderHeading2(title);
+        for (const note of records.notes) this.typographer.renderParagraph(note);
+        if (records.list.length) this.typographer.renderBulletList(records.list.map((r) => `${r.id}: ${r.text}`));
       }
 
       // Step 6: Render diagnostic analysis sections

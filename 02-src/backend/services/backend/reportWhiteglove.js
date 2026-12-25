@@ -210,10 +210,11 @@ function buildReportMarkdown(submission, analysis) {
     lines.push('');
   }
 
-  if (analysis?.recalls) {
-    lines.push('\\Needspace{7\\baselineskip}', '', '## Official recalls', '');
-    for (const note of analysis.recalls.notes) lines.push(plain(note), '');
-    for (const recall of analysis.recalls.list) lines.push(`- [${recall.id}](${recall.url}) ${plain(recall.text)}`);
+  for (const [title, records] of [['Official recalls', analysis?.recalls], ['Manufacturer service bulletins', analysis?.bulletins]]) {
+    if (!records) continue;
+    lines.push('\\Needspace{7\\baselineskip}', '', `## ${title}`, '');
+    for (const note of records.notes) lines.push(plain(note), '');
+    for (const { id, url, text } of records.list) lines.push(`- [${plain(id)}](${url}) ${plain(text)}`);
     lines.push('');
   }
 

@@ -4,7 +4,7 @@ type Recalls = NonNullable<ReportContent["recalls"]>;
 
 const SHOWN = 3;
 export const CHECK_VIN = "https://www.nhtsa.gov/recalls";
-const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+export const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 export const warning = (recall: Recall) => (recall.doNotDrive ? "Do not drive until repaired" : recall.parkOutside ? "Park outside until repaired" : "");
 
 /** Beside the decision: NHTSA's own warnings, and a recall that may make the repair free. */

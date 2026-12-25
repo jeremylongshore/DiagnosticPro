@@ -43,7 +43,8 @@ const { withoutUncheckedLinks, parseFullAnalysis, missingSections } = require('.
 const { makePlan } = require('./reportPlan.js');
 const { codeMeanings, cleanInput } = require('./firstLook.js');
 const { MAX_LINES, cleanQuote, readQuote, forReport } = require('./quoteLines.js');
-const { lookUp, recallSummary, vinNote, recallLines, recallUrl, matchRecalls, withoutUnlistedRecalls, startRecallUpdates } = require('./officialRecords.js');
+const { lookUp, recallSummary, vinNote, recallLines, recallUrl, matchRecalls, withoutUnlistedRecalls, startRecallUpdates, startBulletinUpdates } = require('./officialRecords.js');
+const { lookUpBulletins, bulletinSummary, bulletinLines, bulletinView, withoutUnlistedBulletins } = require('./serviceBulletins.js');
 const { reportBrief } = require('./reportBrief.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
 const { oweRefund, createRefunder } = require('./refunds.js');
@@ -1164,6 +1165,7 @@ app.get('/reports/content', reportKeyOnly, (req, res) => {
     brief: { cause, confidence, safety, next },
     plan: row.plan ? JSON.parse(row.plan) : null,
     recalls: recallView(row.records),
+    bulletins: bulletinView(row.records && JSON.parse(row.records).bulletins),
     shopKey: shopKey(db, req.query.submissionId),
     sections
   });
@@ -1846,12 +1848,16 @@ async function processAnalysis(job, payload) {
 async function findRecords({ submission_id: submissionId, req_id: reqId }, payload) {
   const log = (e) => logStructured({ reqId, submissionId, ...e });
   const records = await lookUp(payload, { log });
-  try {
-    const problem = [payload.problemDescription, payload.symptoms, payload.errorCodes].flat().filter(Boolean).join('\n');
-    records.related = await matchRecalls(records, problem, shortCompletion({ maxTokens: 2000, timeout: 20_000 }));
-  } catch (err) {
-    log({ phase: 'recallMatch', status: 'skipped', error: { message: err?.message || String(err) } });
-  }
+  const problem = [payload.problemDescription, payload.symptoms, payload.errorCodes].flat().filter(Boolean).join('\n');
+  const complete = shortCompletion({ maxTokens: 2000, timeout: 20_000 });
+  [records.related, records.bulletins] = await Promise.all([
+    matchRecalls(records, problem, complete).catch((err) => {
+      log({ phase: 'recallMatch', status: 'skipped', error: { message: err?.message || String(err) } });
+      return [];
+    }),
+    lookUpBulletins(records.vehicles, problem, complete, { log }),
+  ]);
+  log({ phase: 'bulletinLookup', status: records.bulletins.status, reason: records.bulletins.reason, listed: records.bulletins.count, cited: records.bulletins.list.length });
   log({ phase: 'recallLookup', status: records.status, reason: records.reason, recalls: records.recalls.length, related: records.related.length, vin: records.vin });
   db.prepare('UPDATE analyses SET records = ? WHERE id = ?').run(JSON.stringify(records), submissionId);
   return records;
@@ -2292,7 +2298,9 @@ Return your response as a comprehensive diagnostic report following this structu
 
   // Return the full analysis text for PDF generation (exact same shape as before)
   return {
-    fullAnalysis: withoutUnlistedRecalls(withoutUncheckedLinks(text, recallSummary(opts.records)), opts.records, customerDataBlock),
+    fullAnalysis: withoutUnlistedBulletins(
+      withoutUnlistedRecalls(withoutUncheckedLinks(text, [recallSummary(opts.records), bulletinSummary(opts.records?.bulletins)]), opts.records, customerDataBlock),
+      opts.records?.bulletins, customerDataBlock),
     summary: "Comprehensive 15-section diagnostic analysis completed",
     confidence: 0.92,
     root_causes: ["Detailed analysis provided in full report"],
@@ -2357,7 +2365,8 @@ async function generatePDFReport(submissionId, analysis, payload) {
         const enrichedAnalysis = {
           ...analysis,
           ...parsedSections,
-          recalls: recallLines(analysis?.records)
+          recalls: recallLines(analysis?.records),
+          bulletins: bulletinLines(analysis?.records?.bulletins)
         };
 
         // Whiteglove-grade PDF (pandoc+LaTeX) with pdfkit fallback.
@@ -2812,6 +2821,7 @@ if (require.main === module) {
       refunder.start();
       mailer.start();
       if (process.env.RECALLS_DB_PATH) startRecallUpdates({ file: process.env.RECALLS_DB_PATH, log: logStructured });
+      if (process.env.BULLETINS_DB_PATH) startBulletinUpdates({ file: process.env.BULLETINS_DB_PATH, log: logStructured });
 
       // Boot the orphan-evidence sweeper (best-effort, non-blocking).
       // Interval is unref'd so it never holds the process open during tests.
@@ -2851,6 +2861,7 @@ if (require.main === module) {
       refunder.start();
       mailer.start();
       if (process.env.RECALLS_DB_PATH) startRecallUpdates({ file: process.env.RECALLS_DB_PATH, log: logStructured });
+      if (process.env.BULLETINS_DB_PATH) startBulletinUpdates({ file: process.env.BULLETINS_DB_PATH, log: logStructured });
 
       // Boot the orphan-evidence sweeper (best-effort, non-blocking) in the
       // fallback path too so dev parity matches the secrets-loaded path.

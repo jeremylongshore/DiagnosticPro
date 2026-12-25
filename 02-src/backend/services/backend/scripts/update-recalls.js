@@ -113,8 +113,8 @@ async function build(file, sources, least = LEAST_CAMPAIGNS) {
 }
 
 /** The inflated text of each source file. A failed download fails the read. */
-async function* download() {
-  for (const url of SOURCES) {
+async function* download(sources = SOURCES) {
+  for (const url of sources) {
     const response = await fetch(url, { signal: AbortSignal.timeout(300_000) });
     if (!response.ok) throw new Error(`${url} answered ${response.status}`);
     yield { text: unzipOne(Readable.fromWeb(response.body)), date: new Date(response.headers.get('last-modified')).toISOString().slice(0, 10) };
@@ -132,4 +132,4 @@ if (require.main === module) {
   main(process.argv[2]).catch((err) => { console.error(err.message); process.exit(1); });
 }
 
-module.exports = { build, unzipOne };
+module.exports = { build, unzipOne, download, linesOf, tidy };

@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Reports for road vehicles list up to three manufacturer service bulletins that
+  describe the reported problem, each linked to its document at NHTSA. They come
+  from a weekly copy of NHTSA's files. A bulletin whose document cannot be opened
+  is not cited, and a bulletin number the AI wrote that came from neither the
+  files nor the customer is removed.
 - Customers can have the items read off a photographed or attached work order
   before they pay, correct them, or type them in. The report then judges each item
   they confirmed. A price that is not printed on the page is left blank. Reading

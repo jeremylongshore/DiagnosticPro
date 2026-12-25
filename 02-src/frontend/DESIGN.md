@@ -16,7 +16,7 @@ The customer is deciding whether to approve a repair. The first screen should ma
 
 ## The live report
 
-`components/LiveReport.tsx` and `styles/report.css`. The first phone screen answers three things in order: what to do, which test is next, and how much money is on hold. Orange marks the next action and the held money. Recorded results stay neutral, because a finding such as "Stayed on cylinder 1" is not good or bad. Red is for safety and unsupported quote lines, always with words beside it. The dark route panel is drawn from the report's own tests; do not replace it with a wiring or parts diagram that is not true for that machine. The shop's screen and the printed sheet never show prices, contact details or advice on negotiating.
+`components/LiveReport.tsx` and `styles/report.css`. The first phone screen answers three things in order: what to do, which test is next, and how much money is on hold. Orange marks the next action and the held money. Recorded results stay neutral, because a finding such as "Stayed on cylinder 1" is not good or bad. Red is for safety and unsupported quote lines, always with words beside it. The dark route panel is drawn from the report's own tests; do not replace it with a wiring or parts diagram that is not true for that machine. Recalls come after the shop message, then manufacturer service bulletins: at most three, each with its own document link, in the same list style. A warranty program or service campaign carries a tag telling the owner to ask a dealer. The shop's screen and the printed sheet never show prices, contact details or advice on negotiating.
 
 ## Verification
 

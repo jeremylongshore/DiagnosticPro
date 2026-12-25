@@ -284,7 +284,12 @@ them. Each attempt:
    and a short AI call marks which recalls describe the reported failure. Kept in
    `analyses.records`. The report prompt never sees recalls: in blind comparisons
    they made the diagnosis worse (`tests/prompt-eval/RESULTS.md`, Appendix E).
-   This step never fails a report; what was not checked is "not verified";
+   This step never fails a report; what was not checked is "not verified".
+   Service bulletins (`serviceBulletins.js`) work the same way from
+   `/data/bulletins.db`, a weekly copy (`BULLETINS_DB_PATH`,
+   `scripts/update-bulletins.js`, about two minutes and 115 MB): full-text search
+   picks the closest 60, the AI marks real matches, and NHTSA's API gives each
+   one's document address. No document, no citation;
 4. prompt build: `promptV3.js` (`V3B_SYSTEM`/`V3B_USER_TEMPLATE`) plus
    `getEquipmentPromptContext` and parsed document/photo evidence from
    `evidence/promptEvidence.js`;
