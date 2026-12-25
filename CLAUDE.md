@@ -70,12 +70,12 @@ pnpm dev
 pnpm test
 pnpm run build
 pnpm run lint
-npx tsc --noEmit
+pnpm run typecheck
 pnpm exec prettier --check "src/**/*.{ts,tsx,js,jsx,json,css,md}"
-pnpm run test:e2e
+pnpm exec playwright test --project=chromium
 ```
 
-`pnpm run test:e2e` expects a built `dist/`; run `pnpm run build` first when
+`pnpm exec playwright test --project=chromium` expects a built `dist/`; run `pnpm run build` first when
 working outside CI. Use `PLAYWRIGHT_PORT` to isolate local preview runs from
 other projects.
 
