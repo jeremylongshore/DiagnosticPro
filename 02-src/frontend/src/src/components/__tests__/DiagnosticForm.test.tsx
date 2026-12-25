@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import DiagnosticForm from "../DiagnosticForm";
@@ -6,9 +6,6 @@ import DiagnosticForm from "../DiagnosticForm";
 describe("DiagnosticForm Component", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    // jsdom's window.alert is a no-op that logs "not implemented"; spy on it so
-    // the test can assert it fired and to silence that console noise.
-    jest.spyOn(window, "alert").mockImplementation(() => {});
   });
 
   it("renders the diagnostic form correctly", () => {
@@ -175,18 +172,43 @@ describe("DiagnosticForm Component", () => {
   it("blocks submission when the problem is empty (no description, no symptoms)", async () => {
     const user = userEvent.setup();
     const mockOnSubmit = jest.fn();
-    const { getByText, getByPlaceholderText } = render(
+    const { getByText, getByPlaceholderText, getByRole } = render(
       <DiagnosticForm onFormSubmit={mockOnSubmit} />
     );
 
     // Name + email present, but no problem description and no symptoms — this
     // is the state that previously sailed through to the Stripe step and hit a
     // raw 400 from saveSubmission.
+    await user.click(getByText("Cars & SUVs"));
     await user.type(getByPlaceholderText("Your full name"), "John Doe");
     await user.type(getByPlaceholderText("your.email@example.com"), "john@example.com");
 
     await user.click(getByText("Review"));
     expect(mockOnSubmit).not.toHaveBeenCalled();
-    expect(window.alert).toHaveBeenCalled();
+    expect(getByRole("alert")).toHaveTextContent("Describe the problem");
+    expect(getByPlaceholderText(/Describe the problem in detail/)).toHaveFocus();
   });
+
+  it.each(["not-an-email", "jane@example", "jane@example,com", "jane doe@example.com", "jane@example.com."])(
+    "asks again for an address that cannot get the report link: %s", async (address) => {
+      const user = userEvent.setup();
+      const onSubmit = jest.fn();
+      const { getByText, getByPlaceholderText, getByRole, queryByRole } = render(<DiagnosticForm onFormSubmit={onSubmit} />);
+      await user.click(getByText("Cars & SUVs"));
+      await user.type(getByPlaceholderText(/Describe the problem in detail/), "grinds when starting");
+      await user.type(getByPlaceholderText("Your full name"), "Jane Doe");
+      const email = getByPlaceholderText("your.email@example.com");
+      fireEvent.change(email, { target: { value: address } });
+
+      await user.click(getByText("Review"));
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(getByRole("alert")).toHaveTextContent("Check this email address");
+      expect(email).toHaveFocus();
+      expect(email).toHaveAccessibleDescription(/name@example.com/);
+
+      fireEvent.change(email, { target: { value: "jane.doe+truck@mail.example.co.uk" } });
+      expect(queryByRole("alert")).toBeNull();
+      await user.click(getByText("Review"));
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ email: "jane.doe+truck@mail.example.co.uk" }));
+    });
 });

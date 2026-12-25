@@ -105,6 +105,11 @@ function validateSubmissionPayload(payload) {
     errors.push("Field 'symptoms' or 'problemDescription' is required and must be a non-empty string");
   }
 
+  // The report link goes to this address. The web form always sends one.
+  if (payload.email && !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(String(payload.email).trim())) {
+    errors.push("Field 'email' must be a complete email address");
+  }
+
   // NO FIELD RESTRICTIONS - Accept any additional fields from UI
   // This allows for future UI fields without backend changes
 
