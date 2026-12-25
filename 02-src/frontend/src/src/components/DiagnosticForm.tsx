@@ -1,3 +1,4 @@
+import FirstLook from "./FirstLook";
 import Garage from "./Garage";
 import ReportPreview from "./ReportPreview";
 import SoundPanel from "./SoundPanel";
@@ -565,6 +566,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
               </div>
 
               {reviewOrder && shopFields}
+              <FirstLook data={formData} />
               <SoundPanel busy={busy} setBusy={setBusy} summary={String(formData.soundSummary || "")}
                 change={value => handleInputChange("soundSummary", value)} />
               {/* Contact Info */}

@@ -73,6 +73,25 @@ export interface ReportContent {
   sections: Record<string, string | string[]>;
 }
 
+export interface FirstLookResult {
+  recalls: NonNullable<ReportContent['recalls']>;
+  codes: { code: string; meaning: string; verified: boolean }[];
+}
+
+/** Free recalls and code meanings. 'limit' once a visitor has used the day's lookups. */
+export async function fetchFirstLook(input: Record<string, string>, signal: AbortSignal): Promise<FirstLookResult | 'limit' | null> {
+  try {
+    const response = await fetch(`${apiBase()}/api/first-look`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), signal,
+    });
+    if (response.status === 429) return 'limit';
+    const result = response.ok ? await response.json() : null;
+    return result?.recalls && Array.isArray(result.codes) ? result : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The report itself, or null when only the PDF can be offered. */
 export async function fetchReport(id: string, key: string): Promise<ReportContent | null> {
   try {

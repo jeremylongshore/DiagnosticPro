@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A free first look appears in the form before any name or payment: safety
+  warnings, official recalls, what trouble codes mean and one test to ask for.
+  Lookups are limited per visitor. Safety warnings are worked out in the browser,
+  so neither the limit nor an outage hides them.
+- Recalls are found for the names people use for Volvo and International trucks,
+  Thor motorhomes, Harley-Davidsons, "C-Class" and "3 Series".
 - Reports list the official recalls for road vehicles, each linked to its NHTSA
   record, from a daily copy of NHTSA's file. A recall that describes the reported
   failure, or tells owners not to drive, is shown beside the decision. When nothing

@@ -73,6 +73,7 @@ ui-debug.log
 !.firebaserc
 !**/config/*.json
 !02-src/frontend/src/src/content/repairQuestions.json
+!02-src/backend/services/backend/codeTitles.json
 # Live-journey per-run results are the durable evidence trail (no secrets inside)
 !tests/live/*.json
 # Prompt-eval corpus/outputs/results — the frozen A/B evidence for framework v3 (no secrets)

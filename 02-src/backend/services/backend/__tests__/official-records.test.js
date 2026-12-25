@@ -29,6 +29,12 @@ const LINES = [
   line({ id: '20V000008', make: 'MAZDA', model: 'MAZDA3', year: '2015' }),
   line({ id: '20V000009', make: 'HONDA', model: 'ACCORD', year: '2003' }),
   line({ id: '20E000010', make: 'FORD', model: 'JACK', year: '2018', type: 'E' }),
+  line({ id: '20V000011', make: 'VOLVO', model: 'VN', year: '2019' }),
+  line({ id: '20V000012', make: 'VOLVO', model: 'VNL', year: '2019' }),
+  line({ id: '20V000013', make: 'THOR MOTOR COACH', model: 'HURRICANE', year: '2018' }),
+  line({ id: '20V000014', make: 'HARLEY-DAVIDSON', model: 'FLHXS', year: '2019' }),
+  line({ id: '20V000015', make: 'MERCEDES-BENZ', model: 'C 300', year: '2017' }),
+  line({ id: '20V000016', make: 'MERCEDES-BENZ', model: 'CLA 250', year: '2017' }),
   'a broken line',
 ];
 const source = async function* (lines = LINES) { yield { text: Readable.from([Buffer.from(lines.join('\r\n'))]), date: '2026-12-25' }; };
@@ -62,7 +68,7 @@ test('"none" needs the name to be in use around that year', async () => {
   const none = await look({ make: 'Toyota', model: 'Camry', year: '2018' });
   expect(none.status).toBe('none');
   expect(recallSummary(none)).toMatch(/lists none.*check your VIN/i);
-  expect(await look({ make: 'BMW', model: '3 Series', year: '2018' })).toMatchObject({ status: 'unverified', reason: 'not_matched' });
+  expect(await look({ make: 'BMW', model: 'Z4', year: '2018' })).toMatchObject({ status: 'unverified', reason: 'not_matched' });
 });
 
 test.each([
@@ -103,6 +109,16 @@ test('a mistyped VIN is flagged and not sent; a serial number is left alone', as
 
 test('a VIN service that is down does not cost the recalls', async () => {
   expect(await look({ make: 'Honda', model: 'Accord', year: '2003', serialNumber: VIN })).toMatchObject({ vin: 'unavailable', status: 'found' });
+});
+
+test.each([
+  ['Volvo Trucks', 'VNL', '2019', ['20V000011', '20V000012']],
+  ['Thor', 'Hurricane (Class A)', '2018', ['20V000013']],
+  ['Harley-Davidson', 'Street Glide', '2019', ['20V000014']],
+  ['Mercedes-Benz', 'C-Class', '2017', ['20V000015']],
+  ['BMW', '3 Series', '2018', ['20V000006']],
+])('the names in our form reach NHTSA\u2019s: %s %s', async (make, model, year, ids) => {
+  expect((await look({ equipmentType: 'semi-trucks', make, model, year })).recalls.map((r) => r.id).sort()).toEqual(ids);
 });
 
 test('a match can only be a listed recall, and it changes the advice', async () => {

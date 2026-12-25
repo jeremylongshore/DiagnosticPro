@@ -206,6 +206,7 @@ Core routes in `02-src/backend/services/backend/index.js`:
 | -------- | ------------------------------------- | -------------------------------------------------------------------------- |
 | `GET`    | `/healthz`                            | Returns `status`, service version, and build `gitSha`                      |
 | `POST`   | `/saveSubmission`                     | Saves a pending submission and returns `submissionId` plus `evidenceToken` |
+| `POST`   | `/api/first-look`                     | Free recalls and code meanings; stores nothing, 12 a minute, 60 a day      |
 | `POST`   | `/evidence/:submissionId`             | Adds one private JPEG, PNG, or WebP photo                                  |
 | `POST`   | `/evidence/:submissionId/document`    | Adds and parses one document                                               |
 | `GET`    | `/evidence/:submissionId`             | Lists evidence metadata with `x-evidence-token`                            |
@@ -238,6 +239,11 @@ A report opens only with its key (`reportLinks.js`). `/checkout/session` returns
 the key for a paid session, and customers keep it as `/report/<id>#<key>`. For a
 lost link run `node scripts/report-link.js <id>` in the container; `--replace`
 closes the old one.
+
+The free first look has two halves. `firstLook.ts` in the browser holds the
+safety and test rules, so a limit or outage never hides a warning. `firstLook.js`
+on the server answers recalls and code titles (`codeTitles.json`, from OBDex,
+CC0, kept only where a second list agrees). No AI call is involved.
 
 Order emails (`emails.js`) are rows in `emails`, written in the same transaction
 as the payment, the finished report or the refund, then sent over SMTP and

@@ -1,0 +1,51 @@
+/**
+ * The free first look: official recalls and code meanings, before payment.
+ * No AI and nothing stored. Safety warnings and the test to ask for are worked
+ * out in the browser (firstLook.ts), so no limit here can hold them back.
+ */
+// Titles come from OBDex (CC0, github.com/foerbsnavi/OBDex). Kept only where the
+// separately compiled python-OBD list says the same, plus 20 checked by hand.
+const TITLES = require('./codeTitles.json');
+
+const MAX_CODES = 8;
+
+// How the part failed, from the SAE J1939 failure mode number, in our words.
+const FMI = [
+  'reading above normal, most severe level', 'reading below normal, most severe level', 'reading erratic or not believable',
+  'voltage too high', 'voltage too low', 'current too low or open circuit', 'current too high or short to ground',
+  'mechanical part not responding as commanded', 'abnormal frequency or pulse', 'updates arriving at the wrong rate',
+  'reading changing at an abnormal rate', 'cause not identified', 'failed device or component', 'out of calibration',
+  'special instructions, see the maker’s manual', 'reading above normal, least severe level', 'reading above normal, moderately severe level',
+  'reading below normal, least severe level', 'reading below normal, moderately severe level', 'network data in error',
+];
+
+/** Each code's published title, or a plain statement that we could not check it. */
+function codeMeanings(errorCodes = '', problem = '') {
+  const found = new Map();
+  const codes = String(errorCodes).toUpperCase();
+  const text = `${codes}\n${String(problem).toUpperCase()}`;
+  // "C1500" in a sentence is a truck, so chassis and body codes count only in the codes box.
+  for (const [code] of [...codes.matchAll(/\b[PBCU][0-3][0-9A-F]{3}\b/g), ...text.matchAll(/\b[PU][0-3][0-9A-F]{3}\b/g)]) {
+    const makerOnly = /^(?:[BCU][12]|P1|P3[0-3])/.test(code);
+    found.set(code, TITLES[code]
+      ? { code, meaning: TITLES[code], verified: true }
+      : { code, meaning: makerOnly ? 'The vehicle maker defines this code. Ask the shop for the maker’s exact wording.' : 'Not verified. Ask the shop for the exact wording in its service information.', verified: false });
+  }
+  for (const [, spn, fmi] of text.matchAll(/\bSPN\s*[:#]?\s*(\d{1,6})[\s,/:-]*FMI\s*[:#]?\s*(\d{1,2})\b/g)) {
+    const code = `SPN ${spn} FMI ${fmi}`;
+    const how = FMI[Number(fmi)];
+    found.set(code, { code, meaning: `${how ? `How it failed: ${how}.` : 'Not verified.'} The SPN number names the part or reading. Ask the shop which one it is.`, verified: Boolean(how) });
+  }
+  return [...found.values()].slice(0, MAX_CODES);
+}
+
+/** Only short strings go any further. */
+function cleanInput(body) {
+  const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
+  return {
+    equipmentType: text(body?.equipmentType, 40), make: text(body?.make, 80), model: text(body?.model, 80), year: text(body?.year, 4),
+    serialNumber: text(body?.serialNumber, 40), errorCodes: text(body?.errorCodes, 500), problem: text(body?.problem, 4000),
+  };
+}
+
+module.exports = { codeMeanings, cleanInput };

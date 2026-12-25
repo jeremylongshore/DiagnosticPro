@@ -6,6 +6,7 @@ import { getEquipmentConfig } from "@/data/equipment-configs";
 import { Edit } from "lucide-react";
 import { startAnalysis } from "@/services/diagnostics";
 import { useToast } from "@/components/ui/use-toast";
+import FirstLook from "@/components/FirstLook";
 import PhotoAttachPanel from "@/components/PhotoAttachPanel";
 import DocumentAttachPanel from "@/components/DocumentAttachPanel";
 import type { FormData } from "./DiagnosticForm";
@@ -319,6 +320,8 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
               </dl>
             </CardContent>
           </Card>
+
+          <div className="mb-6"><FirstLook data={formData} /></div>
 
           <details className="mb-6 rounded-lg border p-5">
             <summary className="cursor-pointer font-semibold">Your free shop conversation starter</summary>
