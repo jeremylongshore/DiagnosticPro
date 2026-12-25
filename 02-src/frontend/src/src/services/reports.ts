@@ -57,11 +57,18 @@ export interface ReportPlan {
   message: string;
 }
 
+export interface Recall {
+  id: string; url: string; date: string; component: string; summary: string; remedy: string;
+  models: string[]; doNotDrive: boolean; parkOutside: boolean;
+}
+
 export interface ReportContent {
   machine: string;
   problem: string;
   brief: { cause: string; confidence: string; safety: string; next: string };
   plan: ReportPlan | null;
+  /** What NHTSA's file said when the report was written. Absent in older orders. */
+  recalls?: { summary: string; vin: string; related: string[]; list: Recall[] } | null;
   shopKey: string | null;
   sections: Record<string, string | string[]>;
 }

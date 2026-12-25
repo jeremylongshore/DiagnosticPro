@@ -18,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Reports list the official recalls for road vehicles, each linked to its NHTSA
+  record, from a daily copy of NHTSA's file. A recall that describes the reported
+  failure, or tells owners not to drive, is shown beside the decision. When nothing
+  could be checked, the report says "not verified" and why. A recall number the
+  AI wrote that is not in the file is removed.
+- A VIN is checked for typing mistakes and against the make and year entered.
+  Only the part that describes the model is sent to NHTSA, never the serial number.
 - The front-page starter comes apart once and its parts can be picked: each shows
   a common complaint and what to ask the shop, and can start the form. The
   marine, semi and HVAC pages have their own machine, headline and sample.

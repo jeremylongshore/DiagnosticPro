@@ -210,6 +210,13 @@ function buildReportMarkdown(submission, analysis) {
     lines.push('');
   }
 
+  if (analysis?.recalls) {
+    lines.push('\\Needspace{7\\baselineskip}', '', '## Official recalls', '');
+    for (const note of analysis.recalls.notes) lines.push(plain(note), '');
+    for (const recall of analysis.recalls.list) lines.push(`- [${recall.id}](${recall.url}) ${plain(recall.text)}`);
+    lines.push('');
+  }
+
   lines.push('\\clearpage', '');
   lines.push('## Comprehensive diagnostic analysis');
   lines.push('');

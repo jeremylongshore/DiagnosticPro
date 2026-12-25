@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { downloadReport, setShopLink, shopLink, type ReportContent, type ReportTest } from "@/services/reports";
+import OfficialRecalls, { RecallWarning } from "@/components/OfficialRecalls";
 import ShopSheet from "@/components/ShopSheet";
 import "@/styles/report.css";
 
@@ -147,6 +148,7 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
               </div>
             )}
             {safety && <p className="safety"><b>Safety.</b> {safety}</p>}
+            {report.recalls && <RecallWarning recalls={report.recalls} />}
             <div className="actions">
               {plan && <button className="btn main" onClick={() => counter.current?.showModal()}>Show the shop</button>}
               {!startHref && <button className={plan ? "btn" : "btn main"} onClick={download}>Download PDF</button>}
@@ -197,6 +199,8 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
             </div>
           </section>
         </>}
+
+        {report.recalls && <OfficialRecalls recalls={report.recalls} />}
 
         <section aria-labelledby="h-full">
           <div><h2 id="h-full">The full report</h2>{problem && <p>{startHref ? "The owner told us" : "You told us"}: {problem}</p>}</div>

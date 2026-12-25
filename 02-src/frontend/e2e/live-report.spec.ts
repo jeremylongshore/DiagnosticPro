@@ -124,3 +124,38 @@ test('an unknown sample is not found', async ({ page }) => {
   await page.goto('/sample/none');
   await expect(page.getByText('404')).toBeVisible();
 });
+
+const recall = (n: number, over = {}) => ({
+  id: `20V00000${n}`, url: `https://www.nhtsa.gov/recalls?nhtsaId=20V00000${n}`, date: '2020-01-02', component: `Engine part ${n}`,
+  summary: `Defect ${n}.`, remedy: 'Dealers will replace it free.', models: ['CAMRY'], doNotDrive: false, parkOutside: false, ...over,
+});
+const withRecalls = (list: object[], related: string[] = []) => ({
+  ...sample, recalls: { summary: 'Recalls: the summary.', vin: '', related, list },
+});
+
+test('recalls link to their record, with the related one first and the rest folded', async ({ page }) => {
+  await open(page, withRecalls([1, 2, 3, 4, 5].map((n) => recall(n)), ['20V000005']));
+  const section = page.getByRole('region', { name: 'Official recalls' });
+  await expect(section.getByRole('listitem').first()).toContainText('Engine part 5');
+  await expect(section.getByRole('listitem').first()).toContainText('May relate to your problem');
+  await expect(section.getByRole('link', { name: 'NHTSA recall 20V000005' })).toHaveAttribute('href', 'https://www.nhtsa.gov/recalls?nhtsaId=20V000005');
+  await section.getByText('2 more recalls').click();
+  await expect(section.getByRole('link', { name: 'NHTSA recall 20V000004' })).toBeVisible();
+  await expect(page.locator('.report-hero')).toContainText('This may be a free repair.');
+  await expect(page.getByText('Recall warning.')).toHaveCount(0);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+});
+
+test('a do-not-drive recall is shown beside the decision', async ({ page }) => {
+  await open(page, withRecalls([recall(1), recall(2, { doNotDrive: true })]));
+  await expect(page.locator('.report-hero')).toContainText('should not be driven until');
+  await expect(page.getByRole('region', { name: 'Official recalls' }).getByRole('listitem').first()).toContainText('Do not drive until repaired');
+});
+
+test('a machine NHTSA does not cover says so and lists nothing', async ({ page }) => {
+  await open(page, { ...withRecalls([]), recalls: { summary: 'Recalls: not verified. Ask the manufacturer.', vin: '', related: [], list: [] } });
+  const section = page.getByRole('region', { name: 'Official recalls' });
+  await expect(section).toContainText('Not verified');
+  await expect(section.getByRole('listitem')).toHaveCount(0);
+});

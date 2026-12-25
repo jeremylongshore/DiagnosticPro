@@ -90,7 +90,7 @@ const UNCHECKED_SOURCES = '- We have not opened or checked these sources. Ask th
  * The model writes links from memory, and many lead nowhere. Keep the name of
  * the site, drop the page address, and say the sources are unchecked.
  */
-function withoutUncheckedLinks(text) {
+function withoutUncheckedLinks(text, recallLine = '') {
   const site = (url) => url.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split(/[/?#]/)[0];
   const plain = text
     .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/gi, (_, label, url) => (/^https?:/i.test(label) ? site(url) : `${label} (${site(url)})`))
@@ -100,7 +100,8 @@ function withoutUncheckedLinks(text) {
     const heading = headingOf(line, last);
     if (!heading) return [line];
     last = heading.section.number;
-    return heading.section.key === 'sourceVerification' ? [line, UNCHECKED_SOURCES] : [line];
+    return heading.section.key === 'sourceVerification'
+      ? [line, ...(recallLine ? [`- ${recallLine}`] : []), recallLine ? UNCHECKED_SOURCES.replace('these sources', 'the sources below') : UNCHECKED_SOURCES] : [line];
   }).join('\n');
 }
 
