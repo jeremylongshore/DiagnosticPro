@@ -252,3 +252,14 @@ The three sample quotes were checked against maker and trade publications. Four 
 | Flush a saltwater outboard yearly | Flush after every use (Yamaha Outboards) |
 
 After the change, all 4 semi replies told the owner to stop working the truck, all 6 AC replies kept the breaker off and put power-off tests first, and the 3 outboard replies gave the right flushing advice. This checks those facts only. No blind quality comparison was run, and no technician reviewed the replies.
+
+## Appendix E — official recalls and the diagnosis (2026-12-25)
+
+NHTSA's recalls for the vehicle were added to the report prompt and compared with the live prompt: `gpt-5.4`, the same 9 cases, one blind `gpt-5.4` judge. The judge first had no recall list and called real recalls invented, so the second round gave it the list and ran both report orders.
+
+| | Recalls in the prompt | Live prompt | Preferred |
+|---|---|---|---|
+| Round 1 | 79.8 | 88.0 | 1 of 9 |
+| Round 2, stricter wording | 84.7 and 84.9 | 88.9 and 89.1 | 2 of 9 and 1 of 9 |
+
+Recalls pulled the diagnosis off the evidence (a cylinder-specific Camry misfire drifted to the fuel pump) and added clutter. So the report prompt was left as it was, and a separate step marks which listed recalls describe the reported failure. In three runs each it found the recall in all 5 complaints written to match one, and marked none in 10 unrelated complaints and 1 that told it to list everything. Those are the author's own cases, not customer orders.

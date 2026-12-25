@@ -197,7 +197,8 @@ const REQUIRED_COLUMNS = {
     req_id: 'TEXT',
     paid_via: 'TEXT',
     framework_version: 'TEXT',
-    plan: 'TEXT'
+    plan: 'TEXT',
+    records: 'TEXT'
   }
 };
 

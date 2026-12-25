@@ -84,8 +84,8 @@
 .live-report textarea { field-sizing: content; min-height: 9rem; display: block; width: 100%; margin-bottom: .8rem; padding: 1rem; border: 1px solid var(--edge); border-radius: .6rem; background: hsl(var(--card)); font-size: 1.0625rem; line-height: 1.55; caret-color: var(--orange); }
 .live-report details { border-bottom: 1px solid var(--line); }
 .live-report summary { cursor: pointer; font-weight: 600; min-height: 3rem; padding: .8rem 0; }
-.live-report details ul { list-style: disc; padding: 0 0 1rem 1.2rem; max-width: 70ch; }
-.live-report details li { margin-top: .4rem; }
+.live-report details ul:not(.recalls) { list-style: disc; padding: 0 0 1rem 1.2rem; max-width: 70ch; }
+.live-report details ul:not(.recalls) li { margin-top: .4rem; }
 .note:not(:empty) { position: sticky; bottom: 1rem; width: fit-content; padding: .7rem 1rem; border-radius: .5rem; background: var(--ink); color: #fff; }
 .live-report footer { padding: 1.5rem 0 2.5rem; border-top: 1px solid var(--line); font-size: .875rem; color: var(--quiet); }
 
@@ -103,6 +103,15 @@
 .shop-page table { width: 100%; margin-top: 1.5rem; border-collapse: collapse; }
 .shop-page :is(th, td) { padding: 1rem .75rem 1rem 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
 .shop-page .reading, .shop-page .notes { display: none; }
+
+.recall-note { margin-top: 1rem; padding: .8rem 1rem; max-width: 38rem; border: 1px solid var(--edge); border-radius: .5rem; background: hsl(var(--card)); }
+.recalls li { padding: 1rem 0; border-top: 1px solid var(--line); }
+.recalls:first-child li:first-child { padding-top: 0; border-top: 0; }
+.recalls p { margin-top: .4rem; max-width: 42rem; }
+.recall-tag { display: inline-block; margin-top: .3rem; font-weight: 600; font-size: .9375rem; color: var(--orange); }
+.recall-tag[data-urgent] { color: var(--red); }
+.recall-source { font-size: .9375rem; color: var(--quiet); }
+.recall-source a { display: inline-block; padding-block: .25rem; }
 
 @media (min-width: 60rem) {
   .report-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 3.5rem; align-items: center; padding: 1.5rem 0 3rem; }

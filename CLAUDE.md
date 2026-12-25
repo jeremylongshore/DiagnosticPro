@@ -265,19 +265,25 @@ them. Each attempt:
    and `paid_via`);
 2. optional vision pass over uploaded photos (`evidence/vision.js`), which
    degrades to a text-only report instead of throwing;
-3. prompt build: `promptV3.js` (`V3B_SYSTEM`/`V3B_USER_TEMPLATE`) plus
+3. official recalls (`officialRecords.js`): `lookUp` reads `/data/recalls.db`, a
+   daily copy of NHTSA's file (`RECALLS_DB_PATH`, `scripts/update-recalls.js`),
+   and a short AI call marks which recalls describe the reported failure. Kept in
+   `analyses.records`. The report prompt never sees recalls: in blind comparisons
+   they made the diagnosis worse (`tests/prompt-eval/RESULTS.md`, Appendix E).
+   This step never fails a report; what was not checked is "not verified";
+4. prompt build: `promptV3.js` (`V3B_SYSTEM`/`V3B_USER_TEMPLATE`) plus
    `getEquipmentPromptContext` and parsed document/photo evidence from
    `evidence/promptEvidence.js`;
-4. `callLLM` → `createChatCompletionAdaptive` (OpenAI-compatible client); an
+5. `callLLM` → `createChatCompletionAdaptive` (OpenAI-compatible client); an
    empty, cut-off or incomplete reply (`missingSections` in
    `reportSections.js`) fails the attempt. Good text is saved before the PDF
    step and reused by later attempts;
-5. `savePlan` → `reportPlan.js`: a second short AI call turns the finished
+6. `savePlan` → `reportPlan.js`: a second short AI call turns the finished
    report into checked data in `analyses.plan` (decision, causes, tests, quote
    lines, message to the shop). Amounts must come from the customer and
    percentages from the report, or they are dropped. If it fails, `plan` stays
    null and the report is still delivered;
-6. `generatePDFReport` → `reportPdfProduction.js`, which prefers the
+7. `generatePDFReport` → `reportPdfProduction.js`, which prefers the
    whiteglove engine (`reportWhiteglove.js`, markdown → pandoc + xelatex) and
    falls back to PDFKit when those tools are missing — so a local PDF can look
    different from production unless pandoc/xelatex are installed.

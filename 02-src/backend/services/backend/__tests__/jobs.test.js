@@ -25,6 +25,9 @@ jest.mock('openai', () => jest.fn().mockImplementation(() => ({
 const request = require('supertest');
 const { getDb, closeDb } = require('../db');
 const app = require('../index.js');
+const { Readable } = require('stream');
+const { build } = require('../scripts/update-recalls.js');
+const { reportKey } = require('../reportLinks.js');
 const { enqueueJob, claimJob, renewJob, ownsJob, settleJob, recoverJobs, createWorker } = require('../jobs.js');
 
 const db = getDb();
@@ -188,6 +191,36 @@ describe('what reaches the customer', () => {
     expect(mockPlan).toHaveBeenCalledTimes(1);
     const { plan } = db.prepare('SELECT plan FROM analyses WHERE id = ?').get(id);
     expect(JSON.parse(plan)).toMatchObject({ decision: 'no_quote', headline: 'Test the coil first.' });
+  });
+
+  test('recalls are looked up once, kept from the diagnosis, saved with the order and never made up', async () => {
+    const row = Array(29).fill('');
+    Object.assign(row, { 1: '20V000001', 2: 'FORD', 3: 'F-150', 4: '2018', 6: 'ENGINE', 10: 'V', 15: '20200102', 19: 'The engine may stall.', 21: 'Free repair.', 27: 'No', 28: 'No' });
+    const file = path.join(tmpRoot, 'recalls.db');
+    process.env.RECALLS_DB_PATH = file;
+    const today = new Date().toISOString().slice(0, 10);
+    await build(file, (async function* one() { yield { text: Readable.from([Buffer.from(row.join('\t'))]), date: today }; })(), 1);
+    try {
+      mockCreate.mockResolvedValueOnce(reply('')).mockResolvedValue(reply(completeReport('See recall 20V000001 and recall 19V999000. Confidence 90%.')));
+      mockPlan.mockImplementation(async (body) => reply(JSON.stringify(
+        body.response_format.json_schema.name === 'recall_match' ? { recalls: ['20V000001', '19V999000'] } : completePlan())));
+      const id = addSubmission();
+      db.prepare("UPDATE diagnostic_submissions SET payload = json_set(payload, '$.year', '2018') WHERE id = ?").run(id);
+      await start(id);
+      await until(() => { if (mockCreate.mock.calls.length) fs.rmSync(file, { force: true }); return submission(id).status === 'ready'; }, 'ready');
+      const prompts = mockCreate.mock.calls.map(([body]) => body.messages[1].content);
+      expect(prompts).toHaveLength(2);
+      for (const prompt of prompts) expect(prompt).not.toMatch(/20V000001|may stall/);
+      const saved = db.prepare('SELECT full_analysis, plan, records FROM analyses WHERE id = ?').get(id);
+      expect(saved.full_analysis).toContain('See recall 20V000001 and recall (recall number not verified).');
+      expect(saved.full_analysis).toContain('Recall 20V000001 describes a failure like the one you reported.');
+      expect(JSON.parse(saved.records).related).toEqual(['20V000001']);
+      expect(mockPlan).toHaveBeenCalledTimes(2); // one match, one plan: the retry reused the match
+      const { body } = await request(app).get('/reports/content').query({ submissionId: id }).set('x-report-key', reportKey(db, id)).expect(200);
+      expect(body.recalls.list).toEqual([expect.objectContaining({ id: '20V000001', url: 'https://www.nhtsa.gov/recalls?nhtsaId=20V000001' })]);
+    } finally {
+      delete process.env.RECALLS_DB_PATH;
+    }
   });
 
   test.each([

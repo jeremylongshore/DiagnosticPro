@@ -41,6 +41,7 @@ const {
 const { startSweeper } = require('./evidence/sweeper.js');
 const { withoutUncheckedLinks, parseFullAnalysis, missingSections } = require('./reportSections.js');
 const { makePlan } = require('./reportPlan.js');
+const { lookUp, recallSummary, vinNote, recallLines, recallUrl, matchRecalls, withoutUnlistedRecalls, startRecallUpdates } = require('./officialRecords.js');
 const { reportBrief } = require('./reportBrief.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
 const { oweRefund, createRefunder } = require('./refunds.js');
@@ -1066,10 +1067,17 @@ app.get('/checkout/session', async (req, res) => {
 });
 
 // ENDPOINT: Get signed URLs (GET query param version for gateway)
+// The recalls behind a report. Null for reports written before we looked them up.
+function recallView(stored) {
+  if (!stored) return null;
+  const records = JSON.parse(stored);
+  return { summary: recallSummary(records), vin: vinNote(records), related: records.related, list: records.recalls.map((r) => ({ ...r, url: recallUrl(r.id) })) };
+}
+
 // The report as data, for the live page. No contact details: the owner does not
 // need them back, and the page may be shown to a shop.
 app.get('/reports/content', reportKeyOnly, (req, res) => {
-  const row = db.prepare(`SELECT s.status, s.payload, a.sections, a.plan FROM diagnostic_submissions s
+  const row = db.prepare(`SELECT s.status, s.payload, a.sections, a.plan, a.records FROM diagnostic_submissions s
     LEFT JOIN analyses a ON a.id = s.id WHERE s.id = ?`).get(String(req.query.submissionId || ''));
   if (!row) return res.status(404).json({ error: 'Submission not found' });
   if (row.status !== 'ready' || !row.sections) return res.status(400).json({ error: 'Report not ready yet', status: row.status });
@@ -1081,6 +1089,7 @@ app.get('/reports/content', reportKeyOnly, (req, res) => {
     problem: String(payload.problemDescription || ''),
     brief: { cause, confidence, safety, next },
     plan: row.plan ? JSON.parse(row.plan) : null,
+    recalls: recallView(row.records),
     shopKey: shopKey(db, req.query.submissionId),
     sections
   });
@@ -1569,7 +1578,7 @@ async function processAnalysis(job, payload) {
   if (savedText && missingSections(savedText).length === 0) {
     const detectedCodes = extractDiagnosticCodes(payload);
     await savePlan(job, payload, savedText);
-    return await deliverReport(job, { fullAnalysis: savedText, detectedCodes }, payload);
+    return await deliverReport(job, { fullAnalysis: savedText, detectedCodes, records: savedRecords(submissionId) }, payload);
   }
 
   // Create-or-update the analysis record at run start WITHOUT clobbering
@@ -1590,6 +1599,8 @@ async function processAnalysis(job, payload) {
       framework_version = excluded.framework_version
   `).run(submissionId, submissionId, procNow, procNow,
          process.env.LLM_MODEL || 'gpt-4o', reqId || null, llmFrameworkVersion());
+
+  const records = savedRecords(submissionId) || await findRecords(job, payload);
 
   // Photo-evidence vision pass (post-pay, optional). Reads `uploaded` evidence
   // rows, captions + OCRs them via the configured vision provider, and passes
@@ -1740,6 +1751,7 @@ async function processAnalysis(job, payload) {
   const analysis = await callLLM(payload, {
     photoItems,
     documentItems,
+    records,
     // A reply that was cut off needs more room, not the same limit again.
     maxTokens: job.attempts > 1 ? 16384 : 8192
   });
@@ -1752,7 +1764,39 @@ async function processAnalysis(job, payload) {
     .run(analysis.fullAnalysis, JSON.stringify(parseFullAnalysis(analysis.fullAnalysis)), new Date().toISOString(), submissionId);
 
   await savePlan(job, payload, analysis.fullAnalysis);
-  await deliverReport(job, analysis, payload);
+  await deliverReport(job, { ...analysis, records }, payload);
+}
+
+// Official recalls for this order, kept with it so that a retry and the report
+// page show the same ones. Optional, like the plan: it never fails the report.
+async function findRecords({ submission_id: submissionId, req_id: reqId }, payload) {
+  const log = (e) => logStructured({ reqId, submissionId, ...e });
+  const records = await lookUp(payload, { log });
+  try {
+    const problem = [payload.problemDescription, payload.symptoms, payload.errorCodes].flat().filter(Boolean).join('\n');
+    records.related = await matchRecalls(records, problem, shortCompletion({ maxTokens: 2000, timeout: 20_000 }));
+  } catch (err) {
+    log({ phase: 'recallMatch', status: 'skipped', error: { message: err?.message || String(err) } });
+  }
+  log({ phase: 'recallLookup', status: records.status, reason: records.reason, recalls: records.recalls.length, related: records.related.length, vin: records.vin });
+  db.prepare('UPDATE analyses SET records = ? WHERE id = ?').run(JSON.stringify(records), submissionId);
+  return records;
+}
+
+function savedRecords(submissionId) {
+  const stored = db.prepare('SELECT records FROM analyses WHERE id = ?').get(submissionId)?.records;
+  return stored ? JSON.parse(stored) : null;
+}
+
+/** A schema-bound AI call for the small steps around a report. */
+function shortCompletion({ maxTokens, timeout }) {
+  const { apiKey, baseURL, model } = llmConfig();
+  const openai = new OpenAI({ apiKey, baseURL });
+  return async (messages, responseFormat) => {
+    const chat = await createChatCompletionAdaptive(openai,
+      { model, messages, responseFormat, maxTokens, temperature: 0 }, { timeout, maxRetries: 1 });
+    return chat.choices?.[0]?.message?.content || '';
+  };
 }
 
 // The report's decision as data (reportPlan.js). Optional: the paid report never
@@ -1766,14 +1810,7 @@ async function savePlan(job, payload, report) {
     const customer = buildCustomerDataBlock(payload, extractDiagnosticCodes(payload),
       rows.filter((r) => r.kind === 'photo').map((r) => toPhotoItem(r.derived)),
       rows.filter((r) => r.kind !== 'photo').map((r) => ({ kind: r.kind, label: r.original_name, text: r.derived.text })));
-    const { apiKey, baseURL, model } = llmConfig();
-    const openai = new OpenAI({ apiKey, baseURL });
-    const complete = async (messages, responseFormat) => {
-      const chat = await createChatCompletionAdaptive(openai,
-        { model, messages, responseFormat, maxTokens: 4096, temperature: 0 }, { timeout: 60_000, maxRetries: 1 });
-      return chat.choices?.[0]?.message?.content || '';
-    };
-    const plan = await makePlan({ complete, report, customer, quotedTotal: payload.shopQuoteAmount });
+    const plan = await makePlan({ complete: shortCompletion({ maxTokens: 4096, timeout: 60_000 }), report, customer, quotedTotal: payload.shopQuoteAmount });
     if (!plan) throw new Error('The plan did not pass its checks');
     if (ownsJob(db, job)) db.prepare('UPDATE analyses SET plan = ? WHERE id = ?').run(JSON.stringify(plan), submissionId);
     logStructured({ phase: 'reportPlan', status: 'ok', reqId, submissionId, tests: plan.tests.length, quoteLines: plan.quote.length });
@@ -2181,7 +2218,7 @@ Return your response as a comprehensive diagnostic report following this structu
 
   // Return the full analysis text for PDF generation (exact same shape as before)
   return {
-    fullAnalysis: withoutUncheckedLinks(text),
+    fullAnalysis: withoutUnlistedRecalls(withoutUncheckedLinks(text, recallSummary(opts.records)), opts.records, customerDataBlock),
     summary: "Comprehensive 15-section diagnostic analysis completed",
     confidence: 0.92,
     root_causes: ["Detailed analysis provided in full report"],
@@ -2245,7 +2282,8 @@ async function generatePDFReport(submissionId, analysis, payload) {
         const parsedSections = parseFullAnalysis(analysis?.fullAnalysis);
         const enrichedAnalysis = {
           ...analysis,
-          ...parsedSections
+          ...parsedSections,
+          recalls: recallLines(analysis?.records)
         };
 
         // Whiteglove-grade PDF (pandoc+LaTeX) with pdfkit fallback.
@@ -2699,6 +2737,7 @@ if (require.main === module) {
       reportWorker.start();
       refunder.start();
       mailer.start();
+      if (process.env.RECALLS_DB_PATH) startRecallUpdates({ file: process.env.RECALLS_DB_PATH, log: logStructured });
 
       // Boot the orphan-evidence sweeper (best-effort, non-blocking).
       // Interval is unref'd so it never holds the process open during tests.
@@ -2737,6 +2776,7 @@ if (require.main === module) {
       reportWorker.start();
       refunder.start();
       mailer.start();
+      if (process.env.RECALLS_DB_PATH) startRecallUpdates({ file: process.env.RECALLS_DB_PATH, log: logStructured });
 
       // Boot the orphan-evidence sweeper (best-effort, non-blocking) in the
       // fallback path too so dev parity matches the secrets-loaded path.
