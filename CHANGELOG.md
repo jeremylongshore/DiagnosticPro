@@ -31,7 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   before they pay, correct them, or type them in. The report then judges each item
   they confirmed, up to 40, with discounts as negative prices. A price that is not
   printed on the page is left blank, and the screen says when the prices do not add
-  up to the total. Reading
+  up to the total or there is no total to check. Tables are read row by row, so
+  prices stay with their items on tilted, torn or handwritten pages. Reading
   happens only when asked, and is limited per visitor and for the whole site.
 - A free first look appears in the form before any name or payment: safety
   warnings, official recalls, what trouble codes mean and one test to ask for.
