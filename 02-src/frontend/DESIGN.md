@@ -11,6 +11,7 @@ The customer is deciding whether to approve a repair. The first screen should ma
 - The numbered points form one native radio group. Picking a part keeps its colour, fades the rest, and shows a common complaint with the first thing to ask the shop. “That’s my problem” puts the complaint in the form. Picking alone never does, because a paid report must not start from a symptom the customer did not confirm. It never replaces the customer's own words.
 - The starter closes up and comes apart once, when most of it is on screen. The finished picture is there first, so the motion delays nothing. `starter-parts.webp` and `starter-shadow.webp` load only for this. With reduced motion nothing moves. The other machines have no cutaway artwork, so they do not come apart.
 - `ReportPreview` fills in beside the form (above the Review button on phones) with what the customer typed. The parts our AI writes stay blank. Never show an example finding there.
+- `FirstLook` sits directly under the problem and again on the review page. Order: safety (red), one test, codes, recalls. It is free, so it never teases a hidden answer, and it says plainly when something was not checked.
 - Keep the phone checklist derived from existing fields. It indicates presence, without promising validation or diagnosis. The homepage and equipment routes share the same form. Load review and payment completion code when those steps open.
 
 ## The live report

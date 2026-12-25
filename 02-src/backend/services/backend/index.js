@@ -41,6 +41,7 @@ const {
 const { startSweeper } = require('./evidence/sweeper.js');
 const { withoutUncheckedLinks, parseFullAnalysis, missingSections } = require('./reportSections.js');
 const { makePlan } = require('./reportPlan.js');
+const { codeMeanings, cleanInput } = require('./firstLook.js');
 const { lookUp, recallSummary, vinNote, recallLines, recallUrl, matchRecalls, withoutUnlistedRecalls, startRecallUpdates } = require('./officialRecords.js');
 const { reportBrief } = require('./reportBrief.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
@@ -219,6 +220,10 @@ app.set('trust proxy', 1);
 const submissionLimiter = rateLimit({ windowMs: 60000, max: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many submissions, try again later', code: 'RATE_LIMITED' } });
 const analysisLimiter = rateLimit({ windowMs: 60000, max: 5, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many analysis requests, try again later', code: 'RATE_LIMITED' } });
 const evidenceLimiter = rateLimit({ windowMs: 60000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many evidence requests, try again later', code: 'RATE_LIMITED' } });
+// The free first look, per visitor: enough for several machines, not for scraping.
+const lookMessage = { error: 'You have used today’s free lookups', code: 'RATE_LIMITED' };
+const firstLookLimiters = [[60_000, 12], [24 * 60 * 60_000, 60]]
+  .map(([windowMs, max]) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: lookMessage }));
 const generalLimiter = rateLimit({ windowMs: 60000, max: 60, standardHeaders: true, legacyHeaders: false });
 app.use(generalLimiter);
 
@@ -611,6 +616,14 @@ app.delete('/evidence/:submissionId/:evidenceId', evidenceLimiter, (req, res) =>
 });
 
 // ENDPOINT: Save submission BEFORE payment
+// Free, before payment. Nothing is stored and nothing the customer typed is logged.
+app.post('/api/first-look', ...firstLookLimiters, async (req, res) => {
+  const input = cleanInput(req.body);
+  const records = await lookUp(input, { log: (e) => logStructured({ reqId: req.reqId, ...e }) });
+  logStructured({ phase: 'firstLook', status: records.status, reason: records.reason, reqId: req.reqId, recalls: records.recalls.length });
+  res.json({ recalls: recallView(JSON.stringify(records)), codes: codeMeanings(input.errorCodes, input.problem) });
+});
+
 app.post('/saveSubmission', submissionLimiter, async (req, res) => {
   const phase = 'saveSubmission';
   let submissionId = null;

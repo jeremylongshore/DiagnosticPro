@@ -3,9 +3,9 @@ import type { Recall, ReportContent } from "@/services/reports";
 type Recalls = NonNullable<ReportContent["recalls"]>;
 
 const SHOWN = 3;
-const CHECK_VIN = "https://www.nhtsa.gov/recalls";
+export const CHECK_VIN = "https://www.nhtsa.gov/recalls";
 const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-const warning = (recall: Recall) => (recall.doNotDrive ? "Do not drive until repaired" : recall.parkOutside ? "Park outside until repaired" : "");
+export const warning = (recall: Recall) => (recall.doNotDrive ? "Do not drive until repaired" : recall.parkOutside ? "Park outside until repaired" : "");
 
 /** Beside the decision: NHTSA's own warnings, and a recall that may make the repair free. */
 export function RecallWarning({ recalls: { list, related } }: { recalls: Recalls }) {
@@ -23,7 +23,7 @@ export function RecallWarning({ recalls: { list, related } }: { recalls: Recalls
   );
 }
 
-function Item({ recall, related }: { recall: Recall; related: boolean }) {
+export function Item({ recall, related }: { recall: Recall; related: boolean }) {
   const tag = warning(recall) || (related ? "May relate to your problem" : "");
   return (
     <li>

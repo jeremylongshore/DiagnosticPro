@@ -19,7 +19,30 @@ const COVERED = new Set(['automotive', 'gas-trucks', 'diesel-trucks', 'semi-truc
 
 const MAKES = { CHEVY: 'CHEVROLET', VW: 'VOLKSWAGEN', MERCEDES: 'MERCEDESBENZ', HARLEY: 'HARLEYDAVIDSON' };
 const compact = (text) => String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-const makeKey = (make) => MAKES[compact(make)] || compact(make);
+const makeKey = (make) => {
+  const name = compact(make).replace(/(?<=^(?:VOLVO|INTERNATIONAL|STERLING))TRUCKS?$/, '');
+  return MAKES[name] || name;
+};
+/** NHTSA files Thor motorhomes under three makes. */
+const makeKeys = (make) => (makeKey(make).startsWith('THOR') ? ['THORMOTORCOACH', 'THORMOTOR', 'THOR'] : [makeKey(make)]);
+
+// Names owners use, and the factory names NHTSA lists. Prefixes, so FLHX also finds FLHXS.
+const ALSO = {
+  'HARLEYDAVIDSON STREETGLIDE': ['FLHX'], 'HARLEYDAVIDSON ROADGLIDE': ['FLTRX', 'FLTRU'], 'HARLEYDAVIDSON ROADKING': ['FLHR'],
+  'HARLEYDAVIDSON HERITAGECLASSIC': ['FLHC', 'FLSTC'], 'HARLEYDAVIDSON FATBOB': ['FXFB', 'FXDF'], 'HARLEYDAVIDSON STREETBOB': ['FXBB', 'FXDB'],
+  'HARLEYDAVIDSON LOWRIDERS': ['FXLRS', 'FXDLS'], 'HARLEYDAVIDSON IRON883': ['XL883N'], 'HARLEYDAVIDSON FORTYEIGHT': ['XL1200X'],
+  'HARLEYDAVIDSON NIGHTSTER': ['RH975', 'XL1200N'], 'HARLEYDAVIDSON SPORTSTERS': ['RH1250S'], 'HARLEYDAVIDSON PANAMERICA1250': ['RA1250', 'PANAMERICA'],
+};
+
+/** Families NHTSA lists by member: "C-Class" as "C 300", "3 Series" as "330I", "VNL" once as "VN". */
+function isFamilyMember(make, model, name) {
+  const [maker, wanted, listed] = [makeKey(make), compact(model), compact(name)];
+  if (ALSO[`${maker} ${wanted}`]?.some((code) => listed.startsWith(code))) return true;
+  if (maker === 'MERCEDESBENZ' && /^[A-Z]{1,3}CLASS$/.test(wanted)) return new RegExp(`^(?:AMG)?${wanted.slice(0, -5)}\\d`).test(listed);
+  if (maker === 'BMW' && /^\dSERIES$/.test(wanted)) return new RegExp(`^M?${wanted[0]}\\d\\d[A-Z]`).test(listed);
+  if (maker === 'WESTERNSTAR' && wanted === 'XSERIES') return /^\d\dX$/.test(listed);
+  return maker === 'VOLVO' && /^VN[LMR]/.test(wanted) && listed === 'VN';
+}
 
 // "Volvo" and "Volvo Truck" are one maker to an owner.
 const sameMake = (a, b) => makeKey(a).startsWith(makeKey(b)) || makeKey(b).startsWith(makeKey(a));
@@ -73,7 +96,7 @@ const sentence = (text) => (text.charAt(0) + text.slice(1).toLowerCase()).replac
 const urgent = (recall) => Number(recall.doNotDrive || recall.parkOutside);
 
 /** NHTSA writes some names with the make in front: "MAZDA3". */
-const isListedAs = (make, model, name) => sameModel(model, name) || sameModel(`${compact(make)}${String(model).trim()}`, name);
+const isListedAs = (make, model, name) => sameModel(model, name) || sameModel(`${compact(make)}${String(model).trim()}`, name) || isFamilyMember(make, model, name);
 
 /**
  * Recalls for these vehicles: do-not-drive and park-outside warnings, then newest first. Null when the name was not matched.
@@ -84,15 +107,17 @@ function findRecalls(db, vehicles) {
   const recalls = new Map();
   let known = false;
   for (const { make, model, year } of vehicles) {
-    const names = db.prepare('SELECT DISTINCT model FROM vehicles WHERE make = ? AND year BETWEEN ? AND ?').pluck()
-      .all(makeKey(make), Number(year) - 1, Number(year) + 1).filter((name) => isListedAs(make, model, name));
-    if (names.length) known = true;
-    const rows = db.prepare('SELECT v.model, c.* FROM vehicles v JOIN campaigns c ON c.id = v.campaign WHERE v.make = ? AND v.year = ? AND v.model = ?');
-    for (const name of names) {
-      for (const { model: listed, ...row } of rows.all(makeKey(make), Number(year), name)) {
-        const recall = recalls.get(row.id) || { ...row, component: sentence(row.component), doNotDrive: row.doNotDrive === 1, parkOutside: row.parkOutside === 1, models: [] };
-        if (!recall.models.includes(listed)) recall.models.push(listed);
-        recalls.set(row.id, recall);
+    for (const maker of makeKeys(make)) {
+      const names = db.prepare('SELECT DISTINCT model FROM vehicles WHERE make = ? AND year BETWEEN ? AND ?').pluck()
+        .all(maker, Number(year) - 1, Number(year) + 1).filter((name) => isListedAs(make, model, name));
+      if (names.length) known = true;
+      const rows = db.prepare('SELECT v.model, c.* FROM vehicles v JOIN campaigns c ON c.id = v.campaign WHERE v.make = ? AND v.year = ? AND v.model = ?');
+      for (const name of names) {
+        for (const { model: listed, ...row } of rows.all(maker, Number(year), name)) {
+          const recall = recalls.get(row.id) || { ...row, component: sentence(row.component), doNotDrive: row.doNotDrive === 1, parkOutside: row.parkOutside === 1, models: [] };
+          if (!recall.models.includes(listed)) recall.models.push(listed);
+          recalls.set(row.id, recall);
+        }
       }
     }
   }

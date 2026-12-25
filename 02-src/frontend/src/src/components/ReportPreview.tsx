@@ -38,7 +38,7 @@ export default function ReportPreview({ data, equipment, reviewOrder, className 
       <p>Our AI writes these after you pay:</p>
       <ul>
         <li>{reviewOrder ? "Approve it, or hold off" : "The most likely causes"}</li>
-        <li>The next test to ask for</li>
+        <li>Every test to ask for, in order</li>
         <li>What to tell the shop</li>
       </ul>
     </section>
