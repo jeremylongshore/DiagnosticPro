@@ -4,6 +4,8 @@
  * No I/O, no Express, no LLM — unit-test friendly.
  */
 
+const { quoteBlock } = require('../quoteLines');
+
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const DEFAULT_MAX_BYTES = 2 * 1024 * 1024; // 2 MiB
 const DEFAULT_MAX_PHOTOS = 3;
@@ -143,6 +145,7 @@ function buildCustomerDataBlock(payload = {}, detectedCodes = [], photoItems = [
   ].join('\n');
 
   const evidenceBlocks = [
+    quoteBlock(payload.quoteLines),
     formatPhotoEvidenceBlock(photoItems),
     formatDocumentEvidenceBlock(documentItems)
   ].filter(Boolean);

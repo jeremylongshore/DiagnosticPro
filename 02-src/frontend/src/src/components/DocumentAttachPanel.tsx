@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Camera, ClipboardList, FileText, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import QuoteLines from "@/components/QuoteLines";
 import UploadFailure from "@/components/UploadFailure";
 import { useUploadQueue } from "@/hooks/useUploadQueue";
 import { isPhoto, preparePhoto } from "@/lib/imageCompress";
@@ -54,7 +55,7 @@ async function prepareDocument(file: File): Promise<Blob> {
 }
 
 function statusLabel(item: EvidenceItem): string {
-  if (item.mime.startsWith("image/")) return "Attached. We read it when we write your report";
+  if (item.mime.startsWith("image/")) return item.kind === "work_order" ? "Attached" : "Attached. We read it when we write your report";
   if (item.status === "ready") return "Attached and readable";
   if (item.status === "needs_ocr") return "Scanned file we can't read. Take a photo of it instead";
   if (item.status === "failed") return "Could not be read";
@@ -174,6 +175,8 @@ export const DocumentAttachPanel = ({
             ))}
         </ul>
       )}
+
+      <QuoteLines submissionId={submissionId} evidenceToken={evidenceToken} hasWorkOrder={items.some((item) => item.kind === "work_order")} />
     </div>
   );
 };

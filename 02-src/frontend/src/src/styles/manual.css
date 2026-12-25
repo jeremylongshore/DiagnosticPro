@@ -132,3 +132,22 @@
 .first-look .recalls h3 { font-size: 1rem; }
 .first-look .recalls p { margin-top: .35rem; font-size: .95rem; }
 .first-look .recall-tag { display: inline-block; margin-top: .3rem; font-weight: 600; font-size: .9rem; color: hsl(0 72% 36%); }
+.quote-lines { padding-top: 1.25rem; border-top: 1px solid hsl(var(--border)); }
+.quote-lines > * + *, .quote-lines fieldset > * + * { margin-top: .75rem; }
+.quote-lines h4 { font: 600 1rem/1.4 var(--font-body); }
+.quote-lines p, .quote-lines legend { font-size: .95rem; line-height: 1.55; text-wrap: pretty; max-width: 42rem; }
+.quote-lines .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.quote-lines fieldset { min-width: 0; outline: none; }
+.quote-lines ol { display: grid; gap: .5rem; list-style: none; padding: 0; margin-top: .25rem; }
+.quote-lines li, .quote-lines .heads { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem 2.75rem; gap: .5rem; align-items: center; }
+.quote-lines .heads { font-size: .875rem; font-weight: 600; }
+.quote-lines .heads span:last-child, .quote-lines li input, .quote-lines .total input { text-align: right; font-variant-numeric: tabular-nums; }
+.quote-lines input, .quote-lines textarea { display: block; width: 100%; min-height: 44px; padding: .5rem .65rem; border: 1px solid hsl(var(--input)); border-radius: .35rem; background: hsl(var(--background)); font-size: 1rem; }
+.quote-lines textarea { resize: none; field-sizing: content; line-height: 1.5; }
+.quote-lines input:focus-visible, .quote-lines textarea:focus-visible, .quote-lines li button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.quote-lines input[aria-invalid=true] { border-color: hsl(var(--destructive)); }
+.quote-lines li button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: .35rem; color: hsl(var(--destructive)); }
+.quote-lines li button:hover { background: hsl(var(--muted)); }
+.quote-lines .total { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem 2.75rem; gap: .5rem; align-items: center; padding-top: .75rem; border-top: 1px solid hsl(var(--border)); font-weight: 600; }
+@media (max-width: 480px) { .quote-lines li, .quote-lines .heads, .quote-lines .total { grid-template-columns: minmax(0, 1fr) 5.75rem 2.25rem; gap: .375rem; } .quote-lines li button { width: 36px; } }
+.quote-lines .sum:empty { display: none; }

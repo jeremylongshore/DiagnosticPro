@@ -50,7 +50,8 @@ const Privacy = () => {
               the equipment details, serial number, problem description, location and shop quote you
               entered, plus any photos and the text of any documents you attached. We do not send the
               name, email or phone number you typed in the form. If those appear in a photo or
-              document, they are sent with it, so cover anything you do not want read.
+              document, they are sent with it, so cover anything you do not want read. If you ask us to
+              read the items on a shop quote before you pay, we send them that page at that moment.
             </p>
             <p>
               Attached photos and documents are stored privately on our own server with your submission. They

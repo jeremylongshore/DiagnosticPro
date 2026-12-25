@@ -263,3 +263,15 @@ NHTSA's recalls for the vehicle were added to the report prompt and compared wit
 | Round 2, stricter wording | 84.7 and 84.9 | 88.9 and 89.1 | 2 of 9 and 1 of 9 |
 
 Recalls pulled the diagnosis off the evidence (a cylinder-specific Camry misfire drifted to the fuel pump) and added clutter. So the report prompt was left as it was, and a separate step marks which listed recalls describe the reported failure. In three runs each it found the recall in all 5 complaints written to match one, and marked none in 10 unrelated complaints and 1 that told it to list everything. Those are the author's own cases, not customer orders.
+
+## Appendix F — reading a quote's line items (2026-12-25)
+
+**Reading.** Eight made-up quotes in different layouts, drawn as tilted, slightly blurred photos, were transcribed and then listed as line items by `gpt-5.4`: 49 of 49 lines with the right price, no invented lines and 8 of 8 totals, twice. `gpt-4o` read 48 of 49. These are clean, computer-made pages. They test the code and say little about real shop paperwork; the target is 95% on 20 or more real, redacted quotes, which has not been measured.
+
+**Confirmed lines in the report prompt.** Four made-up orders were written with the quote as page text only, and again with the confirmed lines added to the prompt. One `gpt-5.4` judge read each pair in both orders.
+
+| | Page text only (live) | Lines added |
+|---|---|---|
+| Average score | 95.0 | 92.4 |
+
+The page-only report scored higher in 3 of 4 orders. That is one run each, so it may be noise, but there was no gain to pay for. The report prompt therefore gets the lines only when the customer changed them or typed them; the step that judges each item always gets them.

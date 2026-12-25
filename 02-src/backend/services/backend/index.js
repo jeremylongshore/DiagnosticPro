@@ -42,6 +42,7 @@ const { startSweeper } = require('./evidence/sweeper.js');
 const { withoutUncheckedLinks, parseFullAnalysis, missingSections } = require('./reportSections.js');
 const { makePlan } = require('./reportPlan.js');
 const { codeMeanings, cleanInput } = require('./firstLook.js');
+const { MAX_LINES, cleanQuote, readQuote, forReport } = require('./quoteLines.js');
 const { lookUp, recallSummary, vinNote, recallLines, recallUrl, matchRecalls, withoutUnlistedRecalls, startRecallUpdates } = require('./officialRecords.js');
 const { reportBrief } = require('./reportBrief.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
@@ -224,6 +225,13 @@ const evidenceLimiter = rateLimit({ windowMs: 60000, max: 30, standardHeaders: t
 const lookMessage = { error: 'You have used today’s free lookups', code: 'RATE_LIMITED' };
 const firstLookLimiters = [[60_000, 12], [24 * 60 * 60_000, 60]]
   .map(([windowMs, max]) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: lookMessage }));
+// Reading a quote before payment costs us about a cent a page, so there is a
+// limit for each visitor and one for the whole site.
+const quoteReadLimiters = [
+  { windowMs: 10 * 60_000, max: 6 },
+  { windowMs: 24 * 60 * 60_000, max: 20 },
+  { windowMs: 24 * 60 * 60_000, max: 300, keyGenerator: () => 'everyone' },
+].map((limit) => rateLimit({ ...limit, standardHeaders: true, legacyHeaders: false, message: { error: 'We can’t read more quotes right now. Type the items in instead.', code: 'RATE_LIMITED' } }));
 const generalLimiter = rateLimit({ windowMs: 60000, max: 60, standardHeaders: true, legacyHeaders: false });
 app.use(generalLimiter);
 
@@ -570,6 +578,59 @@ app.post('/evidence/:submissionId/document', evidenceLimiter, (req, res) => {
       return evidenceError(res, 500, 'INTERNAL_ERROR', 'Unable to store document');
     }
   });
+});
+
+// Add the quote to an unpaid order. False when payment got there first.
+function saveInOrder(submissionId, field, value) {
+  return db.prepare(`
+    UPDATE diagnostic_submissions SET payload = json_set(payload, ?, json(?)), updated_at = ?
+    WHERE id = ? AND status = 'pending'
+  `).run(`$.${field}`, JSON.stringify(value), new Date().toISOString(), submissionId).changes > 0;
+}
+
+// Free, before payment, and only when the customer asks: read the lines off the
+// work orders they attached. Nothing counts as their quote until they confirm it.
+app.post('/evidence/:submissionId/quote/read', evidenceLimiter, (req, res, next) => {
+  const lookup = findPendingEvidenceSubmission(req.params.submissionId, req.get(EVIDENCE_TOKEN_HEADER));
+  if (!handleEvidenceLookupError(res, lookup, 'The quote can only be changed before payment')) next();
+}, ...quoteReadLimiters, async (req, res) => {
+  const { submissionId } = req.params;
+  const log = (e) => logStructured({ phase: 'quoteRead', reqId: req.reqId, submissionId, ...e });
+  try {
+    const waiting = db.prepare("SELECT id, path, mime FROM evidence WHERE submission_id = ? AND kind = 'work_order' AND mime LIKE 'image/%' AND status NOT IN ('ready', 'deleted')").all(submissionId);
+    if (waiting.length) {
+      const cfg = resolveVisionConfig();
+      const { transcribe } = makeVisionProvider({
+        openai: new OpenAI({ apiKey: cfg.apiKey, baseURL: cfg.baseURL, timeout: 45_000, maxRetries: 1 }), modelName: cfg.modelName
+      });
+      // Kept with the page, so the paid report does not read it a second time.
+      applyVisionResults({ results: await transcribeDocuments({ rows: waiting, readFile: evidenceFileReader(), transcribe, log: (e) => log({ status: 'warn', ...e }) }), db });
+    }
+    const pages = db.prepare("SELECT status, derived_json FROM evidence WHERE submission_id = ? AND kind = 'work_order' AND status != 'deleted' ORDER BY created_at ASC").all(submissionId);
+    const texts = pages.filter((p) => p.status === 'ready').map((p) => JSON.parse(p.derived_json || '{}').text).filter(Boolean);
+    const quote = await readQuote(texts, shortCompletion({ maxTokens: 3000, timeout: 30_000 }));
+    saveInOrder(submissionId, 'quoteRead', quote);
+    const unread = pages.length - texts.length;
+    log({ status: quote ? 'ok' : 'no_lines', pages: pages.length, unread, lines: quote?.lines.length || 0 });
+    return res.json({ quote, unread });
+  } catch (err) {
+    log({ status: 'error', error: { message: err?.message || String(err) } });
+    return evidenceError(res, 502, 'QUOTE_NOT_READ', 'We could not read the items. Type them in, or try again.');
+  }
+});
+
+// The lines the customer confirmed. An empty list clears them.
+app.post('/evidence/:submissionId/quote', evidenceLimiter, (req, res) => {
+  const { submissionId } = req.params;
+  const lookup = findPendingEvidenceSubmission(submissionId, req.get(EVIDENCE_TOKEN_HEADER));
+  const lookupError = handleEvidenceLookupError(res, lookup, 'The quote can only be changed before payment');
+  if (lookupError) return lookupError;
+  if (!Array.isArray(req.body?.lines) || req.body.lines.length > MAX_LINES) {
+    return evidenceError(res, 400, 'INVALID_QUOTE', `Send up to ${MAX_LINES} quote lines`);
+  }
+  const quote = cleanQuote(req.body);
+  if (!saveInOrder(submissionId, 'quoteLines', quote)) return evidenceError(res, 409, 'EVIDENCE_LOCKED', 'The quote can only be changed before payment');
+  return res.json({ quote });
 });
 
 // Metadata only: clients can render their local selected-photo list, but the
@@ -1761,7 +1822,7 @@ async function processAnalysis(job, payload) {
 
   // Call the LLM (OpenAI gpt-4o via the OpenAI-compatible client). Evidence
   // flows into CUSTOMER_DATA_BLOCK through explicit provenance blocks.
-  const analysis = await callLLM(payload, {
+  const analysis = await callLLM(forReport(payload, documentItems), {
     photoItems,
     documentItems,
     records,
@@ -1823,7 +1884,7 @@ async function savePlan(job, payload, report) {
     const customer = buildCustomerDataBlock(payload, extractDiagnosticCodes(payload),
       rows.filter((r) => r.kind === 'photo').map((r) => toPhotoItem(r.derived)),
       rows.filter((r) => r.kind !== 'photo').map((r) => ({ kind: r.kind, label: r.original_name, text: r.derived.text })));
-    const plan = await makePlan({ complete: shortCompletion({ maxTokens: 4096, timeout: 60_000 }), report, customer, quotedTotal: payload.shopQuoteAmount });
+    const plan = await makePlan({ complete: shortCompletion({ maxTokens: 4096, timeout: 60_000 }), report, customer, quotedTotal: payload.shopQuoteAmount, quoteLines: payload.quoteLines });
     if (!plan) throw new Error('The plan did not pass its checks');
     if (ownsJob(db, job)) db.prepare('UPDATE analyses SET plan = ? WHERE id = ?').run(JSON.stringify(plan), submissionId);
     logStructured({ phase: 'reportPlan', status: 'ok', reqId, submissionId, tests: plan.tests.length, quoteLines: plan.quote.length });
@@ -2208,7 +2269,7 @@ Return your response as a comprehensive diagnostic report following this structu
   if (payload.reportFocus === 'work_order') {
     systemContent += ' The customer requests a second opinion. In the opening assessment, address the proposed repair and what evidence supports it. If no recommendation or readable estimate is available, explain what is missing. Distinguish quoted prices from estimated ranges and never claim to have inspected the equipment.';
   }
-  if (payload.reportFocus === 'work_order' || payload.shopQuoteAmount || payload.shopRecommendation || documentItems.length) {
+  if (payload.reportFocus === 'work_order' || payload.shopQuoteAmount || payload.shopRecommendation || payload.quoteLines || documentItems.length) {
     systemContent += ' Separate quoted work from observed findings. For each proposed repair identify supporting evidence, missing tests and an itemized question for the advisor. Distinguish routine maintenance from repairs. Never invent line items, verified prices or shop intent.';
   }
   const chat = await createChatCompletionAdaptive(openai, {

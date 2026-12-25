@@ -27,7 +27,7 @@ describe('DocumentAttachPanel', () => {
     const transport = setup();
     await userEvent.click(screen.getByTestId('document-attach-camera'));
     choose([file('IMG_1.jpg', 'image/jpeg')], 'document-attach-camera-input');
-    expect(await screen.findByText(/We read it when we write your report/)).toBeInTheDocument();
+    expect(await screen.findByText(/Work order, 2 KB. Attached\./)).toBeInTheDocument();
     expect(transport.upload).toHaveBeenCalledWith('sub_1', expect.anything(), 'IMG_1.jpg', 'work_order', 'token');
   });
 
