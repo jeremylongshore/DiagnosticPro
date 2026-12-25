@@ -2,6 +2,8 @@
 // confidence, the safety note and the first step can never stand in for each
 // other. The full sections stay intact later in the report.
 
+const { headingOf, parseFullAnalysis } = require('./reportSections');
+
 const clean = (text) => String(text || '').replace(/[*#`]/g, '').replace(/^\s*(?:[•-]|\d+\.)\s+/, '').trim();
 const asItems = (content) => (Array.isArray(content) ? content : String(content || '').split('\n'))
   .map(clean).filter(Boolean);
@@ -46,6 +48,25 @@ function statedConfidence(diagnosis) {
   return score && score[1];
 }
 
+// "Confidence: 74%" or "74% confidence".
+const STATED = /(\bconfidence[*_]*(?:\s+(?:level|score|of|is))?\s*[:=]?[\s*_]*)(?:100|\d{1,2}(?:\.\d+)?)(?=\s*%)|\b(?:100|\d{1,2}(?:\.\d+)?)(?=\s*%[\s*_]*confiden)/gi;
+
+/**
+ * The AI scores the diagnosis twice, once in section 1 and once in the ranked
+ * list, and the two often differ. The ranked list is what page one shows, so
+ * section 1 repeats its top figure. Without a ranked figure nothing changes.
+ */
+function withOneConfidence(text) {
+  const score = rankedCause(parseFullAnalysis(text))?.score;
+  if (!score) return text;
+  let last = 0;
+  return text.split('\n').map((line) => {
+    const heading = headingOf(line, last);
+    if (heading) last = heading.section.number;
+    return last === 1 ? line.replace(STATED, (_, label = '') => `${label}${score}`) : line;
+  }).join('\n');
+}
+
 function reportBrief(submission, analysis) {
   const diagnosis = asItems(analysis?.primaryDiagnosis);
   const safety = diagnosis.find((item) => SAFETY.test(item));
@@ -64,4 +85,4 @@ function reportBrief(submission, analysis) {
   };
 }
 
-module.exports = { reportBrief };
+module.exports = { reportBrief, withOneConfidence };

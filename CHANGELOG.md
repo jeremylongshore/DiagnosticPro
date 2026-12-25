@@ -103,6 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A report states one confidence figure for its top cause. Page one and the first
+  section could show different percentages, including in two public samples.
 - A page whose first files are lost, as when a phone changes network, reloads
   itself once and then offers a button instead of staying stuck.
 - Truck codes at the most severe level tell the owner to stop, not to limit use.
