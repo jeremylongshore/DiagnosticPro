@@ -62,6 +62,10 @@ export interface Recall {
   models: string[]; doNotDrive: boolean; parkOutside: boolean;
 }
 
+export interface Bulletin {
+  id: number; doc: string; url: string; date: string; type: string; component: string; summary: string; models: string[];
+}
+
 export interface ReportContent {
   machine: string;
   problem: string;
@@ -69,6 +73,8 @@ export interface ReportContent {
   plan: ReportPlan | null;
   /** What NHTSA's file said when the report was written. Absent in older orders. */
   recalls?: { summary: string; vin: string; related: string[]; list: Recall[] } | null;
+  /** Bulletins about a problem like the reported one, from NHTSA's files. Absent in older orders. */
+  bulletins?: { summary: string; list: Bulletin[] } | null;
   shopKey: string | null;
   sections: Record<string, string | string[]>;
 }

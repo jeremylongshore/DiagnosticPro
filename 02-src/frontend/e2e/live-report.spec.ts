@@ -159,3 +159,21 @@ test('a machine NHTSA does not cover says so and lists nothing', async ({ page }
   await expect(section).toContainText('Not verified');
   await expect(section.getByRole('listitem')).toHaveCount(0);
 });
+
+const bulletin = { id: 11016570, doc: 'T-SB-0001-20', url: 'https://static.nhtsa.gov/odi/tsbs/2020/MC-11016570-0001.pdf', date: '2020-03-02', type: 'Service Bulletin/Repair Instructions', component: 'engine', summary: 'Some vehicles may shake at idle after a cold start.', models: ['CAMRY'] };
+
+test('a matching service bulletin opens its document', async ({ page }) => {
+  await open(page, { ...sample, bulletins: { summary: 'Service bulletins: the summary.', list: [bulletin, { ...bulletin, id: 2, doc: 'ZE8', type: 'Warranty Program/Extension' }] } });
+  const section = page.getByRole('region', { name: 'Manufacturer service bulletins' });
+  await expect(section).toContainText('The summary.');
+  await expect(section.getByRole('link', { name: 'Read bulletin T-SB-0001-20 (PDF)' })).toHaveAttribute('href', bulletin.url);
+  await expect(section.getByRole('listitem').nth(1)).toContainText('ask a dealer whether yours is covered');
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+});
+
+test('no bulletin section where there is nothing to say', async ({ page }) => {
+  await open(page, { ...sample, bulletins: { summary: '', list: [] } });
+  await expect(page.getByRole('heading', { name: 'Official recalls' }).or(page.getByRole('heading', { name: 'The full report' })).first()).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Manufacturer service bulletins' })).toHaveCount(0);
+});

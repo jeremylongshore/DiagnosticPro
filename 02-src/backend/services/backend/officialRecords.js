@@ -126,7 +126,7 @@ function findRecalls(db, vehicles) {
 
 /** What NHTSA's records say about this order. Never throws and never waits long. */
 async function lookUp(payload, { file = process.env.RECALLS_DB_PATH, now = Date.now(), fetchImpl, log = () => {} } = {}) {
-  const result = { version: 1, status: 'unverified', reason: null, asOf: null, vin: null, vinSays: null, vinDiffers: false, recalls: [], related: [] };
+  const result = { version: 1, status: 'unverified', reason: null, asOf: null, vin: null, vinSays: null, vinDiffers: false, vehicles: [], recalls: [], related: [] };
   const unverified = (reason) => ({ ...result, status: 'unverified', reason });
   if (!COVERED.has(payload.equipmentType)) return unverified('not_covered');
   let db;
@@ -148,6 +148,7 @@ async function lookUp(payload, { file = process.env.RECALLS_DB_PATH, now = Date.
     result.vinDiffers = Boolean(vinSays && !isRv && ((stated.year && String(stated.year).trim() !== vinSays.year) || (stated.make && !sameMake(stated.make, vinSays.make))));
     const vehicles = [...(result.vinDiffers ? [] : [stated]), ...(vinSays ? [vinSays] : [])]
       .filter((v) => compact(v.make) && compact(v.model) && /^(19|20)\d\d$/.test(String(v.year || '').trim()));
+    result.vehicles = vehicles;
     if (!vehicles.length) return unverified('missing_details');
 
     if (!file || !fs.existsSync(file)) return unverified('unavailable');
@@ -179,12 +180,13 @@ function relatedNote({ related }) {
   return ` ${subject} ${verb} a failure like the one you reported. Have a dealer check your VIN before you approve a repair: an open safety recall is normally repaired free.`;
 }
 
+const day = (date) => new Date(date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
 /** One plain statement of what was and was not checked. */
 function recallSummary(records) {
   if (!records) return '';
   if (records.status === 'unverified') return `Recalls: not verified. ${REASONS[records.reason]}`;
-  const day = new Date(records.asOf).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-  const date = `NHTSA’s recall file of ${day}`;
+  const date = `NHTSA’s recall file of ${day(records.asOf)}`;
   if (records.status === 'none') return `Recalls: ${date} lists none for this make, model and year. Check your VIN at nhtsa.gov/recalls to be sure.`;
   const n = records.recalls.length;
   return `Recalls: ${date} lists ${n} for this make, model and year. A recall can cover only some of these vehicles, so check your VIN at nhtsa.gov/recalls.${relatedNote(records)}`;
@@ -251,17 +253,17 @@ function withoutUnlistedRecalls(text, records, customer = '') {
   }).join('\n');
 }
 
-/** Refresh the copy when it is a day old. Runs in its own process, without our keys. */
-function startRecallUpdates({ file, log = () => {} }) {
+/** Refresh a copy of NHTSA's files once it is `every` old. Runs in its own process, without our keys. */
+function startUpdates({ file, script, phase, every = UPDATE_AFTER_MS, log = () => {} }) {
   let running = false;
   const check = () => {
     const age = fs.existsSync(file) ? Date.now() - fs.statSync(file).mtimeMs : Infinity;
-    if (running || age < UPDATE_AFTER_MS) return;
+    if (running || age < every) return;
     running = true;
-    execFile(process.execPath, [path.join(__dirname, 'scripts', 'update-recalls.js'), file],
-      { env: { PATH: process.env.PATH }, timeout: HOUR / 6 }, (err, stdout, stderr) => {
+    execFile(process.execPath, [path.join(__dirname, 'scripts', script), file],
+      { env: { PATH: process.env.PATH }, timeout: HOUR / 3 }, (err, stdout, stderr) => {
         running = false;
-        log({ phase: 'recallUpdate', status: err ? 'error' : 'ok', message: String(err ? stderr || err.message : stdout).trim().slice(-300) });
+        log({ phase, status: err ? 'error' : 'ok', message: String(err ? stderr || err.message : stdout).trim().slice(-300) });
       });
   };
   check();
@@ -270,4 +272,8 @@ function startRecallUpdates({ file, log = () => {} }) {
   return () => clearInterval(timer);
 }
 
-module.exports = { checkVin, decodeVin, makeKey, sameModel, lookUp, recallSummary, vinNote, recallLines, recallUrl, matchRecalls, withoutUnlistedRecalls, startRecallUpdates };
+const startRecallUpdates = (options) => startUpdates({ script: 'update-recalls.js', phase: 'recallUpdate', ...options });
+// The bulletin files are ten times larger, and a bulletin is not a safety notice.
+const startBulletinUpdates = (options) => startUpdates({ script: 'update-bulletins.js', phase: 'bulletinUpdate', every: 7 * 24 * HOUR, ...options });
+
+module.exports = { checkVin, decodeVin, makeKey, sameModel, lookUp, recallSummary, vinNote, recallLines, recallUrl, matchRecalls, withoutUnlistedRecalls, startRecallUpdates, startBulletinUpdates, makeKeys, isListedAs, day, brief };

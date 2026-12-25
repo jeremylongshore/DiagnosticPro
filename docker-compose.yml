@@ -52,6 +52,8 @@ services:
       - DB_PATH=/data/diagnosticpro.db
       # Daily copy of NHTSA's public recall file (scripts/update-recalls.js)
       - RECALLS_DB_PATH=/data/recalls.db
+      # Weekly copy of NHTSA's manufacturer bulletins (scripts/update-bulletins.js)
+      - BULLETINS_DB_PATH=/data/bulletins.db
       # Photo-evidence storage — MUST live on the persistent volume or uploads
       # are lost on container restart. Sweeper (EVIDENCE_ORPHAN_TTL_HOURS) deletes
       # unpaid pending submissions after the TTL window.
@@ -114,6 +116,8 @@ services:
       - DB_PATH=/data/diagnosticpro.db
       # Daily copy of NHTSA's public recall file (scripts/update-recalls.js)
       - RECALLS_DB_PATH=/data/recalls.db
+      # Weekly copy of NHTSA's manufacturer bulletins (scripts/update-bulletins.js)
+      - BULLETINS_DB_PATH=/data/bulletins.db
       - EVIDENCE_UPLOADS_DIR=/data/uploads
       - EVIDENCE_ORPHAN_TTL_HOURS=48
     volumes:

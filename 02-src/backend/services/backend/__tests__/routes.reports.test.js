@@ -233,7 +233,7 @@ describe('POST /analyzeDiagnostic (mock LLM full run)', () => {
     // Attribution survives the run (the old INSERT OR REPLACE nulled model)
     expect(analysis.model).toBe('gpt-4o');
     expect(analysis.framework_version).toBe('v2.0');
-    expect(analysis.full_analysis).toBe(withoutUncheckedLinks(CANNED_REPORT, recallSummary({ status: 'unverified', reason: 'not_covered' })));
+    expect(analysis.full_analysis).toBe(withoutUncheckedLinks(CANNED_REPORT, [recallSummary({ status: 'unverified', reason: 'not_covered' })]));
 
     const pdfPath = path.join(process.env.REPORTS_DIR, `${analyzedId}.pdf`);
     expect(fs.existsSync(pdfPath)).toBe(true);

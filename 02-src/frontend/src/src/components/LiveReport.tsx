@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { downloadReport, setShopLink, shopLink, type ReportContent, type ReportTest } from "@/services/reports";
 import OfficialRecalls, { RecallWarning } from "@/components/OfficialRecalls";
+import ServiceBulletins from "@/components/ServiceBulletins";
 import ShopSheet from "@/components/ShopSheet";
 import "@/styles/report.css";
 
@@ -201,6 +202,7 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
         </>}
 
         {report.recalls && <OfficialRecalls recalls={report.recalls} />}
+        {report.bulletins?.summary && <ServiceBulletins bulletins={report.bulletins} />}
 
         <section aria-labelledby="h-full">
           <div><h2 id="h-full">The full report</h2>{problem && <p>{startHref ? "The owner told us" : "You told us"}: {problem}</p>}</div>
