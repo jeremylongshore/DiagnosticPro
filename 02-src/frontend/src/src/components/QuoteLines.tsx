@@ -32,7 +32,7 @@ function sumNote(rows: Row[], total: string): string {
   if (!amounts.some(Boolean) || amounts.some(Number.isNaN)) return "";
   const blanks = amounts.filter((amount) => amount === null).length;
   const sum = Math.round(amounts.reduce<number>((all, amount) => all + (amount ?? 0), 0) * 100) / 100;
-  if (!quoted) return `These items add up to ${money(sum)}.`;
+  if (!quoted) return `These items add up to ${money(sum)}. We have no total to check that against, so compare each price with your quote.`;
   if (blanks && sum < quoted) return `The prices so far add up to ${money(sum)} of ${money(quoted)}. ${blanks === 1 ? "One item has" : `${blanks} items have`} no price.`;
   return sum === quoted ? `These items add up to the total, ${money(sum)}.`
     : `These items add up to ${money(sum)}, but the total is ${money(quoted)}. Check for a missed item, a wrong price or a discount.`;

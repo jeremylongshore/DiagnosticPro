@@ -38,6 +38,9 @@ test('nothing is read until asked, then the customer corrects and confirms the i
   await panel.getByLabel('Price of item 1').fill('5650');
   await panel.getByLabel('Price of item 2').fill('-928');
   await expect(panel).toContainText('add up to the total, $5,033.30');
+  await panel.getByLabel('Total on the quote').fill('');
+  await expect(panel).toContainText('We have no total to check that against');
+  await panel.getByLabel('Total on the quote').fill('5033.30');
   await panel.getByLabel('Price of item 1').fill('3650');
 
   await panel.getByLabel('Price of item 2').fill('1,0x');
