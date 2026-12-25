@@ -27,6 +27,7 @@ export interface DiagnosticFormData {
   mileageHours?: string;
   shopRecommendation?: string;
   shopQuoteAmount?: number;
+  shopLaborRate?: number | string;
 }
 
 export interface DiagnosticAnalysis {
@@ -85,6 +86,7 @@ export async function submitDiagnosticForm(data: DiagnosticFormData): Promise<Su
       modifications: data.modifications ?? "",
       troubleshootingSteps: data.troubleshootingSteps ?? "",
       shopQuoteAmount: data.shopQuoteAmount ?? "",
+      shopLaborRate: data.shopLaborRate ?? "",
       shopRecommendation: data.shopRecommendation ?? "",
       fullName: data.fullName ?? "",
       email: data.email ?? "",

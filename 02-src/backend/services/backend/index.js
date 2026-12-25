@@ -39,6 +39,7 @@ const {
   applyVisionResults
 } = require('./evidence/vision.js');
 const { startSweeper } = require('./evidence/sweeper.js');
+const { withPriceBasis, givenPrices } = require('./priceBasis.js');
 const { withoutUncheckedLinks, parseFullAnalysis, missingSections } = require('./reportSections.js');
 const { makePlan } = require('./reportPlan.js');
 const { codeMeanings, cleanInput } = require('./firstLook.js');
@@ -2298,9 +2299,9 @@ Return your response as a comprehensive diagnostic report following this structu
 
   // Return the full analysis text for PDF generation (exact same shape as before)
   return {
-    fullAnalysis: withoutUnlistedBulletins(
+    fullAnalysis: withPriceBasis(withoutUnlistedBulletins(
       withoutUnlistedRecalls(withoutUncheckedLinks(text, [recallSummary(opts.records), bulletinSummary(opts.records?.bulletins)]), opts.records, customerDataBlock),
-      opts.records?.bulletins, customerDataBlock),
+      opts.records?.bulletins, customerDataBlock), givenPrices(customerDataBlock, payload)),
     summary: "Comprehensive 15-section diagnostic analysis completed",
     confidence: 0.92,
     root_causes: ["Detailed analysis provided in full report"],

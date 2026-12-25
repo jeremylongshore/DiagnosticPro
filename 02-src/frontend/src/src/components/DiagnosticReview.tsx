@@ -64,6 +64,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
         symptoms: formData.symptoms,
         urgencyLevel: formData.urgencyLevel,
         shopQuoteAmount: formData.shopQuoteAmount,
+        shopLaborRate: formData.shopLaborRate,
         // Add other relevant fields
       };
 
@@ -131,6 +132,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
           modifications: formData.modifications ?? "",
           troubleshootingSteps: formData.troubleshootingSteps ?? "",
           shopQuoteAmount: formData.shopQuoteAmount ?? "",
+          shopLaborRate: formData.shopLaborRate ?? "",
           shopRecommendation: formData.shopRecommendation ?? "",
           fullName: formData.fullName ?? "",
           email: formData.email ?? "",
@@ -306,6 +308,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
                   ["Modifications", formData.modifications],
                   ["Tests so far", formData.troubleshootingSteps],
                   ["Shop quote", formData.shopQuoteAmount],
+                  ["Labor rate per hour", formData.shopLaborRate],
                   ["Recommendation", formData.shopRecommendation],
                   ["Sound measurements", formData.soundSummary],
                   ["Name", formData.fullName],

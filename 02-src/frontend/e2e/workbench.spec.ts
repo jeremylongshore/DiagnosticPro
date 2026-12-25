@@ -119,6 +119,7 @@ test('phone users can choose a second opinion and review a recommendation withou
   await expect(page.getByRole('heading', { name: 'Get a second opinion', exact: true })).toBeInViewport();
   await page.locator('#shop-recommendation').fill('Replace the starter');
   await page.locator('#quote-amount').fill('740');
+  await page.getByLabel('Shop Labor Rate per Hour (optional)').fill('165');
   await problem.click();
   await expect(page.locator('#description')).toHaveAttribute('placeholder', /Describe the problem/);
   await order.click();
@@ -128,7 +129,7 @@ test('phone users can choose a second opinion and review a recommendation withou
   const saved = page.waitForRequest('**/saveSubmission');
   await page.getByRole('button', { name:'Review', exact:true }).click();
   expect((await saved).postDataJSON().payload).toMatchObject({
-    reportFocus:'work_order', shopQuoteAmount:'740', problemDescription:'Replace the starter',
+    reportFocus:'work_order', shopQuoteAmount:'740', shopLaborRate:'165', problemDescription:'Replace the starter',
   });
   await expect(page.getByTestId('document-attach-work-order')).toBeVisible();
   await page.getByRole('button', { name:'Edit', exact:true }).click();
