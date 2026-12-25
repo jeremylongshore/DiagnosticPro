@@ -6,7 +6,8 @@ const Privacy = () => {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="container mx-auto px-4 py-16 max-w-4xl">
-        <h1 className="text-4xl font-bold mb-8">Privacy Policy</h1>
+        <h1 className="text-4xl font-bold mb-2">Privacy Policy</h1>
+        <p className="text-muted-foreground mb-8">Effective December 25, 2026</p>
 
         <div className="prose prose-lg max-w-none space-y-6">
           <section>
@@ -26,6 +27,7 @@ const Privacy = () => {
               </li>
               <li><strong>Optional documents</strong> such as a work order or estimate, as a file or a photo. We store the document and the text we read from it.</li>
               <li><strong>Your unfinished form</strong> is kept in your browser tab so a refresh does not lose it. It clears when you close the tab or finish an order.</li>
+              <li><strong>Recall and code lookups</strong> run while you fill in the form, before you submit it. Our server receives the machine type, make, model, year, VIN if you entered one, and any trouble codes. That lookup does not include your name, email or description, and we do not store it.</li>
             </ul>
           </section>
 
@@ -101,6 +103,7 @@ const Privacy = () => {
               <li>Stripe for payment processing</li>
               <li>An email provider for sending order emails</li>
               <li>OpenAI for writing the report and reading photos and documents</li>
+              <li>NHTSA, a US government agency, for decoding the part of a VIN that describes the model. We never send it the check digit or serial number.</li>
             </ul>
           </section>
 
