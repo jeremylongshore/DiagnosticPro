@@ -23,6 +23,8 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
     return !initialEquipmentType || !type || type === initialEquipmentType ? draft : null;
   });
   const [reviewOrder, setReviewOrder] = useState(saved?.reviewOrder ?? false);
+  // The problem picked from the machine picture, on its way into the form.
+  const [picked, setPicked] = useState<{ problem: string }>();
   const [formData, setFormData] = useState<FormData | null>(saved?.formData ?? null);
 
   // The browser may resolve a footer link before this lazy route mounts.
@@ -57,8 +59,10 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
   return (
     <div className="min-h-screen bg-background">
       <Header showPartner={false} localSections />
-      {currentStep === "form" && <Hero onStart={review => {
+      <main>
+      {currentStep === "form" && <Hero equipmentType={initialEquipmentType} onStart={(review, problem) => {
         setReviewOrder(review);
+        if (problem) setPicked({ problem });
         requestAnimationFrame(() => {
           const form = document.getElementById("diagnostic-form");
           form?.focus({ preventScroll: true });
@@ -67,7 +71,7 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
       }} />}
 
       {/* Product surface first — form is the product */}
-      {currentStep === "form" && <DiagnosticForm reviewOrder={reviewOrder} onChangeReview={setReviewOrder} initialEquipmentType={initialEquipmentType} draft={formData} onFormSubmit={handleFormSubmit} />}
+      {currentStep === "form" && <DiagnosticForm picked={picked} reviewOrder={reviewOrder} onChangeReview={setReviewOrder} initialEquipmentType={initialEquipmentType} draft={formData} onFormSubmit={handleFormSubmit} />}
 
       <Suspense fallback={<p role="status" className="min-h-screen p-12">Loading report details…</p>}>
         {currentStep === "review" && formData && (
@@ -84,6 +88,7 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
       <HowItWorks />
       <SampleReports />
       <Pricing />
+      </main>
       <Footer localSections />
     </div>
   );

@@ -1,4 +1,5 @@
 import Garage from "./Garage";
+import ReportPreview from "./ReportPreview";
 import SoundPanel from "./SoundPanel";
 import { useState, useEffect, useRef } from "react";
 import { saveDraft } from "@/lib/draft";
@@ -79,6 +80,8 @@ interface DiagnosticFormProps {
   onChangeReview?: (review: boolean) => void;
   draft?: FormData | null;
   initialEquipmentType?: string;
+  /** A problem chosen from the machine picture. A new object means a new choice. */
+  picked?: { problem: string };
 }
 
 // Shown under a dropdown when its answer is "Other", so the report gets the
@@ -93,7 +96,7 @@ const OtherInput = ({ id, label, value, onChange }: {
 const OTHER = "other";
 const isCustom = (value: string, known: string[]) => value === OTHER || (!!value && !known.includes(value));
 
-const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeReview, initialEquipmentType }: DiagnosticFormProps) => {
+const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeReview, initialEquipmentType, picked }: DiagnosticFormProps) => {
   const [equipmentType, setEquipmentType] = useState(draft?.equipmentType || initialEquipmentType || "");
   const [selectedMake, setSelectedMake] = useState(draft?.make || "");
   const [symptoms, setSymptoms] = useState<string[]>(draft?.symptoms || []);
@@ -139,6 +142,19 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
     if (!started.current) (window as { umami?: { track(name: string): void } }).umami?.track("form-start");
     started.current = true;
   }, [formData, reviewOrder]);
+
+  // Replaces an earlier pick, but never the customer's own words.
+  const lastPick = useRef("");
+  useEffect(() => {
+    if (!picked) return;
+    const earlier = lastPick.current;
+    lastPick.current = picked.problem;
+    setFormData((prev) => {
+      const own = (earlier ? prev.problemDescription.replace(earlier, "") : prev.problemDescription).trim();
+      if (own.includes(picked.problem)) return prev;
+      return { ...prev, problemDescription: own ? `${own}\n${picked.problem}` : picked.problem };
+    });
+  }, [picked]);
 
   const equipmentTypes = [
     { value: "automotive", label: "Cars & SUVs", icon: Car },
@@ -255,6 +271,8 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
     { label: reviewOrder ? "Shop details" : "Problem", ready: hasRecommendation || !!formData.problemDescription.trim() || symptoms.length > 0, target: "description" },
     { label: "Contact", ready: !!(formData.fullName.trim() && formData.email.trim()), target: "full-name" },
   ];
+
+  const preview = { data: formData, reviewOrder, equipment: equipmentTypes.find(type => type.value === equipmentType)?.label };
 
   const handleSubmit = () => {
     if (!formData.fullName || !formData.email) {
@@ -398,7 +416,8 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
                 {reviewOrder ? "Switch to problem diagnosis" : "Get a second opinion on a work order"}
               </button>
             )}
-            <div className="intake-progress">
+            <ReportPreview className="hidden lg:block" {...preview} />
+            <div className="intake-progress lg:hidden">
               <div className="instrument-label">Report checklist <span>{intake.filter(item => item.ready).length} / 3</span></div>
               <ul aria-label="Report checklist">
                 {intake.map(({ label, ready, target }, i) => (
@@ -824,6 +843,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
                 )}
               </div>
 
+              <ReportPreview className="lg:hidden" {...preview} />
               {/* Submit */}
               <div className="pt-6 text-center">
                 <Button size="lg" className="w-full min-h-12 text-base" data-umami-event="review-click" disabled={busy} onClick={handleSubmit}>

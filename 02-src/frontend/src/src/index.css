@@ -231,6 +231,8 @@
 }
 
 :where(section[id], #diagnostic-form [id]) { scroll-margin-top: 5rem; }
+/* Orange text needs to be a little darker on the grey sections. */
+:is(#diagnostic-form, #examples) { --primary: 24 95% 35%; }
 #diagnostic-form { background: hsl(var(--secondary)); }
 #diagnostic-form .check-point {
   display: grid;
