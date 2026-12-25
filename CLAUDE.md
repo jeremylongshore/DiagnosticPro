@@ -209,6 +209,8 @@ Core routes in `02-src/backend/services/backend/index.js`:
 | `POST`   | `/api/first-look`                     | Free recalls and code meanings; stores nothing, 12 a minute, 60 a day      |
 | `POST`   | `/evidence/:submissionId`             | Adds one private JPEG, PNG, or WebP photo                                  |
 | `POST`   | `/evidence/:submissionId/document`    | Adds and parses one document                                               |
+| `POST`   | `/evidence/:submissionId/quote/read`  | Reads the attached work orders' line items before payment, when asked      |
+| `POST`   | `/evidence/:submissionId/quote`       | Keeps the line items the customer confirmed                                |
 | `GET`    | `/evidence/:submissionId`             | Lists evidence metadata with `x-evidence-token`                            |
 | `DELETE` | `/evidence/:submissionId/:evidenceId` | Deletes pending evidence                                                   |
 | `POST`   | `/createCheckoutSession`              | Creates the $4.99 Stripe Checkout session                                  |
@@ -232,7 +234,13 @@ bounded. Scanned PDFs can be retained with `needs_ocr` status but are not
 treated as understood evidence. A photo of a work order goes through the document
 route, waits as `uploaded`, and is transcribed after payment (`transcribe` in
 `evidence/vision.js`); if it cannot be read, the prompt tells the report to say
-so. The evidence token is scoped to a submission,
+so. The customer can also have it read before payment (`quoteLines.js`); that costs
+about a cent a page, so `quoteReadLimiters` caps it per visitor and site-wide, and
+the text is kept so payment does not read it again. Confirmed lines are
+`payload.quoteLines`; what we read is `payload.quoteRead`. The report prompt gets
+the lines only when they differ from the page (`forReport`), because repeating
+them did not help the report. `savePlan` always gets them and judges exactly those.
+The evidence token is scoped to a submission,
 hashed at rest, and mutations are rejected after payment.
 
 A report opens only with its key (`reportLinks.js`). `/checkout/session` returns

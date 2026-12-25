@@ -252,7 +252,7 @@ function applyVisionResults({ results, db }) {
   const update = db.prepare(`
     UPDATE evidence
     SET status = ?, derived_json = ?, updated_at = ?
-    WHERE id = ?
+    WHERE id = ? AND status != 'deleted'
   `);
   const touched = [];
   for (const r of results || []) {

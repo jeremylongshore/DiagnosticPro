@@ -164,13 +164,22 @@ test('P1-01 form submit + photo attach -> submission pending + 1 evidence row', 
   evidenceId = uploadBody.evidence?.id ?? '';
   expect(evidenceId).toMatch(/^ev_/);
 
-  // Photograph the work order too. It is transcribed after payment.
+  // Photograph the work order too.
   await page.getByTestId('document-attach-camera').click();
   const [orderRes] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/document') && r.request().method() === 'POST', { timeout: 30_000 }),
     page.setInputFiles('[data-testid="document-attach-camera-input"]', FIXTURE_WORK_ORDER),
   ]);
   expect(orderRes.status()).toBe(201);
+
+  // Read its items before paying, and confirm them.
+  const quote = page.getByTestId('quote-lines');
+  await quote.getByRole('button', { name: 'Read the items for me' }).click();
+  await expect(quote.getByLabel('Item 1', { exact: true })).toHaveValue(/fuel injector/i, { timeout: 60_000 });
+  await expect(quote.getByLabel(/^Price of item/)).toHaveCount(3);
+  await expect(quote).toContainText('add up to the total, $612.40');
+  await quote.getByRole('button', { name: 'These match my quote' }).click();
+  await expect(quote).toContainText('Your report will judge each of these items');
 
   // Verify the evidence row exists server-side.
   const listRes = await page.request.get(`/evidence/${encodeURIComponent(submissionId)}`, {

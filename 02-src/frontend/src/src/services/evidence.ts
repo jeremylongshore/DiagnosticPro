@@ -121,6 +121,28 @@ async function deleteEvidenceRaw(submissionId: string, evidenceId: string, evide
   }
 }
 
+export interface ShopQuote { lines: { item: string; amount: number | null }[]; total: number | null }
+
+async function postQuote<T>(submissionId: string, path: string, body: unknown, evidenceToken: string, fallback: string): Promise<T> {
+  const res = await fetch(`${BASE}/evidence/${encodeURIComponent(submissionId)}/${path}`, {
+    method: 'POST',
+    headers: { ...authHeaders(evidenceToken), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    credentials: 'omit'
+  });
+  if (res.ok) return (await res.json()) as T;
+  const reply = await res.json().catch(() => null);
+  throw new Error(typeof reply?.error === 'string' ? reply.error : fallback);
+}
+
+/** Read the items off the attached work orders. Nothing is saved until saveQuote. */
+export const readQuote = (submissionId: string, evidenceToken: string) =>
+  postQuote<{ quote: ShopQuote | null; unread: number }>(submissionId, 'quote/read', {}, evidenceToken, 'We could not read the items. Type them in, or try again.');
+
+/** Keep the items the customer confirmed with their order. */
+export const saveQuote = (submissionId: string, quote: ShopQuote, evidenceToken: string) =>
+  postQuote<{ quote: ShopQuote | null }>(submissionId, 'quote', quote, evidenceToken, 'We could not save the items. Try again.');
+
 /**
  * Adapter form expected by PhotoAttachPanel: a tiny object so tests can swap
  * the network boundary without touching the component.
