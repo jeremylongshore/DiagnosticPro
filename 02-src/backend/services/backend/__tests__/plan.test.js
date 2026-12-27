@@ -20,6 +20,13 @@ test('keeps stated percentages and drops one the report never gave', () => {
   expect(check().causes.map((c) => c.confidence)).toEqual([55, null]);
 });
 
+test('a percentage the report gives to two causes together is shown for neither', () => {
+  const causes = [['Plugs', 46], ['Oil in the tube', 20], ['Injector', 20]].map(([name, confidence]) => ({ name, confidence, why: 'Why.' }));
+  const read = (said) => check({ causes }, { report: `Plugs: 46%. Oil or injector: 20%${said}.` }).causes.map((c) => c.confidence);
+  expect(read(' combined confidence')).toEqual([46, null, null]);
+  expect(read('')).toEqual([46, 20, 20]);
+});
+
 test('drops an amount the customer never gave, even one from the report', () => {
   const plan = check({ quote: [{ item: 'Labor', amount: 180, verdict: 'supported', ask: '' }] });
   expect(plan.quote[0].amount).toBeNull();
