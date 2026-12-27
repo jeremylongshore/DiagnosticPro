@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Check } from "lucide-react";
-import { downloadReport, setShopLink, shopLink, type DiyGuide, type ReportContent, type ReportTest } from "@/services/reports";
+import { downloadReport, setShopLink, shopLink, type DiyGuide, type ReportContent, type ReportPlan, type ReportTest, type ReportUpdate, type ReportUpdates, type TestResult as Result } from "@/services/reports";
+import UpdateForm from "@/components/UpdateForm";
 import DiyJob from "@/components/DiyJob";
 import OfficialRecalls, { RecallWarning } from "@/components/OfficialRecalls";
 import ServiceBulletins from "@/components/ServiceBulletins";
 import ShopSheet from "@/components/ShopSheet";
 import "@/styles/report.css";
 
-type Result = "pass" | "fail";
 type Results = Record<string, Result>;
 
 const VERDICTS = { supported: "Supported", ask: "Ask for proof", not_supported: "Not supported" };
@@ -31,9 +31,9 @@ const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", curren
 const plain = (line: string) => line.replace(/[*#`]/g, "").replace(/^\s*[-•]\s+/, "").trim();
 
 /** What the owner entered stays in this browser, one entry per report. */
-function useResults(id: string, tests: ReportTest[]) {
+function useResults(id: string, tests: ReportTest[], updates: ReportUpdate[]) {
   const key = `dp-results-${id}`;
-  const [results, setResults] = useState<Results>(() => {
+  const [entered, setResults] = useState<Results>(() => {
     try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; }
   });
   const record = (name: string, result?: Result) => setResults((prev) => {
@@ -42,7 +42,15 @@ function useResults(id: string, tests: ReportTest[]) {
     try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* private browsing: kept until the page closes */ }
     return next;
   });
-  return { results, record, next: tests.find((t) => !results[t.name]) };
+  // Results sent with an update come back on any device.
+  const results: Results = {};
+  for (const { test, outcome } of updates) if (outcome !== "other" && tests[test]) results[tests[test].name] = outcome;
+  Object.assign(results, entered);
+  const latest = updates[updates.length - 1];
+  const advised = latest?.next === null || latest === undefined ? undefined : tests[latest.next];
+  if (latest?.effect === "settled") return { results, record, next: undefined };
+  const next = advised && !results[advised.name] ? advised : tests.find((t) => !results[t.name]);
+  return { results, record, next };
 }
 
 /** The private key sits after the # in the address, so a normal in-page link would replace it and close the report. */
@@ -56,12 +64,18 @@ function followInPage(event: MouseEvent<HTMLElement>) {
   place.focus({ preventScroll: true });
 }
 
+/** "was 34%", when the results moved it. */
+const wasBefore = (first: ReportPlan["causes"], now: ReportPlan["causes"][number]) => {
+  const was = first.find((c) => c.name === now.name)?.confidence;
+  return was === undefined || was === null || was === now.confidence ? "" : `was ${was}%`;
+};
+
 const resultLabel = (test: ReportTest, result?: Result) => (result ? test[result].label : "Not done");
 
-function Route({ tests, results, next, handsOn }: { tests: ReportTest[]; results: Results; next?: ReportTest; handsOn: boolean }) {
+function Route({ tests, results, next, handsOn, settled }: { tests: ReportTest[]; results: Results; next?: ReportTest; handsOn: boolean; settled: boolean }) {
   return (
     <nav className="route" aria-label="Tests in order">
-      <p className="route-title">{!next ? "All tests recorded" : handsOn ? "Hands-on tests before parts" : "Tests before parts"}</p>
+      <p className="route-title">{settled ? "Your results settle it" : !next ? "All tests recorded" : handsOn ? "Hands-on tests before parts" : "Tests before parts"}</p>
       <ol>
         {tests.map((test, i) => {
           const result = results[test.name];
@@ -79,7 +93,7 @@ function Route({ tests, results, next, handsOn }: { tests: ReportTest[]; results
   );
 }
 
-function TestCard({ test, videos, n, result, isNext, record }: { test: ReportTest; videos?: string; n: number; result?: Result; isNext: boolean; record: (name: string, r?: Result) => void }) {
+function TestCard({ test, videos, n, result, isNext, record, children }: { test: ReportTest; videos?: string; n: number; result?: Result; isNext: boolean; record: (name: string, r?: Result) => void; children?: ReactNode }) {
   return (
     <fieldset className="test" id={`test-${n}`} data-next={isNext || undefined}>
       <legend>{n}. {test.name}</legend>
@@ -94,7 +108,27 @@ function TestCard({ test, videos, n, result, isNext, record }: { test: ReportTes
         ))}
       </div>
       <p className="means" role="status">{result && <><b>{test[result].label}.</b> {test[result].means}</>}</p>
+      {children}
     </fieldset>
+  );
+}
+
+const EFFECTS: Record<ReportUpdate["effect"], string> = {
+  settled: "Your results point to", narrowed: "Most likely after your results", no_change: "Still most likely", none_fit: "Your results don’t fit the causes we listed",
+};
+
+/** What the newest result changed, and what to do about it. */
+function Answer({ update, diy }: { update: ReportUpdate; diy: boolean }) {
+  return (
+    <div className="answer">
+      <p className="why">{update.changed}</p>
+      {update.effect === "settled" && (diy && !update.sameCause
+        ? <p>This is still an AI reading of what you entered. We wrote the repair outline for a different cause, so don’t use it for this one.</p>
+        : diy
+        ? <p>This is still an AI reading of what you entered. <a href="#h-job">See what the repair involves</a> before you buy parts.</p>
+        : <p>This is still an AI reading of what you entered. Ask the shop to show you the result before you approve the repair.</p>)}
+      {update.effect === "none_fit" && <p>Show these results to a qualified technician before you pay for parts.</p>}
+    </div>
   );
 }
 
@@ -120,7 +154,18 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
   const guide = plan ? report.guide : null;
   const tests: ReportTest[] = (plan?.tests ?? []).map((test, i) => ({ ...test, ...guide?.tests[i] }));
   const written = SECTIONS.filter(([key]) => sections[key]);
-  const { results, record, next } = useResults(id, tests);
+  const [updates, setUpdates] = useState(report.updates ?? null);
+  const history = updates?.list ?? [];
+  const update = history[history.length - 1];
+  const { results, record, next } = useResults(id, tests, history);
+  const causes = update?.causes ?? plan?.causes ?? [];
+  const jobFits = !update || update.sameCause;
+  const top = useRef<HTMLHeadingElement>(null);
+  const showAnswer = (answer: ReportUpdates) => {
+    setUpdates(answer);
+    window.scrollTo(0, 0);
+    top.current?.focus({ preventScroll: true });
+  };
   const [message, setMessage] = useState(plan?.message ?? "");
   const [note, setNote] = useState("");
   const [shopKey, setShopKey] = useState(report.shopKey);
@@ -144,7 +189,7 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
     .then(() => { setShopKey(null); setNote("The shop link is off."); }, (e: Error) => setNote(e.message));
   const safety = plan ? plan.safety : brief.safety;
   const money = plan?.money;
-  const overlap = (plan?.causes ?? []).reduce((sum, cause) => sum + (cause.confidence ?? 0), 0) > 100;
+  const overlap = causes.reduce((sum, cause) => sum + (cause.confidence ?? 0), 0) > 100;
   const latest = tests.filter((t) => results[t.name]).pop();
   const latestResult = latest && latest[results[latest.name]];
 
@@ -159,17 +204,20 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
         <div className={plan ? "report-hero" : undefined}>
           <div>
             <p className="report-machine">{machine}</p>
-            {guide && plan ? <h1><small>Likely cause</small> {plan.causes[0]?.name ?? brief.cause}</h1> : <h1>{plan ? plan.headline : brief.cause}</h1>}
-            {guide && <p className="why"><b>Can you do this yourself? {LEVELS[guide.level]}.</b> {guide.levelWhy}</p>}
-            {(latestResult || !guide) && <p className="why">{latestResult ? <><b>{latest.name}: {latestResult.label}.</b> {latestResult.means}</> : plan ? plan.why : `${brief.confidence}. ${brief.next}`}</p>}
-            {plan && (
-              <p className="next-test">{guide && !latest
+            {update ? <h1 ref={top} tabIndex={-1}><small>{EFFECTS[update.effect]}</small> {update.effect === "none_fit" ? "Something else may be wrong" : causes[0].name}</h1>
+              : guide && plan ? <h1 ref={top} tabIndex={-1}><small>Likely cause</small> {plan.causes[0]?.name ?? brief.cause}</h1>
+              : <h1 ref={top} tabIndex={-1}>{plan ? plan.headline : brief.cause}</h1>}
+            {update && <Answer update={update} diy={Boolean(guide)} />}
+            {guide && jobFits && <p className="why"><b>Can you do this yourself? {LEVELS[guide.level]}.</b> {guide.levelWhy}</p>}
+            {!update && (latestResult || !guide) && <p className="why">{latestResult ? <><b>{latest.name}: {latestResult.label}.</b> {latestResult.means}</> : plan ? plan.why : `${brief.confidence}. ${brief.next}`}</p>}
+            {plan && update?.effect !== "settled" && (
+              <p className="next-test">{guide && !latest && !update
                 ? <><b>Start here:</b> <a href="#check-1">{guide.checks[0].name}</a></>
                 : next
                 ? <><b>Next test:</b> <a href={`#test-${tests.indexOf(next) + 1}`}>{next.name}</a></>
                 : <b>Every test has a result. Check what they mean below before you {guide ? "buy parts" : "approve"}.</b>}</p>
             )}
-            {money && !guide && (
+            {money && !guide && !update && (
               <div className="money">
                 <div className="money-bar" aria-hidden="true">
                   {money.supported > 0 && <i className="ok" style={{ flexGrow: money.supported }} />}
@@ -188,7 +236,7 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
               {!startHref && <button className={plan && !guide ? "btn" : "btn main"} onClick={download}>Download PDF</button>}
             </div>
           </div>
-          {plan && <Route tests={tests} results={results} next={next} handsOn={Boolean(guide)} />}
+          {plan && <Route tests={tests} results={results} next={next} handsOn={Boolean(guide)} settled={update?.effect === "settled"} />}
         </div>
 
         {plan && <>
@@ -200,29 +248,34 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
           )}
 
           <section aria-labelledby="h-tests">
-            <div><h2 id="h-tests">{guide ? "Tests to settle it before you buy parts" : "What to test first"}</h2><p>{guide ? "These need hands on the machine. Use the service manual for the steps and the safety precautions, or have a shop do them. Then record the result. Results stay on this device. The video links open a YouTube search. We have not checked the videos." : "Ask the shop to do these in order. Record what they tell you. Results stay on this device."}</p>{guide && guide.warnings.length > 0 && <p><a href="#warnings">Read the dangers first</a></p>}</div>
+            <div><h2 id="h-tests">{guide ? "Tests to settle it before you buy parts" : "What to test first"}</h2><p>{guide ? "These need hands on the machine. Use the service manual for the steps and the safety precautions, or have a shop do them. Then record the result. The video links open a YouTube search. We have not checked the videos." : "Ask the shop to do these in order. Record what they tell you."}</p>{updates && <p><b>{updates.left === 0 ? "You have used all three updates." : `You have ${updates.left} ${updates.left === 1 ? "update" : "updates"} left.`}</b> {updates.left > 0 && "Send us a result and we rank the causes again. Anything you don’t send stays on this device."}</p>}{guide && guide.warnings.length > 0 && <p><a href="#warnings">Read the dangers first</a></p>}</div>
             <div>{tests.map((test, i) => (
-              <TestCard key={test.name} test={test} videos={guide?.tests[i]?.videos} n={i + 1} result={results[test.name]} isNext={test === next} record={record} />
+              <TestCard key={test.name} test={test} videos={guide?.tests[i]?.videos} n={i + 1} result={results[test.name]} isNext={test === next} record={record}>
+                {history.filter((u) => u.test === i).map((u) => <p className="sent" key={u.at}><b>Sent: {u.label}.</b> {u.reading && `“${u.reading}”`}</p>)}
+                {updates && updates.left > 0 && !startHref && (
+                  <UpdateForm key={results[test.name] ?? "other"} id={id} reportKey={reportKey} test={i} result={results[test.name]} label={resultLabel(test, results[test.name])} left={updates.left} onDone={showAnswer} />
+                )}
+              </TestCard>
             ))}</div>
           </section>
 
           <section aria-labelledby="h-causes">
-            <div><h2 id="h-causes">What it could be</h2><p>Most likely first. The percentages are AI estimates, not measurements.{overlap && " More than one can be true, so they can add up to more than 100%."}</p></div>
-            <ol className="causes">{plan.causes.map((cause) => (
+            <div><h2 id="h-causes">What it could be</h2><p>Most likely first{update && ", ranked again after your results"}. The percentages are AI estimates, not measurements.{overlap && " More than one can be true, so they can add up to more than 100%."}</p></div>
+            <ol className="causes">{causes.map((cause) => (
               <li key={cause.name}>
                 <h3>{cause.name}</h3>
-                {cause.confidence !== null && <span className="odds">{cause.confidence}%</span>}
+                {cause.confidence !== null && <span className="odds">{cause.confidence}%{update && <small> {wasBefore(plan.causes, cause)}</small>}</span>}
                 {cause.confidence !== null && <i aria-hidden="true"><b style={{ width: `${Math.min(cause.confidence, 100)}%` }} /></i>}
                 <p>{cause.why}</p>
               </li>
             ))}</ol>
           </section>
 
-          {guide && <DiyJob job={guide.job} warnings={guide.warnings} />}
+          {guide && <DiyJob job={jobFits ? guide.job : null} warnings={guide.warnings} />}
 
           {!guide && plan.quote.length > 0 && (
             <section aria-labelledby="h-quote">
-              <div><h2 id="h-quote">Your shop’s quote</h2><p>Each item, and what to ask before you say yes.</p></div>
+              <div><h2 id="h-quote">Your shop’s quote</h2><p>Each item, and what to ask before you say yes.{update && " We wrote this before your results."}</p></div>
               <ul className="quote">{plan.quote.map((line, i) => (
                 <li key={i}>
                   <h3>{line.item}</h3>
@@ -235,7 +288,7 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
           )}
 
           {!guide && <section aria-labelledby="h-say">
-            <div><h2 id="h-say">What to tell the shop</h2><p>Read it on a call or paste it into a text. Change anything you like.</p></div>
+            <div><h2 id="h-say">What to tell the shop</h2><p>Read it on a call or paste it into a text. Change anything you like.{update && " We wrote this before your results."}</p></div>
             <div>
               <textarea aria-labelledby="h-say" value={message} rows={10} onChange={(e) => setMessage(e.target.value)} />
               <button className="btn main" onClick={() => copy(message, "Message copied.")}>Copy message</button>
@@ -247,7 +300,7 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
         {report.bulletins?.summary && <ServiceBulletins bulletins={report.bulletins} />}
 
         <section aria-labelledby="h-full">
-          <div><h2 id="h-full">The full report</h2>{problem && <p>{startHref ? "The owner told us" : "You told us"}: {problem}</p>}</div>
+          <div><h2 id="h-full">The full report</h2>{problem && <p>{startHref ? "The owner told us" : "You told us"}: {problem}</p>}{update && <p>This and the PDF stay as we first wrote them.</p>}</div>
           <div>
             {written.filter(([key]) => !guide || !SHOP_ONLY.includes(key)).map(([key, title]) => (
               <details key={key}><summary>{title}</summary><SectionBody content={sections[key]} /></details>

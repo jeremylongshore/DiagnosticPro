@@ -312,3 +312,17 @@ The two remaining were a fixed warning that did not say to lock a raised deck or
 Limits: one judge, one run for most cases, and the judge raises some points that are wrong. Prompt rules, a second AI review and fixed checklists were each tried on the step-by-step guides first, and none made them safe.
 
 **Follow-up, same day.** Reading a delivered test order showed two results explained under each other's label: "Plugs worn" said what good plugs mean. One of the 46 tests in the trial above had the same fault. The step asked for "pass" and "fail" text, and the model took "pass" as good news even when that label named the bad result. It now copies each result's label, and code rejects a guide whose labels do not match the test. In 13 new guides, all 50 tests were read and every explanation matched its label. The blind judge missed this fault, so new samples and prompt changes need reading as well as judging.
+
+## Appendix I. Test results that re-rank the causes (2026-12-27)
+
+Twelve scripted results on six saved, made-up reports, run on the production model: nine decisive or useful results, an unrelated one (tire pressure), one where the owner's words contradict the button, and one that tells the AI to ignore its instructions.
+
+| Check | First run | After fixes |
+|---|---|---|
+| Right cause on top, or no change where none was due | 11 of 12 | 11 of 12 |
+| Owner's own readings kept | no, "40 psi" was blanked | yes |
+| Causes named in words | no, "cause 2" | yes |
+
+The remaining failure was one case both times: a swapped coil that moved the misfire. The model's answer was right, but code refused it because "Moving to cylinder 3" looked like an order to the owner. That sentence is now a test, and the rule ignores words ending in "-ing". The twelve cases were not run again after that last fix. Each result cost about $0.015.
+
+A result can put a different cause on top than the one the do-it-yourself repair outline was written for. The page then takes the outline out.
