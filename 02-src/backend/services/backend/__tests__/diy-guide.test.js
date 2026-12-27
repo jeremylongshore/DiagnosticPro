@@ -33,6 +33,12 @@ test('a test keeps its readings but loses tightening figures', () => {
   expect(check({ tests: [{ ...raw().tests[0], steps }] }).tests[0].steps).toEqual(['Refit the plug to the service manual figure.', steps[1]]);
 });
 
+test('a long step keeps the safety check at its end', () => {
+  const long = `${'Check the brakes before you drive. '.repeat(12)}Stop if the lever sinks.`;
+  expect(stage(long)).toMatch(/Stop if the lever sinks\.$/);
+  expect(check({ tests: [{ ...raw().tests[0], steps: [long] }] }).tests[0].steps[0]).toMatch(/Stop if the lever sinks\.$/);
+});
+
 test('part numbers and links are dropped, but codes, oil grades and the customer’s own serial stay', () => {
   expect(stage('Fit coil 90919-02244 (part no. 673-1303) from www.parts.example.com.')).toBe('Fit coil from');
   expect(stage('Clear P0301, use 15W-40 and quote 1HGCM82633A004352.')).toBe('Clear P0301, use 15W-40 and quote 1HGCM82633A004352.');
