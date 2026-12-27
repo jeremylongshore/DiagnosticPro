@@ -57,6 +57,17 @@ export interface ReportPlan {
   message: string;
 }
 
+/** Present only when the owner said they would do the repair themselves. */
+export interface DiyGuide {
+  level: 'good_first_job' | 'needs_experience' | 'use_a_professional';
+  levelWhy: string;
+  warnings: { key: string; title: string; text: string }[];
+  checks: { kind: 'look' | 'photo' | 'codes' | 'recall' | 'records'; name: string; how: string[]; tells: string; title: string; rule: string }[];
+  /** The plan's tests in the same order, saying what each shows but not how to do it. */
+  tests: (Pick<ReportTest, 'name' | 'why' | 'pass' | 'fail'> & { videos: string })[];
+  job: { name: string; summary: string; tools: string[]; parts: string[]; hours: [number, number] | null; lookUp: string[]; videos: string };
+}
+
 export interface Recall {
   id: string; url: string; date: string; component: string; summary: string; remedy: string;
   models: string[]; doNotDrive: boolean; parkOutside: boolean;
@@ -71,6 +82,7 @@ export interface ReportContent {
   problem: string;
   brief: { cause: string; confidence: string; safety: string; next: string };
   plan: ReportPlan | null;
+  guide?: DiyGuide | null;
   /** What NHTSA's file said when the report was written. Absent in older orders. */
   recalls?: { summary: string; vin: string; related: string[]; list: Recall[] } | null;
   /** Bulletins about a problem like the reported one, from NHTSA's files. Absent in older orders. */

@@ -69,6 +69,22 @@
 .choices:has(:focus-visible) { outline: 3px solid var(--orange); outline-offset: 3px; }
 .means:empty { display: none; }
 
+.live-report h1 small { display: block; font: 600 1rem/1.4 var(--font-body); letter-spacing: 0; color: var(--quiet); }
+.safe-check ul { list-style: disc; padding-left: 1.4rem; margin-top: .5rem; max-width: 65ch; }
+.safe-check .rule { padding: .6rem .8rem; border: 1px solid var(--edge); border-radius: .5rem; }
+.safe-check li, .job-stages li { padding-left: .25rem; margin-top: .35rem; }
+.job-stages ul { list-style: disc; padding-left: 1.4rem; max-width: 65ch; }
+.job-stages h3:not(:first-child) { margin-top: 1.2rem; }
+.live-report .job-name { font-size: 1.25rem; }
+.video { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: .4rem; font-weight: 600; }
+.warnings { scroll-margin-top: 1rem; border: 1px solid var(--red); border-radius: .6rem; background: hsl(0 80% 97%); color: hsl(0 72% 22%); }
+.warnings li { padding: .9rem 1rem; }
+.warnings li + li { border-top: 1px solid hsl(0 60% 85%); }
+.warnings p { margin-top: .25rem; max-width: 65ch; }
+.read { display: flex; align-items: center; gap: .7rem; min-height: 3rem; margin: .8rem 0; font-weight: 600; cursor: pointer; }
+.read input { width: 1.35rem; height: 1.35rem; flex: none; accent-color: var(--orange); }
+.shop-group h3 { margin-top: 1rem; }
+
 .causes li, .quote li { display: grid; grid-template-columns: 1fr auto; gap: .3rem 1rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
 .causes li:first-child, .quote li:first-child { border-top: 2px solid var(--ink); }
 .causes p, .causes i, .quote p { grid-column: 1 / -1; }

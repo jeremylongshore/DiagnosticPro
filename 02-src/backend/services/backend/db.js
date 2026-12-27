@@ -198,6 +198,7 @@ const REQUIRED_COLUMNS = {
     paid_via: 'TEXT',
     framework_version: 'TEXT',
     plan: 'TEXT',
+    guide: 'TEXT',
     records: 'TEXT'
   }
 };

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Check } from "lucide-react";
-import { downloadReport, setShopLink, shopLink, type ReportContent, type ReportTest } from "@/services/reports";
+import { downloadReport, setShopLink, shopLink, type DiyGuide, type ReportContent, type ReportTest } from "@/services/reports";
+import DiyJob from "@/components/DiyJob";
 import OfficialRecalls, { RecallWarning } from "@/components/OfficialRecalls";
 import ServiceBulletins from "@/components/ServiceBulletins";
 import ShopSheet from "@/components/ShopSheet";
@@ -20,6 +21,11 @@ const SECTIONS: [string, string][] = [
   ["recommendations", "Recommendations"], ["sourceVerification", "Sources to check"],
   ["nextStepsSummary", "Next steps"],
 ];
+
+// Written for a shop's customer, or about work that needs hands on the machine, so a
+// do-it-yourself report keeps them together at the end.
+const SHOP_ONLY = ["diagnosticVerification", "recommendations", "nextStepsSummary", "shopInterrogation", "conversationScripting", "costBreakdown", "ripoffDetection", "authorizationGuide", "negotiationTactics"];
+const LEVELS = { good_first_job: "A good first job", needs_experience: "Needs some experience", use_a_professional: "Better left to a professional" };
 
 const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: n % 1 ? 2 : 0 });
 const plain = (line: string) => line.replace(/[*#`]/g, "").replace(/^\s*[-•]\s+/, "").trim();
@@ -52,10 +58,10 @@ function followInPage(event: MouseEvent<HTMLElement>) {
 
 const resultLabel = (test: ReportTest, result?: Result) => (result ? test[result].label : "Not done");
 
-function Route({ tests, results, next }: { tests: ReportTest[]; results: Results; next?: ReportTest }) {
+function Route({ tests, results, next, handsOn }: { tests: ReportTest[]; results: Results; next?: ReportTest; handsOn: boolean }) {
   return (
     <nav className="route" aria-label="Tests in order">
-      <p className="route-title">{next ? "Tests before parts" : "All tests recorded"}</p>
+      <p className="route-title">{!next ? "All tests recorded" : handsOn ? "Hands-on tests before parts" : "Tests before parts"}</p>
       <ol>
         {tests.map((test, i) => {
           const result = results[test.name];
@@ -63,7 +69,7 @@ function Route({ tests, results, next }: { tests: ReportTest[]; results: Results
             <li key={test.name} data-result={result} data-next={test === next || undefined}>
               <a href={`#test-${i + 1}`}>
                 <span className="pin" aria-hidden="true">{result ? <Check /> : i + 1}</span>
-                <span><b>{test.name}</b><small>{test === next ? "Do this next" : resultLabel(test, result)}</small></span>
+                <span><b>{test.name}</b><small>{test === next ? (handsOn ? "Next hands-on test" : "Do this next") : resultLabel(test, result)}</small></span>
               </a>
             </li>
           );
@@ -73,12 +79,12 @@ function Route({ tests, results, next }: { tests: ReportTest[]; results: Results
   );
 }
 
-function TestCard({ test, n, result, isNext, record }: { test: ReportTest; n: number; result?: Result; isNext: boolean; record: (name: string, r?: Result) => void }) {
+function TestCard({ test, videos, n, result, isNext, record }: { test: ReportTest; videos?: string; n: number; result?: Result; isNext: boolean; record: (name: string, r?: Result) => void }) {
   return (
     <fieldset className="test" id={`test-${n}`} data-next={isNext || undefined}>
       <legend>{n}. {test.name}</legend>
       <p>{test.why}</p>
-      <p>{test.how}</p>
+      {videos ? <a className="video" href={videos} target="_blank" rel="noopener noreferrer">Search YouTube for this test</a> : <p>{test.how}</p>}
       <div className="choices">
         {([undefined, "pass", "fail"] as const).map((value) => (
           <label key={value ?? "none"}>
@@ -92,6 +98,17 @@ function TestCard({ test, n, result, isNext, record }: { test: ReportTest; n: nu
   );
 }
 
+function SafeCheck({ check, n }: { check: DiyGuide["checks"][number]; n: number }) {
+  return (
+    <div className="test safe-check" id={`check-${n}`}>
+      <h3>{n}. {check.name}</h3>
+      <p className="rule"><b>{check.title}.</b> {check.rule}</p>
+      <ul>{check.how.map((line) => <li key={line}>{line}</li>)}</ul>
+      <p><b>What it tells you:</b> {check.tells}</p>
+    </div>
+  );
+}
+
 function SectionBody({ content }: { content: string | string[] }) {
   const lines = (Array.isArray(content) ? content : content.split("\n")).map(plain).filter(Boolean);
   return <ul>{lines.map((line, i) => <li key={i}>{line}</li>)}</ul>;
@@ -100,7 +117,9 @@ function SectionBody({ content }: { content: string | string[] }) {
 /** `startHref` marks a sample: nothing to download or share, and a way to start a real report. */
 const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; reportKey?: string; report: ReportContent; startHref?: string }) => {
   const { plan, brief, sections, machine, problem } = report;
-  const tests = plan?.tests ?? [];
+  const guide = plan ? report.guide : null;
+  const tests: ReportTest[] = (plan?.tests ?? []).map((test, i) => ({ ...test, ...guide?.tests[i] }));
+  const written = SECTIONS.filter(([key]) => sections[key]);
   const { results, record, next } = useResults(id, tests);
   const [message, setMessage] = useState(plan?.message ?? "");
   const [note, setNote] = useState("");
@@ -140,14 +159,17 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
         <div className={plan ? "report-hero" : undefined}>
           <div>
             <p className="report-machine">{machine}</p>
-            <h1>{plan ? plan.headline : brief.cause}</h1>
-            <p className="why">{latestResult ? <><b>{latest.name}: {latestResult.label}.</b> {latestResult.means}</> : plan ? plan.why : `${brief.confidence}. ${brief.next}`}</p>
+            {guide && plan ? <h1><small>Likely cause</small> {plan.causes[0]?.name ?? brief.cause}</h1> : <h1>{plan ? plan.headline : brief.cause}</h1>}
+            {guide && <p className="why"><b>Can you do this yourself? {LEVELS[guide.level]}.</b> {guide.levelWhy}</p>}
+            {(latestResult || !guide) && <p className="why">{latestResult ? <><b>{latest.name}: {latestResult.label}.</b> {latestResult.means}</> : plan ? plan.why : `${brief.confidence}. ${brief.next}`}</p>}
             {plan && (
-              <p className="next-test">{next
+              <p className="next-test">{guide && !latest
+                ? <><b>Start here:</b> <a href="#check-1">{guide.checks[0].name}</a></>
+                : next
                 ? <><b>Next test:</b> <a href={`#test-${tests.indexOf(next) + 1}`}>{next.name}</a></>
-                : <b>Every test has a result. Check what they mean below before you approve.</b>}</p>
+                : <b>Every test has a result. Check what they mean below before you {guide ? "buy parts" : "approve"}.</b>}</p>
             )}
-            {money && (
+            {money && !guide && (
               <div className="money">
                 <div className="money-bar" aria-hidden="true">
                   {money.supported > 0 && <i className="ok" style={{ flexGrow: money.supported }} />}
@@ -162,18 +184,25 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
             {safety && <p className="safety"><b>Safety.</b> {safety}</p>}
             {report.recalls && <RecallWarning recalls={report.recalls} />}
             <div className="actions">
-              {plan && <button className="btn main" onClick={() => counter.current?.showModal()}>Show the shop</button>}
-              {!startHref && <button className={plan ? "btn" : "btn main"} onClick={download}>Download PDF</button>}
+              {plan && !guide && <button className="btn main" onClick={() => counter.current?.showModal()}>Show the shop</button>}
+              {!startHref && <button className={plan && !guide ? "btn" : "btn main"} onClick={download}>Download PDF</button>}
             </div>
           </div>
-          {plan && <Route tests={tests} results={results} next={next} />}
+          {plan && <Route tests={tests} results={results} next={next} handsOn={Boolean(guide)} />}
         </div>
 
         {plan && <>
+          {guide && (
+            <section aria-labelledby="h-checks">
+              <div><h2 id="h-checks">Safe checks you can do now</h2><p>You don’t touch or run the machine for any of these. They narrow it down, but they can’t show that it is safe to use.</p><p><b>If you see damage, a leak, smoke or a warning light, stop using the machine until someone qualified has looked at it.</b></p></div>
+              <div>{guide.checks.map((check, i) => <SafeCheck key={check.name} check={check} n={i + 1} />)}</div>
+            </section>
+          )}
+
           <section aria-labelledby="h-tests">
-            <div><h2 id="h-tests">What to test first</h2><p>Ask the shop to do these in order. Record what they tell you. Results stay on this device.</p></div>
+            <div><h2 id="h-tests">{guide ? "Tests to settle it before you buy parts" : "What to test first"}</h2><p>{guide ? "These need hands on the machine. Use the service manual for the steps and the safety precautions, or have a shop do them. Then record the result. Results stay on this device. The video links open a YouTube search. We have not checked the videos." : "Ask the shop to do these in order. Record what they tell you. Results stay on this device."}</p>{guide && guide.warnings.length > 0 && <p><a href="#warnings">Read the dangers first</a></p>}</div>
             <div>{tests.map((test, i) => (
-              <TestCard key={test.name} test={test} n={i + 1} result={results[test.name]} isNext={test === next} record={record} />
+              <TestCard key={test.name} test={test} videos={guide?.tests[i]?.videos} n={i + 1} result={results[test.name]} isNext={test === next} record={record} />
             ))}</div>
           </section>
 
@@ -189,7 +218,9 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
             ))}</ol>
           </section>
 
-          {plan.quote.length > 0 && (
+          {guide && <DiyJob job={guide.job} warnings={guide.warnings} />}
+
+          {!guide && plan.quote.length > 0 && (
             <section aria-labelledby="h-quote">
               <div><h2 id="h-quote">Your shop’s quote</h2><p>Each item, and what to ask before you say yes.</p></div>
               <ul className="quote">{plan.quote.map((line, i) => (
@@ -203,13 +234,13 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
             </section>
           )}
 
-          <section aria-labelledby="h-say">
+          {!guide && <section aria-labelledby="h-say">
             <div><h2 id="h-say">What to tell the shop</h2><p>Read it on a call or paste it into a text. Change anything you like.</p></div>
             <div>
               <textarea aria-labelledby="h-say" value={message} rows={10} onChange={(e) => setMessage(e.target.value)} />
               <button className="btn main" onClick={() => copy(message, "Message copied.")}>Copy message</button>
             </div>
-          </section>
+          </section>}
         </>}
 
         {report.recalls && <OfficialRecalls recalls={report.recalls} />}
@@ -217,9 +248,19 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
 
         <section aria-labelledby="h-full">
           <div><h2 id="h-full">The full report</h2>{problem && <p>{startHref ? "The owner told us" : "You told us"}: {problem}</p>}</div>
-          <div>{SECTIONS.filter(([key]) => sections[key]).map(([key, title]) => (
-            <details key={key}><summary>{title}</summary><SectionBody content={sections[key]} /></details>
-          ))}</div>
+          <div>
+            {written.filter(([key]) => !guide || !SHOP_ONLY.includes(key)).map(([key, title]) => (
+              <details key={key}><summary>{title}</summary><SectionBody content={sections[key]} /></details>
+            ))}
+            {guide && plan && <details className="shop-group"><summary>If you take it to a shop</summary>
+              <h3>What to tell the shop</h3>
+              <SectionBody content={plan.message} />
+              <button className="btn" onClick={() => copy(plan.message, "Message copied.")}>Copy message</button>
+              {written.filter(([key]) => SHOP_ONLY.includes(key)).map(([key, title]) => (
+                <div key={key}><h3>{title}</h3><SectionBody content={sections[key]} /></div>
+              ))}
+            </details>}
+          </div>
         </section>
 
         {startHref ? (
@@ -230,7 +271,7 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
         ) : <section id="save" aria-labelledby="h-save">
           <div><h2 id="h-save">Save or print</h2><p>Your own link opens everything here, prices included, so keep it to yourself. The shop link shows only the tests. You can turn it off at any time.</p></div>
           <div className="actions">
-            {plan && <button className="btn main" onClick={shareWithShop}>Copy shop link</button>}
+            {plan && <button className={guide ? "btn" : "btn main"} onClick={shareWithShop}>Copy shop link</button>}
             {plan && shopKey && <button className="btn" onClick={closeShopLink}>Turn off shop link</button>}
             {plan && <button className="btn" onClick={() => window.print()}>Print the shop sheet</button>}
             <button className="btn" onClick={() => copy(window.location.href, "Private link copied.")}>Copy my private link</button>
@@ -238,7 +279,7 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
           </div>
         </section>}
         <p className="note" role="status">{note}</p>
-        <footer>This is an AI second opinion based on what you told us. Nobody has inspected the machine. Have a qualified technician confirm the cause.{!startHref && ` Order ${id}`}</footer>
+        <footer>This is {guide ? "AI guidance" : "an AI second opinion"} based on what you told us. Nobody has inspected the machine. {guide ? "No technician has checked this. Use the service manual for any hands-on work." : "Have a qualified technician confirm the cause."}{!startHref && ` Order ${id}`}</footer>
       </main>
 
       {plan && (
