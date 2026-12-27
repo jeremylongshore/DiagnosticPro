@@ -110,6 +110,25 @@ test('a safe repair needs no tick', async ({ page }) => {
   await expect(page.getByLabel(/I’ve read these warnings/)).toHaveCount(0);
 });
 
+
+test('links inside the page scroll without losing the private key', async ({ page }) => {
+  await open(page);
+  const address = page.url();
+  const links = page.locator('.live-report a[href^="#"]');
+  const targets = await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
+  expect(targets.length).toBeGreaterThan(sample.plan.tests.length);
+  for (const [i, target] of targets.entries()) {
+    await links.nth(i).click();
+    await expect(page.locator(target)).toBeInViewport();
+    expect(page.url()).toBe(address);
+  }
+  await links.first().focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator(targets[0])).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(sample.plan.headline);
+});
+
 test('a report without a plan still opens', async ({ page }) => {
   await open(page, { ...sample, plan: null });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(sample.brief.cause);

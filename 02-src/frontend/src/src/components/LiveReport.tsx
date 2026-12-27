@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Check } from "lucide-react";
 import { downloadReport, setShopLink, shopLink, type DiyGuide, type ReportContent, type ReportTest } from "@/services/reports";
 import DiyJob from "@/components/DiyJob";
@@ -42,6 +42,17 @@ function useResults(id: string, tests: ReportTest[]) {
     return next;
   });
   return { results, record, next: tests.find((t) => !results[t.name]) };
+}
+
+/** The private key sits after the # in the address, so a normal in-page link would replace it and close the report. */
+function followInPage(event: MouseEvent<HTMLElement>) {
+  const target = (event.target as Element).closest?.('a[href^="#"]')?.getAttribute("href");
+  const place = target && document.getElementById(target.slice(1));
+  if (!place) return;
+  event.preventDefault();
+  place.scrollIntoView();
+  if (!place.hasAttribute("tabindex")) place.tabIndex = -1;
+  place.focus({ preventScroll: true });
 }
 
 const resultLabel = (test: ReportTest, result?: Result) => (result ? test[result].label : "Not done");
@@ -139,7 +150,7 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
   const latestResult = latest && latest[results[latest.name]];
 
   return (
-    <div className="live-report">
+    <div className="live-report" onClick={followInPage}>
       <header className="report-wrap report-bar">
         <a className="report-brand" href="/">Diagnostic<span>Pro</span></a>
         {startHref ? <a href={startHref}>Start my report</a> : <a href="#save">Save or print</a>}
