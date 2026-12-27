@@ -50,6 +50,7 @@ const { lookUp, recallSummary, vinNote, recallLines, recallUrl, matchRecalls, wi
 const { lookUpBulletins, bulletinSummary, bulletinLines, bulletinView, withoutUnlistedBulletins } = require('./serviceBulletins.js');
 const { createAiCheck, smallestCall } = require('./aiCheck.js');
 const { reportBrief, withOneConfidence } = require('./reportBrief.js');
+const { checkReport, countByType } = require('./reportCheck.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
 const { oweRefund, createRefunder } = require('./refunds.js');
 const { queueEmail, mailTransport, createMailer } = require('./emails.js');
@@ -1713,7 +1714,9 @@ async function processAnalysis(job, payload) {
     const detectedCodes = extractDiagnosticCodes(payload);
     await savePlan(job, payload, savedText);
     await saveGuide(job, payload, savedText);
-    return await deliverReport(job, { fullAnalysis: savedText, detectedCodes, records: savedRecords(submissionId) }, payload);
+    await deliverReport(job, { fullAnalysis: savedText, detectedCodes, records: savedRecords(submissionId) }, payload);
+    void trialCheck(job, payload, savedText);
+    return;
   }
 
   // Create-or-update the analysis record at run start WITHOUT clobbering
@@ -1901,6 +1904,27 @@ async function processAnalysis(job, payload) {
   await savePlan(job, payload, analysis.fullAnalysis);
   await saveGuide(job, payload, analysis.fullAnalysis);
   await deliverReport(job, { ...analysis, records }, payload);
+  void trialCheck(job, payload, analysis.fullAnalysis);
+}
+
+// The report check (reportCheck.js), on trial. It starts once the customer has
+// the report and nobody waits for it: it only stores what it found, so a
+// failure or a restart loses one record and nothing else.
+async function trialCheck({ submission_id: submissionId, req_id: reqId }, payload, report) {
+  if (process.env.REPORT_CHECK_TRIAL !== 'true') return;
+  const started = Date.now();
+  try {
+    const row = db.prepare('SELECT plan, checks FROM analyses WHERE id = ?').get(submissionId);
+    if (row?.checks) return;
+    const result = await checkReport({
+      complete: shortCompletion({ maxTokens: 8000, timeout: 120_000 }), report, payload,
+      customer: customerDetails(submissionId, payload), records: savedRecords(submissionId), plan: row?.plan ? JSON.parse(row.plan) : null
+    });
+    db.prepare('UPDATE analyses SET checks = ? WHERE id = ?').run(JSON.stringify({ ...result, model: llmConfig().model, at: new Date().toISOString() }), submissionId);
+    logStructured({ phase: 'reportCheck', status: 'ok', reqId, submissionId, ms: Date.now() - started, found: countByType(result.findings), dropped: result.dropped });
+  } catch (err) {
+    logStructured({ phase: 'reportCheck', status: 'skipped', reqId, submissionId, ms: Date.now() - started, error: { message: err?.message || String(err) } });
+  }
 }
 
 // Official recalls for this order, kept with it so that a retry and the report

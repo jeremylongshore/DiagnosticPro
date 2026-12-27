@@ -297,6 +297,49 @@ describe('what reaches the customer', () => {
     });
   });
 
+  describe('the report check on trial', () => {
+    const none = JSON.stringify({ machine: [], codes: [], conflicts: [], overclaims: [] });
+    const saved = (id) => db.prepare('SELECT checks FROM analyses WHERE id = ?').get(id).checks;
+    const checksAsked = () => mockPlan.mock.calls.filter(([body]) => body.response_format.json_schema.name === 'report_check').length;
+    const answer = (check) => mockPlan.mockImplementation(async (body) => (
+      body.response_format.json_schema.name === 'report_check' ? check() : reply(JSON.stringify(completePlan()))));
+    afterEach(() => { delete process.env.REPORT_CHECK_TRIAL; });
+
+    test('is off unless it is switched on', async () => {
+      const id = addSubmission();
+      await start(id);
+      await until(() => jobRow(id).state === 'done', 'done');
+      expect(checksAsked()).toBe(0);
+    });
+
+    test('starts after delivery, holds nothing up, and never reaches the customer', async () => {
+      process.env.REPORT_CHECK_TRIAL = 'true';
+      const id = addSubmission();
+      let finish;
+      let statusWhenAsked;
+      answer(() => { statusWhenAsked = submission(id).status; return new Promise((resolve) => { finish = () => resolve(reply(none)); }); });
+      await start(id);
+      await until(() => finish && jobRow(id).state === 'done', 'delivery with the check still running');
+      expect([statusWhenAsked, saved(id)]).toEqual(['ready', null]);
+      finish();
+      await until(() => saved(id), 'the record');
+      expect(JSON.parse(saved(id))).toMatchObject({ version: 1, findings: [] });
+      const { body } = await request(app).get('/reports/content').query({ submissionId: id }).set('x-report-key', reportKey(db, id)).expect(200);
+      expect(body).not.toHaveProperty('checks');
+    });
+
+    test('a check that fails leaves a delivered order alone', async () => {
+      process.env.REPORT_CHECK_TRIAL = 'true';
+      answer(async () => { throw new Error('no answer'); });
+      const id = addSubmission();
+      await start(id);
+      await until(() => checksAsked() && jobRow(id).state === 'done', 'done');
+      await new Promise((r) => setTimeout(r, 50));
+      expect(submission(id)).toMatchObject({ status: 'ready', last_error: null });
+      expect([jobRow(id).attempts, saved(id)]).toEqual([1, null]);
+    });
+  });
+
   test('photo descriptions survive a retry without being paid for twice', async () => {
     const id = addSubmission();
     const now = new Date().toISOString();

@@ -1,0 +1,3 @@
+[
+  { "type": "generator", "make": "Cummins", "models": ["RS13A", "RS17A", "RS20A", "RS20AC"], "cooling": "air", "source": "Cummins specification sheet NAS-6254" }
+]

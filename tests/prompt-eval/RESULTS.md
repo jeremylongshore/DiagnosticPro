@@ -344,3 +344,15 @@ All 13 do-it-yourself guides passed the code checks, and all 48 test results mat
 The failed update case was our wording. The step said to treat a reading from a different test as unclear, so a compression reading typed under another test was ignored. It now weighs the reading. That case and three that must not change the ranking then passed twice each. The other eight were not run again.
 
 **Switched the same day.** The test site then took a full do-it-yourself order on `gpt-6.2-sol` for the air-cooled generator that `gpt-5.4` had given coolant tests. The report was read in full: it treated the machine as air-cooled and gas-fueled, showed the generator warning, and an inlet pressure drop moved low gas pressure from 30% to 77%. It was ready in 81 seconds. Production moved after that. To go back, set `LLM_MODEL=gpt-5.4`.
+
+## Appendix K. Silent report check (2026-12-27)
+
+40 reports on made-up or public cases, each also with one planted mistake. 10 pairs were for practice and 30 were held out. We wrote both the check and the mistakes. No technician reviewed the reports.
+
+| Held-out pairs | Run 1 | Run 2 |
+|---|---|---|
+| Planted mistakes caught, of 30 | 29 | 29 |
+| Reports with nothing planted but still flagged, of 30 | 3 | 3 |
+| Average cost and typical time per report | 1.2 cents, 5 s | 1.2 cents, 5 s |
+
+The planted mistakes are blunt single sentences, so expect fewer catches on real orders. The miss was a machine fact with no outside source, which the check marks "unverified". One flagged report in ten is too many to stop or refund an order, so the check only records.

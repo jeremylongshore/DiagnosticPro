@@ -213,7 +213,8 @@ const REQUIRED_COLUMNS = {
     framework_version: 'TEXT',
     plan: 'TEXT',
     guide: 'TEXT',
-    records: 'TEXT'
+    records: 'TEXT',
+    checks: 'TEXT'
   }
 };
 
