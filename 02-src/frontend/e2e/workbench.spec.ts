@@ -111,9 +111,10 @@ test('phone users can choose a second opinion and review a recommendation withou
   await page.route('**/evidence/**', route => route.fulfill({ json: { evidence: [] } }));
   await page.route('https://js.stripe.com/**', route => route.abort());
   await page.goto('/equipment/automotive');
-  const problem = page.getByRole('button', { name: /Describe a problem/ });
-  const order = page.getByRole('button', { name: /Review a work order/ });
-  await expect(problem).toBeInViewport();
+  const bench = page.locator('.workbench');
+  const problem = bench.getByRole('button', { name: /Just tell me what’s wrong/ });
+  const order = bench.getByRole('button', { name: /Check my shop’s quote/ });
+  await expect(bench.getByRole('button', { name: /fixing it myself/ })).toBeInViewport();
   await expect(order).toBeInViewport();
   await order.click();
   await expect(page.getByRole('heading', { name: 'Get a second opinion', exact: true })).toBeInViewport();
@@ -134,6 +135,32 @@ test('phone users can choose a second opinion and review a recommendation withou
   await expect(page.getByTestId('document-attach-work-order')).toBeVisible();
   await page.getByRole('button', { name:'Edit', exact:true }).click();
   await expect(page.locator('#shop-recommendation')).toHaveValue('Replace the starter');
+});
+
+test('someone fixing it themselves is asked about experience and tools, and pays for a guide', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/saveSubmission', route => route.fulfill({ json: { submissionId: 'local-only', evidenceToken: 'mock' } }));
+  await page.route('**/evidence/**', route => route.fulfill({ json: { evidence: [] } }));
+  await page.route('https://js.stripe.com/**', route => route.abort());
+  await page.goto('/equipment/automotive');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/door-390.png` });
+  await page.locator('.workbench').getByRole('button', { name: /fixing it myself/ }).click();
+  await expect(page.getByRole('heading', { name: 'Fix it yourself', exact: true })).toBeInViewport();
+  await expect(page.locator('#quote-amount')).toHaveCount(0);
+  await page.locator('#description').fill('Grinds when starting');
+  await page.locator('#diy-experience').click();
+  await page.getByRole('option', { name: 'First time' }).click();
+  await page.locator('#diy-tools').fill('Socket set');
+  await page.reload();
+  await expect(page.locator('#diy-tools')).toHaveValue('Socket set');
+  await page.locator('#full-name').fill('Example User');
+  await page.locator('#email').fill('example@example.com');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/diy-form-390.png`, fullPage: true });
+  const saved = page.waitForRequest('**/saveSubmission');
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  expect((await saved).postDataJSON().payload).toMatchObject({ reportFocus: 'diy', diyExperience: 'First time', diyTools: 'Socket set' });
+  await expect(page.getByRole('heading', { name: 'Do-it-yourself report' })).toBeVisible();
+  await expect(page.getByText('Your free shop conversation starter')).toHaveCount(0);
 });
 
 test('a bad email address is refused beside the field, in view on a phone', async ({ page }) => {

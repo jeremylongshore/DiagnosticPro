@@ -1,7 +1,8 @@
-import { ArrowRight, Activity, ClipboardList, CirclePlay, FileText } from "lucide-react";
+import { ArrowRight, ClipboardList, CirclePlay, FileText, Wrench } from "lucide-react";
 import { Link } from "react-router-dom";
 import { samples, usd } from "@/data/samples";
 import { machineFor } from "@/data/machines";
+import type { Focus } from "@/lib/draft";
 import IntentPartner from "./IntentPartner";
 import MachineExplorer from "./MachineExplorer";
 import "../styles/workbench.css";
@@ -9,7 +10,7 @@ import "../styles/workbench.css";
 interface HeroProps {
   equipmentType?: string;
   /** Opens the form. A problem is passed when the customer picked one from the picture. */
-  onStart: (reviewOrder: boolean, problem?: string) => void;
+  onStart: (focus: Focus, problem?: string) => void;
 }
 
 export default function Hero({ equipmentType, onStart }: HeroProps) {
@@ -21,17 +22,18 @@ export default function Hero({ equipmentType, onStart }: HeroProps) {
           <p className="instrument-label">{machine.kinds}</p>
           <h1><span>{machine.headline[0]}</span> {machine.headline[1]}</h1>
           <div className="bench-paths">
-            <button type="button" data-umami-event="start-click" onClick={() => onStart(false)}>
-              <Activity aria-hidden />
-              <span><strong>Describe a problem</strong>Start with a symptom, sound or trouble code. See likely causes and what to check first.</span>
+            <button type="button" data-umami-event="diy-click" onClick={() => onStart("diy")}>
+              <Wrench aria-hidden />
+              <span><strong>I’m fixing it myself</strong>Find out what’s wrong before you buy parts. Get tests to do at home and an outline of the repair.</span>
               <ArrowRight aria-hidden />
             </button>
-            <button type="button" data-umami-event="work-order-click" onClick={() => onStart(true)}>
+            <button type="button" data-umami-event="work-order-click" onClick={() => onStart("work_order")}>
               <ClipboardList aria-hidden />
-              <span><strong>Review a work order</strong>Check your shop’s estimate, recommended repairs and costs before you approve the work.</span>
+              <span><strong>Check my shop’s quote</strong>Find out whether the repair is justified before you approve the work.</span>
               <ArrowRight aria-hidden />
             </button>
           </div>
+          <button type="button" className="bench-other" data-umami-event="start-click" onClick={() => onStart("diagnosis")}>Just tell me what’s wrong</button>
           <div className="bench-actions">
             <strong>$4.99 per AI report</strong>
             <Link to={`/sample/${machine.sample}`} data-umami-event="sample-open"><FileText size={18} aria-hidden /> See a sample report</Link>
@@ -39,7 +41,7 @@ export default function Hero({ equipmentType, onStart }: HeroProps) {
           </div>
           <IntentPartner variant="inline" />
         </div>
-        <MachineExplorer machine={machine} onUse={(problem, quote) => onStart(quote, problem)} />
+        <MachineExplorer machine={machine} onUse={(problem, quote) => onStart(quote ? "work_order" : "diagnosis", problem)} />
       </div>
       <nav className="report-strip" aria-label="Sample reports">
         <div>

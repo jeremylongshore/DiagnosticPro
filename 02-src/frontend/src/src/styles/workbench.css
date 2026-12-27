@@ -68,6 +68,7 @@
 .bench-paths svg { color: hsl(var(--primary)); }
 .bench-paths button:is(:hover,:focus-visible) { background: hsl(var(--primary) / .06); }
 .bench-paths button:focus-visible { outline: 2px solid hsl(var(--primary)); }
+.bench-other { min-height: 44px; margin-top: .4rem; font-weight: 600; color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: .3em; }
 .bench-actions, .bench-actions a, .report-strip a { display: flex; align-items: center; }
 .bench-actions { flex-wrap: wrap; gap: .5rem 1.6rem; margin-block: 1rem; }
 .bench-actions a, .report-strip a { min-height: 44px; gap: .4rem; font-size: .9rem; font-weight: 600; }

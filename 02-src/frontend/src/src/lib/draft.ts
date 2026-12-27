@@ -5,9 +5,12 @@ import type { FormData } from "@/components/DiagnosticForm";
 // details, and the next person on a shared computer must not see them.
 const KEY = "diagnosticpro.draft.v1";
 
+/** What the customer came for. It decides the questions we ask and the report we write. */
+export type Focus = "diy" | "work_order" | "diagnosis";
+
 export interface Draft {
   formData: FormData;
-  reviewOrder: boolean;
+  focus: Focus;
 }
 
 export function loadDraft(): Draft | null {
@@ -16,7 +19,10 @@ export function loadDraft(): Draft | null {
     const data = draft?.formData;
     const usable = data && ["equipmentType", "make", "model", "problemDescription", "fullName", "email"]
       .every((field) => typeof data[field] === "string") && Array.isArray(data.symptoms);
-    return usable ? { formData: data, reviewOrder: draft.reviewOrder === true } : null;
+    if (!usable) return null;
+    // Drafts from before do-it-yourself reports hold reviewOrder instead.
+    const focus = ["diy", "work_order", "diagnosis"].includes(draft.focus) ? draft.focus : draft.reviewOrder === true ? "work_order" : "diagnosis";
+    return { formData: data, focus };
   } catch {
     return null;
   }
