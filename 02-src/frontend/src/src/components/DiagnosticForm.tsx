@@ -3,7 +3,7 @@ import Garage from "./Garage";
 import ReportPreview from "./ReportPreview";
 import SoundPanel from "./SoundPanel";
 import { useState, useEffect, useRef } from "react";
-import { saveDraft } from "@/lib/draft";
+import { saveDraft, type Focus } from "@/lib/draft";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -81,8 +81,8 @@ export interface FormData {
 
 interface DiagnosticFormProps {
   onFormSubmit: (formData: FormData) => void;
-  reviewOrder?: boolean;
-  onChangeReview?: (review: boolean) => void;
+  focus?: Focus;
+  onChangeFocus?: (focus: Focus) => void;
   draft?: FormData | null;
   initialEquipmentType?: string;
   /** A problem chosen from the machine picture. A new object means a new choice. */
@@ -101,7 +101,24 @@ const OtherInput = ({ id, label, value, onChange }: {
 const OTHER = "other";
 const isCustom = (value: string, known: string[]) => value === OTHER || (!!value && !known.includes(value));
 
-const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeReview, initialEquipmentType, picked }: DiagnosticFormProps) => {
+const INTRO: Record<Focus, { title: string; text: string; change: string }> = {
+  diy: {
+    title: "Fix it yourself", change: "I’m fixing it myself",
+    text: "Choose your equipment and describe what changed. Tell us which tools you have, and add a trouble code or sound clip if you have one.",
+  },
+  work_order: {
+    title: "Get a second opinion", change: "Check my shop’s quote",
+    text: "Choose your equipment and tell us what the shop recommended. You can attach the estimate or work order on the review screen before paying.",
+  },
+  diagnosis: {
+    title: "Tell us what's going on", change: "Just tell me what’s wrong",
+    text: "Choose your equipment and describe what changed. Add a trouble code or sound clip if you have one.",
+  },
+};
+
+const DiagnosticForm = ({ onFormSubmit, draft, focus = "diagnosis", onChangeFocus, initialEquipmentType, picked }: DiagnosticFormProps) => {
+  const reviewOrder = focus === "work_order";
+  const diy = focus === "diy";
   const [equipmentType, setEquipmentType] = useState(draft?.equipmentType || initialEquipmentType || "");
   const [selectedMake, setSelectedMake] = useState(draft?.make || "");
   const [symptoms, setSymptoms] = useState<string[]>(draft?.symptoms || []);
@@ -145,10 +162,10 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
   const started = useRef(false);
   useEffect(() => {
     if (formData === untouched.current) return;
-    saveDraft({ formData, reviewOrder });
+    saveDraft({ formData, focus });
     if (!started.current) (window as { umami?: { track(name: string): void } }).umami?.track("form-start");
     started.current = true;
-  }, [formData, reviewOrder]);
+  }, [formData, focus]);
 
   // Replaces an earlier pick, but never the customer's own words.
   const lastPick = useRef("");
@@ -297,7 +314,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
     { label: "Contact", ready: !!(formData.fullName.trim() && formData.email.trim()), target: "full-name" },
   ];
 
-  const preview = { data: formData, reviewOrder, equipment: equipmentTypes.find(type => type.value === equipmentType)?.label };
+  const preview = { data: formData, focus, equipment: equipmentTypes.find(type => type.value === equipmentType)?.label };
 
   /** Say what is missing beside the field it belongs to, and go there. */
   const stop = (field: string, text: string) => setProblem({ field, text });
@@ -345,7 +362,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
     }).concat(formData.locationEnvironment === OTHER && formData.locationOther ? `Where used: ${formData.locationOther}` : []).join(" · ");
     const answer = (value: string) => (value === OTHER ? "" : value.trim());
     onFormSubmit({ ...formData, email: formData.email.trim(), make: answer(formData.make), model: answer(formData.model),
-      equipmentDetails, reportFocus: reviewOrder ? "work_order" : "diagnosis" });
+      equipmentDetails, reportFocus: focus });
   };
 
   // Listen for flash trigger from URL hash
@@ -441,16 +458,16 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
         <div className="max-w-6xl mx-auto grid gap-8 lg:grid-cols-12 lg:gap-x-12">
           <div className="min-w-0 intake-guide lg:col-span-4 lg:sticky lg:top-20 lg:self-start">
             <h2 id="intake-heading" className="section-title mb-4">
-              {reviewOrder ? "Get a second opinion" : "Tell us what's going on"}
+              {INTRO[focus].title}
             </h2>
-            <p>{reviewOrder
-              ? "Choose your equipment and tell us what the shop recommended. You can attach the estimate or work order on the review screen before paying."
-              : "Choose your equipment and describe what changed. Add a trouble code or sound clip if you have one."}</p>
-            {onChangeReview && (
-              <button type="button" className="min-h-11 text-sm text-primary underline underline-offset-4"
-                onClick={() => onChangeReview(!reviewOrder)}>
-                {reviewOrder ? "Switch to problem diagnosis" : "Get a second opinion on a work order"}
-              </button>
+            <p>{INTRO[focus].text}</p>
+            {onChangeFocus && (
+              <div className="flex flex-wrap gap-x-5">
+                {(Object.keys(INTRO) as Focus[]).filter((other) => other !== focus).map((other) => (
+                  <button key={other} type="button" className="min-h-11 text-sm text-primary underline underline-offset-4"
+                    onClick={() => onChangeFocus(other)}>{INTRO[other].change}</button>
+                ))}
+              </div>
             )}
             <ReportPreview className="hidden lg:block" {...preview} />
             <div className="intake-progress lg:hidden">
@@ -583,11 +600,11 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
               <div className="space-y-2">
                 <Label className="intake-title" htmlFor="description"><span aria-hidden>02</span>{reviewOrder ? "What would you like checked?" : "What’s the problem?"}</Label>
                 {!reviewOrder && <div className="flex flex-wrap gap-2">
-                  {["Noise", "Shop quote", "Maintenance"].map((intent, index) =>
+                  {["Noise", "Shop quote", "Maintenance"].map((intent, index) => !(diy && index === 1) &&
                     <Button type="button" key={intent} variant="outline" size="sm" onClick={() => {
                       const prompt = ["I hear … when … It seems to come from …", "The shop recommends … for … I want to verify …", "Last service was … Current usage is … What should I check next?"][index];
                       setHint(prompt);
-                      if (index === 1) onChangeReview?.(true);
+                      if (index === 1) onChangeFocus?.("work_order");
                       if (index === 2) setShowDetails(true);
                       document.getElementById("description")?.focus();
                     }}>{intent}</Button>)}
@@ -604,6 +621,24 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
               </div>
 
               {reviewOrder && shopFields}
+              {diy && (
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="diy-experience">How much repair work have you done? (optional)</Label>
+                    <Select onValueChange={(value) => handleInputChange("diyExperience", value)} value={String(formData.diyExperience || "")}>
+                      <SelectTrigger id="diy-experience"><SelectValue placeholder="Choose one" /></SelectTrigger>
+                      <SelectContent>
+                        {["First time", "Some", "Plenty"].map((level) => <SelectItem key={level} value={level}>{level}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="diy-tools">Tools you have (optional)</Label>
+                    <Input id="diy-tools" maxLength={300} placeholder="Socket set, multimeter, jack stands"
+                      value={String(formData.diyTools || "")} onChange={(e) => handleInputChange("diyTools", e.target.value)} />
+                  </div>
+                </div>
+              )}
               <FirstLook data={formData} />
               <SoundPanel busy={busy} setBusy={setBusy} summary={String(formData.soundSummary || "")}
                 change={value => handleInputChange("soundSummary", value)} />
@@ -870,7 +905,7 @@ const DiagnosticForm = ({ onFormSubmit, draft, reviewOrder = false, onChangeRevi
                       </div>
                     </div>
 
-                    {!reviewOrder && shopFields}
+                    {focus === "diagnosis" && shopFields}
 
                     {/* Phone */}
                     <div className="space-y-2">

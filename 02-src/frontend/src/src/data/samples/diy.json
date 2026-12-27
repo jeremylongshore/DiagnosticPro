@@ -1,0 +1,347 @@
+{
+ "machine": "2014 Honda Accord",
+ "problem": "Four cylinder. Shakes at idle and stumbles when I pull away from a light. The check engine light is on steady. Worse on damp mornings. The spark plugs look like the original ones as far as I know. I have not replaced anything yet.",
+ "brief": {
+  "cause": "Overdue spark plugs causing or contributing to a cylinder 2 ignition misfire",
+  "confidence": "AI confidence 46%",
+  "safety": "Limit driving until the misfire is repaired. A steady MIL with P0302 means the PCM is detecting a cylinder 2 misfire, and your reported shaking at idle plus stumbling on takeoff means the misfire is active enough to send raw fuel into the catalytic converter.",
+  "next": "Authorize diagnosis that includes plug inspection, cylinder 2 coil swap test, and plug-well oil/moisture inspection before approving extra parts."
+ },
+ "plan": {
+  "version": 1,
+  "decision": "no_quote",
+  "headline": "Book misfire testing before any parts.",
+  "why": "P0302 points to cylinder 2, but the next step is proof: inspect the plugs and plug well, then do a coil swap test to separate a plug issue from a bad coil.",
+  "safety": "Limit driving until the misfire is fixed because power can drop in traffic and raw fuel can damage the catalytic converter. Stop at once if the light flashes or the engine bucks hard.",
+  "causes": [
+   {
+    "name": "Overdue spark plugs causing cylinder 2 misfire",
+    "confidence": 46,
+    "why": "At 118,000 miles the plugs may be original, and rough idle plus stumble fit worn plugs."
+   },
+   {
+    "name": "Cylinder 2 ignition coil or boot breakdown",
+    "confidence": 34,
+    "why": "The misfire is on one cylinder and it is worse on damp mornings, which fits ignition leakage."
+   },
+   {
+    "name": "Oil in cylinder 2 plug tube",
+    "confidence": null,
+    "why": "Oil contamination can short the spark path and create a moisture-sensitive misfire."
+   },
+   {
+    "name": "Cylinder 2 injector issue",
+    "confidence": null,
+    "why": "It can cause a single-cylinder stumble if ignition parts test good."
+   }
+  ],
+  "tests": [
+   {
+    "name": "Scan live misfire data and freeze-frame",
+    "why": "Confirms when cylinder 2 is misfiring and whether it is localized.",
+    "how": "Read misfire counters, freeze-frame RPM/load, pending codes, and fuel trims. Expected: cylinder 2 misfire count elevated at idle and light acceleration.",
+    "pass": {
+     "label": "Cyl 2 shown",
+     "means": "Proceed with plug and coil checks before approving parts."
+    },
+    "fail": {
+     "label": "Not isolated",
+     "means": "Hold parts approval and ask for broader diagnosis."
+    }
+   },
+   {
+    "name": "Inspect all four spark plugs",
+    "why": "Checks whether worn or fouled plugs are enough to explain the misfire.",
+    "how": "Remove and document brand, part number, gap, wear, and deposits. Expected: worn electrodes and widened gaps if original.",
+    "pass": {
+     "label": "Worn plugs",
+     "means": "Approve a full plug set if they are original or worn."
+    },
+    "fail": {
+     "label": "Plugs OK",
+     "means": "Do not approve plugs as the only fix; continue testing."
+    }
+   },
+   {
+    "name": "Inspect plug well and coil boot",
+    "why": "Looks for oil, moisture, or carbon tracking that can cause spark leakage.",
+    "how": "Inspect cylinder 2 plug tube and coil boot. Expected: dry well and no black tracking marks.",
+    "pass": {
+     "label": "Clean/dry",
+     "means": "Move to coil swap before approving gasket work."
+    },
+    "fail": {
+     "label": "Oil/tracking",
+     "means": "Ask how that changes the repair plan before approving parts."
+    }
+   },
+   {
+    "name": "Swap cylinder 2 coil and retest",
+    "why": "Fastest way to prove whether the coil is the cause.",
+    "how": "Move cylinder 2 coil to cylinder 1 or 3, clear codes, and road test. Expected: if bad, the misfire code moves with the coil.",
+    "pass": {
+     "label": "Code moves",
+     "means": "Approve one coil on the failed cylinder."
+    },
+    "fail": {
+     "label": "Stays cyl 2",
+     "means": "Do not approve a coil yet; ask for compression or injector testing."
+    }
+   }
+  ],
+  "quote": [],
+  "money": null,
+  "message": "Hi, before I approve any repair on my Accord, please send the test results for the P0302 misfire. I’d like the freeze-frame and live misfire data, photos or notes on all four plugs and the cylinder 2 plug well, and the result of swapping the cylinder 2 coil to another cylinder. If the misfire stays on cylinder 2, please tell me your next proof step to rule out injector or compression issues. Thank you."
+ },
+ "guide": {
+  "level": "needs_experience",
+  "levelWhy": "Ignition diagnosis is manageable, but the key step is a coil swap and plug inspection that need careful parts matching and correct reassembly.",
+  "warnings": [
+   {
+    "key": "ignition",
+    "title": "Spark ignition",
+    "text": "A spark ignition makes thousands of volts. It can shock you badly. If you have a pacemaker or another heart device, leave this work to someone else. Stop the engine and turn the ignition off before you touch a coil, plug or plug wire. Never touch any of them while the engine cranks or runs."
+   },
+   {
+    "key": "exhaust",
+    "title": "Running an engine",
+    "text": "Engine exhaust contains carbon monoxide. You cannot see or smell it, and it can kill. Run any engine outside, never in a garage, shed or other closed space, even with the door open. Keep it away from windows, doors and vents, and keep a generator more than 20 feet from them. If you feel dizzy, sick or weak, get to fresh air at once and call 911. Keep hands, hair and sleeves clear of moving belts, fans and propellers."
+   }
+  ],
+  "checks": [
+   {
+    "kind": "codes",
+    "name": "Read all stored and pending codes",
+    "how": [
+     "Use your code reader to note every stored and pending code and any freeze-frame it can show.",
+     "Write down whether P0302 is the only code or if other misfire or fuel codes are present."
+    ],
+    "tells": "Only P0302 points toward a cylinder 2 ignition fault. Extra misfire or fuel codes point toward a broader problem.",
+    "title": "Read the codes",
+    "rule": "Do not start or run anything. Save the codes from the display, a code reader or the shop’s printout. Do not clear them."
+   },
+   {
+    "kind": "recall",
+    "name": "Note when the stumble is worst",
+    "how": [
+     "Write down whether it is mainly at idle, on pull-away, and on damp mornings.",
+     "Note whether the light has ever flashed or if the shake has become much worse over time."
+    ],
+    "tells": "Damp-morning and idle symptoms point toward plug, coil, or plug boot leakage more than injector or compression causes.",
+    "title": "Write down what you noticed",
+    "rule": "Use what you have already heard, felt or seen. Do not run the machine to make it happen again."
+   },
+   {
+    "kind": "records",
+    "name": "Check spark plug service history",
+    "how": [
+     "Look through receipts or maintenance records for spark plug replacement.",
+     "Note the mileage and the plug brand if it is listed."
+    ],
+    "tells": "No plug record at 118,000 miles points toward overdue plugs as a likely cause or contributor.",
+    "title": "Check the records",
+    "rule": "Paperwork only."
+   },
+   {
+    "kind": "photo",
+    "name": "Photo of code screen and mileage",
+    "how": [
+     "Take a clear picture of the code reader screen showing P0302.",
+     "Include the odometer in a second picture."
+    ],
+    "tells": "This helps confirm the exact code and mileage when comparing plug age and likely ignition wear.",
+    "title": "Take a photo",
+    "rule": "Engine and moving parts off, and everything cool. A display or dash may be on. Stand clear and use the zoom. Do not lean in or get underneath."
+   },
+   {
+    "kind": "records",
+    "name": "Check VIN for recall or bulletin history",
+    "how": [
+     "Look for any recall notices or dealer service records tied to the VIN.",
+     "Note any past ignition, valve cover, or injector work."
+    ],
+    "tells": "Past ignition or valve cover work points toward repeat coil, plug, or plug tube seal issues.",
+    "title": "Check the records",
+    "rule": "Paperwork only."
+   }
+  ],
+  "tests": [
+   {
+    "name": "Scan live misfire data and freeze-frame",
+    "why": "Whether the misfire is really isolated to cylinder 2 and under what conditions it happens.",
+    "pass": {
+     "label": "Cyl 2 shown",
+     "means": "Points toward a cylinder 2 fault, so plug and coil causes become more likely than a whole-engine problem."
+    },
+    "fail": {
+     "label": "Not isolated",
+     "means": "Points toward a broader issue and makes a cylinder 2 plug or coil-only repair less likely."
+    },
+    "videos": "https://www.youtube.com/results?search_query=2014+Honda+Accord+Scan+live+misfire+data+and+freeze-frame"
+   },
+   {
+    "name": "Inspect all four spark plugs",
+    "why": "Whether the spark plugs are worn enough to explain the misfire or are likely only a secondary factor.",
+    "pass": {
+     "label": "Worn plugs",
+     "means": "Points toward overdue plugs as a likely cause or contributor, especially if they appear original."
+    },
+    "fail": {
+     "label": "Plugs OK",
+     "means": "Makes plugs as the only fix less likely and points toward coil, injector, or compression checks next."
+    },
+    "videos": "https://www.youtube.com/results?search_query=2014+Honda+Accord+Inspect+all+four+spark+plugs"
+   },
+   {
+    "name": "Inspect plug well and coil boot",
+    "why": "Whether oil or carbon tracking in cylinder 2 is letting spark leak before it reaches the plug.",
+    "pass": {
+     "label": "Clean/dry",
+     "means": "Makes gasket or tube seal leakage less likely and points more toward the coil itself or the plug condition."
+    },
+    "fail": {
+     "label": "Oil/tracking",
+     "means": "Points toward plug tube seal leakage or spark leakage at the boot or porcelain on cylinder 2."
+    },
+    "videos": "https://www.youtube.com/results?search_query=2014+Honda+Accord+Inspect+plug+well+and+coil+boot"
+   },
+   {
+    "name": "Swap cylinder 2 coil and retest",
+    "why": "Whether the misfire follows the cylinder 2 coil when it is moved to another cylinder.",
+    "pass": {
+     "label": "Code moves",
+     "means": "Points toward a failed ignition coil rather than a cylinder 2 injector or compression problem."
+    },
+    "fail": {
+     "label": "Stays cyl 2",
+     "means": "Makes the coil less likely and points toward plug, injector, oil contamination, or compression on cylinder 2."
+    },
+    "videos": "https://www.youtube.com/results?search_query=2014+Honda+Accord+Swap+cylinder+2+coil+and+retest"
+   }
+  ],
+  "job": {
+   "name": "Replace spark plugs and likely one ignition coil",
+   "summary": "The likely repair is a full spark plug set, with one cylinder 2 coil if testing shows the misfire follows it. The job is fairly direct on this engine, but diagnosis matters so parts are not guessed.",
+   "tools": [
+    "socket set",
+    "torque wrench",
+    "spark plug socket",
+    "extension",
+    "ratchet",
+    "trim cover tools",
+    "flashlight",
+    "code reader"
+   ],
+   "parts": [
+    "Spark plug set matched to VIN and engine",
+    "Ignition coil for cylinder 2 matched to VIN and engine",
+    "Coil boot if serviced separately and matched to VIN and engine",
+    "Valve cover gasket set matched to VIN and engine if oil is found",
+    "Spark plug tube seals matched to VIN and engine if oil is found"
+   ],
+   "hours": [
+    1.5,
+    3.5
+   ],
+   "lookUp": [
+    "Spark plug replacement procedure",
+    "Ignition coil removal and installation",
+    "Engine cover removal procedure",
+    "Misfire diagnostic flow for P0302",
+    "Valve cover gasket and tube seal procedure if oil is found",
+    "Correct plug specification by VIN and engine"
+   ],
+   "videos": "https://www.youtube.com/results?search_query=2014+Honda+Accord+Replace+spark+plugs+and+likely+one+ignition+coil"
+  }
+ },
+ "shopKey": null,
+ "sections": {
+  "primaryDiagnosis": "- Safety: limit driving until the misfire is repaired. A steady MIL with P0302 means the PCM is detecting a cylinder 2 misfire, and your reported shaking at idle plus stumbling on takeoff means the misfire is active enough to send raw fuel into the catalytic converter. Stop driving immediately if the MIL starts flashing, the engine begins bucking hard, fuel smell becomes strong, power drops sharply, or the engine starts shaking badly enough to affect pulling into traffic. The main danger is loss of acceleration when entering traffic; the main damage risk is overheating and melting the catalyst.\n- Root cause: the most likely fault on your 2014 Honda Accord 4-cylinder at 118,000 miles is an ignition-side cylinder 2 misfire, with the highest-probability causes being a worn original spark plug on cylinder 2 and/or a weak cylinder 2 coil-on-plug unit. P0302 is the key code here: it is the standard OBD-II code for “Cylinder 2 Misfire Detected.”\n- Component failure analysis: your symptom pattern strongly favors ignition breakdown rather than a major mechanical failure. Worse on damp mornings is a classic clue for high-voltage leakage or weak spark energy, because moisture lowers insulation resistance around an aging coil boot, plug insulator, or coil housing. Rough idle and stumble from a stop also fit a single-cylinder ignition miss on the Honda Earth Dreams 2.4L direct-injected engine used in most 2014 Accord 4-cylinder models.\n- Age/mileage considerations: at 118,000 miles, the original iridium plugs are at or beyond the normal replacement point on this platform. If they are truly original, they are overdue enough to be a primary suspect by mileage alone. Coils can last longer, but once plugs wear and firing voltage demand rises, a marginal coil often starts showing itself first in damp weather and low-speed load transitions.\n- Honda-specific pattern: on the 2013–2017 Accord 2.4L, individual misfires are commonly traced to overdue plugs, a single weak coil, oil contamination in a plug tube from a valve cover tube seal leak, or less commonly a fuel injector issue. Because you have only P0302 and not a random misfire code or lean code, the fault is likely localized to cylinder 2 rather than a whole-engine air/fuel problem.\n- Most probable repair path: inspect cylinder 2 plug well for oil or water intrusion, remove and read all four plugs, swap cylinder 2 coil to another cylinder, clear codes, and road test. If the misfire moves, replace that coil. If the plug is worn or fouled, replace the full plug set with the correct NGK or Denso iridium plugs specified by Honda.\n- Confidence: 46%.",
+  "differentialDiagnosis": [
+   "Most likely alternative: worn or fouled spark plugs, especially if original. This is nearly tied with the coil as a root cause because 118,000 miles is right where neglected plugs start causing idle shake, weak launch, and higher coil demand. Ruled in by mileage and symptom pattern; ruled out only if the plugs are recently replaced and inspect clean with proper gap and no deposits.",
+   "Second alternative: cylinder 2 ignition coil internal breakdown. Damp-morning worsening strongly supports this. Ruled in if the misfire follows the coil during a swap test or if an oscilloscope/pattern test shows weak burn time. Ruled out if the coil swaps and P0302 stays on cylinder 2 with a known-good plug.",
+   "Third alternative: oil in the spark plug tube from valve cover gasket or tube seal leakage. Honda K24 engines can leak into plug wells as they age. Oil contamination can short the spark path, damage the coil boot, and create a moisture-sensitive misfire. Ruled in by visible oil in the cylinder 2 plug well or swollen/soft coil boot.",
+   "Fourth alternative: cylinder 2 fuel injector fault. A restricted or electrically weak direct injector can cause a single-cylinder stumble, especially off idle. It is less likely than ignition because damp weather points away from fuel delivery, but it remains possible if ignition parts test good. Ruled in by injector balance test, current ramp anomaly, or misfire staying on cylinder 2 after coil and plug swap.",
+   "Fifth alternative: low compression on cylinder 2 from a burned valve, ring issue, or head gasket seep. This is lower probability because you did not report coolant loss, overheating, or a constant severe miss regardless of weather. It must still be checked if ignition and injector tests do not isolate the fault.",
+   "Sixth alternative: intake leak localized near cylinder 2 or PCV-related air leak. This is less common on this exact symptom set because vacuum leaks more often trigger lean trim issues or random misfires, not a clean P0302 alone. It is ruled in only if smoke testing shows leakage near the intake runner or manifold gasket.",
+   "Least likely among common causes: VTC actuator or timing chain issues. Those usually create startup rattle, cam correlation codes, or broader drivability complaints, not a single-cylinder P0302 with damp sensitivity."
+  ],
+  "diagnosticVerification": "- Perform a full scan with Honda-capable data, not just a generic code read. The shop should pull freeze-frame data, misfire counters, fuel trims, and pending codes. Expected finding: cylinder 2 misfire count elevated at idle and during light acceleration. Typical diagnostic charge is 0.8–1.0 hour, about $110–$190 est. depending on market.\n- Remove and inspect all four spark plugs. The shop should document plug brand, part number, gap, electrode wear, and deposits. On a 118,000-mile original set, expect worn center electrodes and widened gaps. If cylinder 2 is notably darker, wetter, or oil-fouled than the others, that is important evidence. Labor if done as inspection only is usually folded into diagnosis; standalone 0.5–0.8 hour.\n- Swap cylinder 2 coil with another cylinder, preferably cylinder 1 or 3, clear codes, and road test under the same conditions. If P0302 changes to P0301 or P0303, the coil is confirmed bad. This is the fastest and cheapest isolation step on this engine. Expect 0.3–0.5 hour additional labor if billed separately.\n- Inspect cylinder 2 plug tube for oil or moisture and inspect the coil boot for carbon tracking. Carbon tracking appears as a thin black lightning-like line on the porcelain or boot. Any oil in the well points toward valve cover tube seal service. This is a visual test but should be photographed for you.\n- If ignition checks do not isolate it, run a relative compression test with a scope or a manual compression test. Expected compression should be even across cylinders, generally within about 10% of each other. A weak cylinder 2 would change the repair path completely. Typical cost: $60–$150 est. depending on method.\n- If still unresolved, perform an injector balance test or current ramp test on cylinder 2. A shop with a pressure transducer or advanced scan tool can compare injector contribution. On direct injection Hondas, injector diagnosis is more specialized and may add $120–$250 est. in diagnostic time.\n- Optional but useful: smoke test the intake system if trims are abnormal. If short-term and long-term fuel trims are strongly positive at idle, an air leak becomes more plausible. Typical cost: $70–$140 est.",
+  "shopInterrogation": [
+   "“Can you show me the freeze-frame and live misfire data for P0302, including whether the misfire is mostly at idle or also under light load?” You want to see actual scan data, not just a printed code definition.",
+   "“Did you inspect the cylinder 2 plug well for oil or moisture and check the coil boot for carbon tracking?” If they did not remove the coil and look, they have not completed the basic Honda misfire inspection.",
+   "“Did you swap the cylinder 2 coil to another cylinder, and if so, did the misfire code move with it?” A no-answer or refusal to do this is a sign they may be guessing.",
+   "“What condition were the spark plugs in, and were they the correct Honda-specified iridium plugs for this engine?” Ask to see the old plugs lined up by cylinder. Uneven deposits matter.",
+   "“If the coil and plug do not explain it, what is your next proof step for ruling out an injector or compression problem on cylinder 2?” A strong shop will answer with injector balance/current testing and compression verification, not “we’ll just try parts.”",
+   "Data worth asking to see includes the freeze-frame RPM/load, Mode $06 or equivalent misfire counts, photos of the plugs and plug wells, fuel trim values at idle and 2,500 rpm, and the result of the coil swap test.",
+   "Answers that suggest more testing is warranted include “we recommend coils and plugs because of mileage” without a swap test, “we don’t inspect old plugs once we replace them,” or “Honda coils fail a lot so we do all four.”"
+  ],
+  "conversationScripting": "- Opening: “I’ve done some research and want to understand what your testing showed on this Accord’s P0302 misfire before I approve parts.”\n- Phrasing: keep it curious, not accusatory. Say, “Help me understand why you think it’s the coil versus the plug,” instead of “How do you know you’re not guessing?”\n- Example dialogue: “Can you walk me through whether the misfire stayed on cylinder 2 or moved when components were swapped?” This asks for evidence without challenging their competence.\n- Example dialogue: “Since the plugs may be original at 118,000 miles, did you find excessive gap or fouling on cylinder 2 compared with the others?” This shows you understand the maintenance angle.\n- Example dialogue: “If there was oil in the plug tube, would that change the repair from just ignition parts to a valve cover tube seal repair too?” This prompts a more complete diagnosis.\n- Example dialogue: “If ignition checks out, what test would you use next to separate an injector issue from a compression issue on cylinder 2?” Good shops appreciate specific, technical questions.\n- Body language: be calm, take notes, and pause after each answer. Looking organized and unhurried gets better cooperation than sounding rushed or suspicious.\n- Response handling: if they get defensive, say, “I’m not questioning your experience. I just authorize repairs based on the test results, so I’d like to understand the evidence.”\n- Exit strategy: “Thank you. Please email or text me the diagnostic findings, the line-item estimate, and any photos of the plugs or coil well. I’d like to review it before approving the repair.”\n- NEVER say: “My AI report says...” or “I got a second opinion online.”\n- ALWAYS say: “I’ve done some research and want to understand...”",
+  "costBreakdown": [
+   "“est.” marks our AI’s estimate from general knowledge. It is not a looked-up or local price. Prices without it come from your quote or the details you gave us.",
+   "Spark plugs: if the plugs are original, replacing all four with the correct iridium plugs is fair maintenance and likely part of the fix. Expect roughly $18–$35 est. per plug for quality NGK/Denso equivalents, or somewhat higher at a dealer counter. Fair parts total is usually about $75–$140 est.",
+   "Ignition coil: one quality coil for cylinder 2 typically runs about $70–$140 est. aftermarket premium, or roughly $110–$190 est. OEM/dealer sourced depending on exact engine/VIN. Avoid ultra-cheap no-name coils.",
+   "Labor for plugs: on the 2.4L Accord, plug replacement is straightforward. Fair labor is usually 0.8–1.2 hours. At $130–$180 per hour est., that is about $105–$215 est.",
+   "Labor for one coil: if done with plugs, incremental labor is small because the coil is already being removed. Fair added labor is often 0.1–0.3 hour, about $15–$55 est.",
+   "Valve cover tube seal/gasket if oil is found: parts commonly $35–$90 est., labor about 1.5–2.5 hours, so roughly $230–$520 est. total depending on shop rate.",
+   "Diagnostic time: fair initial diagnosis is about $110–$190 est. More advanced injector/compression testing can add another $80–$250 est. if needed.",
+   "Fair total ranges: plugs only, about $220–$420 est.; plugs plus one coil, about $340–$650 est.; plugs plus one coil plus valve cover gasket/tube seal service, about $550–$1,050 est.",
+   "Line items worth asking about include shop supplies over $40 est., a four-coil package without proof, injector cleaning sold before testing, and duplicate labor for coil removal when plugs are already being done."
+  ],
+  "ripoffDetection": [
+   "A reasonable quote should separate diagnosis, spark plugs, one coil if proven bad, and any gasket/seal work if oil contamination is present. Bundling all four coils immediately is not supported by a single P0302 by itself.",
+   "Be cautious if the quote includes fuel injector cleaning, throttle body cleaning, induction service, or “tune-up package” before the shop has shown whether the misfire follows the coil or whether the plugs are worn. Those services may be profitable, but they are not proof-based repairs for this code.",
+   "If the quote recommends all four coils solely because of mileage, ask what test showed the other three are failing. On this Honda, coils are usually replaced individually unless multiple cylinders are misfiring or the customer specifically chooses preventive replacement.",
+   "If labor for plugs and one coil looks inflated, ask whether they are charging separate removal/install time for the same components twice. On this engine, there is overlap.",
+   "If they quote a catalyst or oxygen sensor before fixing the misfire and rechecking, that is premature unless there are additional catalyst-efficiency or sensor codes present."
+  ],
+  "authorizationGuide": "- Approve immediately: one proper diagnostic session that includes scan data review, plug inspection, coil swap test, and plug-well inspection. That is the minimum evidence-based path.\n- Approve immediately if confirmed: a full set of correct iridium spark plugs if the current ones are original or worn, because at 118,000 miles they are due regardless and can directly cause your symptoms.\n- Approve immediately if confirmed: one cylinder 2 ignition coil if the misfire follows the coil during the swap test or the coil/boot shows clear breakdown evidence.\n- Reject outright: replacing all four coils without proof, generic injector cleaning as the first repair, or any “engine tune-up” bundle that is not tied to test results.\n- Get a second opinion when the shop will not show scan data, will not perform a coil swap, or jumps straight to expensive injector or internal engine work without first ruling out overdue plugs and a bad coil.",
+  "technicalEducation": [
+   "Your Accord’s 4-cylinder uses coil-on-plug ignition. Each cylinder has its own ignition coil mounted directly over the spark plug. The PCM monitors crankshaft speed changes to detect when one cylinder fails to contribute normally, which is how it sets P0302 for cylinder 2.",
+   "A worn spark plug needs more voltage to jump the gap. As the center electrode erodes over time, the gap effectively increases and the spark becomes harder to sustain, especially at idle, cold start, and tip-in acceleration. That is why overdue plugs often show up first as a rough idle and stumble from a stop.",
+   "Moisture matters because high-voltage ignition parts leak more easily when damp. A cracked coil housing, aged boot, carbon-tracked porcelain, or oil contamination in the plug tube can all let spark energy escape before it reaches the plug gap.",
+   "A misfire sends unburned oxygen and fuel into the exhaust. The oxygen sensor sees extra oxygen, the PCM may add fuel, and the catalytic converter has to burn off fuel it was never meant to handle. That is why prolonged driving with a misfire can destroy the catalyst.",
+   "Prevention is straightforward on this platform: replace plugs on schedule with the exact heat range and design Honda specifies, fix valve cover leaks before they soak the plug tubes, and address any new stumble early before it damages the coil or catalyst."
+  ],
+  "oemPartsStrategy": [
+   "The exact spark plug and coil part numbers depend on whether your 2014 Accord 4-cylinder is the common 2.4L K24W1 and on VIN breakpoints, so the shop should verify by VIN before ordering. For most U.S. 2014 Accord 2.4L applications, the correct plugs are NGK or Denso iridium types specified by Honda; do not let a shop install generic copper or “one-size-fits-all” platinum plugs.",
+   "OEM or OEM-supplier plugs matter because Honda ignition systems are sensitive to plug design, resistor value, and heat range. The wrong plug can create repeat misfires, poor idle quality, or shortened coil life.",
+   "OEM or high-quality OEM-supplier coils are strongly preferred if cylinder 2 needs one. Cheap aftermarket coils often work briefly, then return with intermittent damp-weather misfires that are hard to prove under warranty.",
+   "Good sourcing options are a Honda dealer parts counter, established online Honda OEM parts catalogs, or a reputable NGK/Denso distributor. Ask the shop to list the exact brand and part number on the estimate before you approve.",
+   "If budget matters, a practical strategy is OEM-supplier plugs for all four and one OEM or premium-brand coil only on the failed cylinder, rather than four bargain coils."
+  ],
+  "negotiationTactics": [
+   "Ask for a line-item estimate with separate prices for diagnosis, plugs, one coil, and any gasket work. Once the quote is broken out, it becomes much easier to spot padding.",
+   "Use overlap labor to your advantage. Say, “Since the coil has to come out to do the plugs anyway, can you reduce the added labor on the coil replacement?” That is a fair, technical question.",
+   "If they recommend all four coils, ask, “What test result supports replacing the other three today?” This often moves the conversation from sales to evidence.",
+   "Compare parts pricing politely. “Can you tell me whether that coil is OEM Honda, NGK/Denso, or aftermarket, and whether there’s a lower-cost OEM-supplier option?” This can save money without sacrificing quality.",
+   "Walk away if the shop refuses to identify the parts brand, refuses to show the old plugs, or insists on a large bundle without proof. There are plenty of shops that can diagnose a Honda misfire correctly."
+  ],
+  "likelyCausesRanked": [
+   "Primary cause: overdue spark plugs causing or contributing to a cylinder 2 ignition misfire — 46% confidence. The mileage is right, the plugs may be original, and rough idle plus stumble under light load are textbook worn-plug symptoms.",
+   "Secondary cause: cylinder 2 ignition coil or coil boot breakdown — 34% confidence. P0302 is cylinder-specific, and “worse on damp mornings” is a strong ignition leakage clue.",
+   "Tertiary cause: oil contamination in cylinder 2 plug tube from valve cover tube seals, or less likely a cylinder 2 injector issue — 20% combined confidence. Both can create a single-cylinder miss, but your weather sensitivity keeps ignition-related causes ahead of them."
+  ],
+  "recommendations": [
+   "Immediate action: schedule diagnosis and repair soon, and avoid unnecessary driving until the misfire is corrected. If the light flashes, stop driving and tow it.",
+   "Immediate repair strategy: have the shop inspect the plugs and plug wells first, replace the full plug set if original/worn, and perform a cylinder 2 coil swap test before authorizing more parts than necessary.",
+   "If oil is found in the plug well, repair the valve cover gasket/tube seals at the same visit. Otherwise the new plug or coil can be contaminated again.",
+   "Future maintenance: once repaired, keep records of plug brand, part number, and mileage. On Hondas, using the correct iridium plug matters more than many owners realize.",
+   "Warning signs to monitor after repair include any return of idle shake on damp mornings, a flashing MIL, fuel smell, reduced fuel economy, or a new hesitation under load. Any of those means recheck immediately."
+  ],
+  "sourceVerification": [
+   "Recalls: NHTSA’s recall file of December 26, 2026 lists 5 for this make, model and year. A recall can cover only some of these vehicles, so check your VIN at nhtsa.gov/recalls.",
+   "Service bulletins: NHTSA’s files of December 25, 2026 hold 205 for this make, model and year. One describes a problem like yours. Before you approve parts, ask the shop whether it applies to your vehicle and what its checks showed.",
+   "We have not opened or checked the sources below. Ask the shop for the exact document it is relying on.",
+   "Honda owner’s manual/maintenance schedule resources for the 2014 Accord 4-cylinder, confirming spark plug replacement interval and maintenance logic: owners.honda.com",
+   "NHTSA ODI complaints and manufacturer communications database for 2014 Honda Accord, useful for checking Honda-issued service information and owner-reported misfire patterns by VIN and engine: nhtsa.gov",
+   "DTC reference for P0302 and Honda-specific diagnostic flow access through professional service information. Ask the shop to follow Honda service manual misfire diagnostics for “P0301/P0302/P0303/P0304 Misfire Detected,” available through Honda Service Express: techinfo.honda.com",
+   "If the shop mentions a TSB, ask for the exact Honda bulletin number and VIN applicability. I am not seeing enough verified case-specific evidence here to responsibly cite a specific Honda misfire TSB as directly applicable to your exact complaint without VIN/engine confirmation."
+  ],
+  "nextStepsSummary": [
+   "Authorize diagnosis that includes plug inspection, cylinder 2 coil swap test, and plug-well oil/moisture inspection before approving extra parts.",
+   "Expect to replace the full spark plug set now if they are original, and approve one cylinder 2 coil only if the misfire follows it or it shows clear breakdown.",
+   "Limit driving until repaired, and stop immediately if the check engine light starts flashing or the stumble becomes severe in traffic."
+  ]
+ }
+}

@@ -20,6 +20,7 @@ interface DiagnosticReviewProps {
 }
 
 const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticReviewProps) => {
+  const diy = formData.reportFocus === "diy";
   const [isDataSaved, setIsDataSaved] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
@@ -126,6 +127,8 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
           equipmentDetails: formData.equipmentDetails || "",
           soundSummary: formData.soundSummary || "",
           reportFocus: formData.reportFocus,
+          // Only a do-it-yourself guide uses these, so other orders leave them out.
+          ...(diy && { diyExperience: formData.diyExperience || "", diyTools: formData.diyTools || "" }),
           problemDescription: formData.problemDescription.trim() ||
             (formData.reportFocus === "work_order" ? formData.shopRecommendation.trim() : ""),
           previousRepairs: formData.previousRepairs ?? "",
@@ -328,7 +331,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
 
           <div className="mb-6"><FirstLook data={formData} /></div>
 
-          <details className="mb-6 rounded-lg border p-5">
+          {!diy && <details className="mb-6 rounded-lg border p-5">
             <summary className="cursor-pointer font-semibold">Your free shop conversation starter</summary>
             <p className="my-3 text-sm">Share this with your service advisor. Check your description for personal information before sharing.</p>
             <textarea readOnly className="w-full rounded border bg-muted p-3 text-sm" rows={8}
@@ -340,7 +343,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
                 "Please separate urgent work from routine maintenance and itemize parts and labor. Call me before starting repairs."
               ].filter(Boolean).join("\n")} />
             <p className="text-sm">Select the text to copy it. The paid PDF adds possible causes, estimated costs and specific questions for your case.</p>
-          </details>
+          </details>}
           <p className="mb-4 text-sm text-muted-foreground">Editing creates a new submission. Attach photos and documents after your final edits.</p>
           {isDataSaved && submissionId && evidenceToken && (
             <div className="mb-6 space-y-4">
@@ -355,13 +358,14 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
           <Card ref={paymentSectionRef} className="checkout-total">
             <CardContent className="p-6">
               <div className="text-center">
-                <h3>{formData.reportFocus === "work_order" ? "Work order review" : "One diagnostic report"}</h3>
+                <h3>{formData.reportFocus === "work_order" ? "Work order review" : diy ? "Do-it-yourself report" : "One diagnostic report"}</h3>
                 <p className="checkout-price">$4.99</p>
                 <p className="text-muted-foreground">One-time payment through Stripe</p>
                 <ul className="checkout-items">
-                  <li>15-section PDF for your equipment</li>
-                  <li>Likely causes and estimated costs</li>
-                  <li>Questions to take to your shop</li>
+                  {(diy
+                    ? ["Likely causes, ranked", "Safe checks to do now, without touching the machine", "What each hands-on test can show", "An overview of the repair: tools, parts, time and dangers", "A PDF of the whole report"]
+                    : ["15-section PDF for your equipment", "Likely causes and estimated costs", "Questions to take to your shop"]
+                  ).map((item) => <li key={item}>{item}</li>)}
                 </ul>
                 {saveError ? (
                   <div className="space-y-4">

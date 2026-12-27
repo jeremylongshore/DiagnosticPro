@@ -8,7 +8,7 @@ import SampleReports from "@/components/SampleReports";
 import Pricing from "@/components/Pricing";
 import Footer from "@/components/Footer";
 import type { FormData } from "@/components/DiagnosticForm";
-import { loadDraft } from "@/lib/draft";
+import { loadDraft, type Focus } from "@/lib/draft";
 import { load } from "@/lib/page";
 
 const DiagnosticReview = lazy(() => load(() => import("@/components/DiagnosticReview")));
@@ -22,7 +22,7 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
     const type = draft?.formData.equipmentType;
     return !initialEquipmentType || !type || type === initialEquipmentType ? draft : null;
   });
-  const [reviewOrder, setReviewOrder] = useState(saved?.reviewOrder ?? false);
+  const [focus, setFocus] = useState<Focus>(saved?.focus ?? "diagnosis");
   // The problem picked from the machine picture, on its way into the form.
   const [picked, setPicked] = useState<{ problem: string }>();
   const [formData, setFormData] = useState<FormData | null>(saved?.formData ?? null);
@@ -60,8 +60,8 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
     <div className="min-h-screen bg-background">
       <Header showPartner={false} localSections />
       <main>
-      {currentStep === "form" && <Hero equipmentType={initialEquipmentType} onStart={(review, problem) => {
-        setReviewOrder(review);
+      {currentStep === "form" && <Hero equipmentType={initialEquipmentType} onStart={(chosen, problem) => {
+        setFocus(chosen);
         if (problem) setPicked({ problem });
         requestAnimationFrame(() => {
           const form = document.getElementById("diagnostic-form");
@@ -71,7 +71,7 @@ const Index = ({ initialEquipmentType }: { initialEquipmentType?: string }) => {
       }} />}
 
       {/* Product surface first — form is the product */}
-      {currentStep === "form" && <DiagnosticForm picked={picked} reviewOrder={reviewOrder} onChangeReview={setReviewOrder} initialEquipmentType={initialEquipmentType} draft={formData} onFormSubmit={handleFormSubmit} />}
+      {currentStep === "form" && <DiagnosticForm picked={picked} focus={focus} onChangeFocus={setFocus} initialEquipmentType={initialEquipmentType} draft={formData} onFormSubmit={handleFormSubmit} />}
 
       <Suspense fallback={<p role="status" className="min-h-screen p-12">Loading report details…</p>}>
         {currentStep === "review" && formData && (

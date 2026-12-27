@@ -16,14 +16,15 @@ describe("Hero Component", () => {
   it("opens the corresponding intake for each choice", () => {
     const onStart = jest.fn();
     const { getByRole } = render(<Hero onStart={onStart} />);
-    fireEvent.click(getByRole("button", {name:/Describe a problem/}));
-    expect(onStart).toHaveBeenLastCalledWith(false);
-    fireEvent.click(getByRole("button", {name:/Review a work order/}));
-    expect(onStart).toHaveBeenLastCalledWith(true);
+    for (const [name, focus] of [[/fixing it myself/, "diy"], [/Check my shop’s quote/, "work_order"], [/Just tell me what’s wrong/, "diagnosis"]] as const) {
+      fireEvent.click(getByRole("button", { name }));
+      expect(onStart).toHaveBeenLastCalledWith(focus);
+    }
   });
 
   it("links to every full sample report", () => {
     const { getByRole } = render(<Hero onStart={jest.fn()} />);
+    expect(getByRole("link", { name: /Fixing it myself/ })).toHaveAttribute("href", "/sample/diy");
     expect(getByRole("link", { name: /Semi.*\$6,850/ })).toHaveAttribute("href", "/sample/semi");
     expect(getByRole("link", { name: /Outboard.*\$9,780/ })).toHaveAttribute("href", "/sample/outboard");
     expect(getByRole("link", { name: /Home AC.*\$3,200/ })).toHaveAttribute("href", "/sample/hvac");
@@ -37,7 +38,7 @@ describe("Hero Component", () => {
     expect(getByText(/battery load test/)).toBeInTheDocument();
     expect(onStart).not.toHaveBeenCalled();
     fireEvent.click(getByRole("button", { name: /That’s my problem/ }));
-    expect(onStart).toHaveBeenLastCalledWith(false, "I hear one click, but the engine doesn’t turn over.");
+    expect(onStart).toHaveBeenLastCalledWith("diagnosis", "I hear one click, but the engine doesn’t turn over.");
   });
 
   it.each([
@@ -56,6 +57,6 @@ describe("Hero Component", () => {
     const { getByRole } = render(<Hero equipmentType="marine" onStart={onStart} />);
     fireEvent.click(getByRole("radio", { name: "Powerhead" }));
     fireEvent.click(getByRole("button", { name: /That’s my problem/ }));
-    expect(onStart).toHaveBeenLastCalledWith(true, expect.stringContaining("powerhead"));
+    expect(onStart).toHaveBeenLastCalledWith("work_order", expect.stringContaining("powerhead"));
   });
 });

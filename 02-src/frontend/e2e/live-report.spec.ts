@@ -274,6 +274,20 @@ for (const slug of ['semi', 'outboard', 'hvac']) {
   });
 }
 
+test('the do-it-yourself sample is labelled, fits a phone and leads back to the choices', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/analytics.intentsolutions.io/**', (route) => route.abort());
+  expect(await (await page.request.get('/sample/diy/')).text()).toContain('noindex,nofollow');
+  await page.goto('/sample/diy/');
+  await expect(page.getByText('We made up the owner and the problem.')).toBeInViewport();
+  await expect(page.locator('.next-test')).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/sample-diy.png`, fullPage: true });
+  await page.getByRole('link', { name: 'Start my report' }).last().click();
+  await expect(page.locator('[data-umami-event="diy-click"]')).toBeVisible();
+});
+
 test('an unknown sample is not found', async ({ page }) => {
   await page.goto('/sample/none');
   await expect(page.getByText('404')).toBeVisible();

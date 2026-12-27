@@ -36,7 +36,7 @@ for (const path of ['/', '/equipment/marine/', '/about/', '/shops/', '/terms/', 
 test('a button tapped before the app is ready still works', async ({ page }) => {
   const release = await holdApp(page);
   await page.goto('/', { waitUntil: 'commit' });
-  await page.getByRole('button', { name: /Review a work order/ }).first().click();
+  await page.getByRole('button', { name: /Check my shop’s quote/ }).first().click();
   release();
   await ready(page);
   await expect(page.locator('#diagnostic-form')).toBeInViewport();

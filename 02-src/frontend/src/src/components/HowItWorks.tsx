@@ -2,9 +2,9 @@ import { useRef, useState } from "react";
 import { Play } from "lucide-react";
 
 const steps = [
-  ["Choose how to start", "Describe symptoms and add a sound or code, or tell us what your shop recommends and what you want checked."],
+  ["Choose how to start", "Fix it yourself, check a shop’s quote or just find out what’s wrong. Describe the symptoms and add a sound or code if you have one."],
   ["Review and pay $4.99", "Check your details and attach any photos or work orders. Pay once through Stripe. There’s no subscription."],
-  ["Plan your next step", "See what could explain the symptoms, which tests can narrow it down and what repairs might cost. Bring the PDF to a technician if you need help."],
+  ["Plan your next step", "See what could explain the symptoms and which tests can narrow it down. Do the tests yourself or ask your shop to run them. Bring the PDF to a technician if you need help."],
 ];
 
 export default function HowItWorks() {
