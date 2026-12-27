@@ -7,11 +7,13 @@
 // is dropped, and machine facts are compared here against sources outside the
 // AI. A fact no source covers is "unverified", never an error.
 
-const { codeMeanings } = require('./firstLook');
+const { codeMeanings, spnSummary } = require('./firstLook');
+const { recallSummary } = require('./officialRecords');
+const { bulletinSummary } = require('./serviceBulletins');
 const { parseFullAnalysis } = require('./reportSections');
 
 const MACHINES = require('./machineFacts.json');
-const VERSION = 1;
+const VERSION = 2; // 2: our own lines are left out
 
 const text = { type: 'string' };
 const object = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
@@ -108,8 +110,15 @@ function judge(raw, { report, customer, facts, checkedCodes }) {
   return { findings, dropped };
 }
 
+/** The report without the lines our software added from official records: the AI did not write them. */
+function writtenByAi(report, customer, records) {
+  const ours = [recallSummary(records), bulletinSummary(records?.bulletins), spnSummary(customer)].filter(Boolean);
+  return report.split('\n').filter((line) => !ours.some((text) => line.includes(text))).join('\n');
+}
+
 /** complete(messages, responseFormat) resolves to the AI's reply text. */
-async function checkReport({ complete, report, customer, payload, records, plan }) {
+async function checkReport({ complete, report: delivered, customer, payload, records, plan }) {
+  const report = writtenByAi(delivered, customer, records);
   const facts = knownFacts(payload, records);
   const checkedCodes = codeMeanings(payload.errorCodes, [payload.problemDescription, payload.shopRecommendation].filter(Boolean).join('\n')).filter((c) => c.verified);
   const names = checkedCodes.map((c) => `${c.code}: ${c.meaning}`).join('\n') || 'None';
