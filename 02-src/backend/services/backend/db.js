@@ -117,6 +117,20 @@ function initSchema(db) {
 
     CREATE INDEX IF NOT EXISTS idx_report_jobs_state ON report_jobs(state, run_after);
 
+    -- Test results an owner entered after the report, with the new answer. Three per order
+    CREATE TABLE IF NOT EXISTS report_updates (
+      submission_id TEXT NOT NULL,
+      n INTEGER NOT NULL,           -- 1 to 3
+      state TEXT NOT NULL,          -- running | done
+      test INTEGER NOT NULL,        -- which of the plan's tests, from 0
+      outcome TEXT NOT NULL,        -- pass | fail | other
+      reading TEXT NOT NULL,
+      answer TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (submission_id, n)
+    );
+
     -- Money owed back for reports that could not be delivered
     CREATE TABLE IF NOT EXISTS refunds (
       stripe_session_id TEXT PRIMARY KEY,

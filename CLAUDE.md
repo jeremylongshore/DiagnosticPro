@@ -221,6 +221,7 @@ Core routes in `02-src/backend/services/backend/index.js`:
 | `POST`   | `/reports/shop-link`                  | Owner turns the shop's link on or off; needs `x-report-key`                |
 | `GET`    | `/reports/shop`                       | Machine and tests only, for the shop; needs `x-shop-key`                   |
 | `GET`    | `/reports/signed-url`                 | Trades `x-report-key` for one-hour PDF URLs when ready                     |
+| `POST`   | `/reports/update`                     | Re-ranks causes from a test result; private key, three per order           |
 | `GET`    | `/reports/download/:submissionId`     | Streams a local PDF; needs a signed URL                                    |
 | `GET`    | `/view/:submissionId`                 | Shows the PDF inline; needs a signed URL                                   |
 | `POST`   | `/api/auth/whop-exchange`             | Retained Whop OAuth exchange                                               |

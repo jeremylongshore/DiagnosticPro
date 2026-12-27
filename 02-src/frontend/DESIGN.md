@@ -32,6 +32,10 @@ The intake headings and phone checklist share the same order. Keep the scanner w
 
 Separate illustrative costs from the sample recommendation when the symptom differs. The price panel covers one report. Keep proposed packs and the free worksheet outside that panel. The shared footer uses local section links on intake routes to preserve unsent work.
 
+### After a test result
+
+An owner can send a test result and get the causes ranked again, three times per order. The new top cause becomes the headline, with what changed under it. The held-money bar goes, and the quote and shop message say they were written before the results. The full report and the PDF never change. "Settled" still tells the owner that an AI read what they entered. In a do-it-yourself report the repair outline and "Can you do this yourself?" belong to the first cause, so both go when another cause is on top. The danger warnings stay.
+
 ## Sample reports
 
 `data/samples/` holds three quote reports and one do-it-yourself report. The owners, quotes and problems are made up; the reports are what the production AI wrote, unedited. `/sample/:slug` opens them in the same page customers get, with a sample label on the first screen. Never edit a report's text by hand: generate it again. Check the repair advice against published service information before a new sample goes live, and never say a technician reviewed it unless one did.

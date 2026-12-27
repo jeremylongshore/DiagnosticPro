@@ -116,6 +116,77 @@ test('a safe repair needs no tick', async ({ page }) => {
 });
 
 
+const [likely, other] = sample.plan.causes;
+const answer = (over: object = {}) => ({
+  test: 0, outcome: 'fail', label: firstTest.fail.label, reading: 'It moved to cylinder 3', at: '2026-12-27T10:00:00.000Z', effect: 'settled', next: null, sameCause: false,
+  changed: 'The misfire followed the coil, which counts against the first cause.',
+  causes: [{ ...other, confidence: 91 }, { ...likely, confidence: 9 }, ...sample.plan.causes.slice(2)], ...over,
+});
+
+for (const [kind, report] of [['quote', sample], ['do-it-yourself', diy]] as const) {
+  test(`a ${kind} owner sends a result and sees the causes ranked again`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const sent: object[] = [];
+    await page.route('**/reports/update', (route) => {
+      sent.push({ ...route.request().postDataJSON(), key: route.request().headers()['x-report-key'] });
+      return sent.length === 1 ? route.fulfill({ status: 502, json: { error: 'We couldn’t work out an answer. This one was not counted, so try again.' } })
+        : route.fulfill({ json: { left: 2, list: [answer()] } });
+    });
+    await open(page, { ...report, updates: { left: 3, list: [] } });
+    const card = page.locator('#test-1');
+    await card.locator('.choices input').nth(2).check();
+    await card.getByRole('button', { name: 'Update my report with this' }).click();
+    await card.getByLabel(/What did you see or measure/).fill('It moved to cylinder 3');
+    if (process.env.SHOTS) await card.screenshot({ path: `${process.env.SHOTS}/update-form-${kind}.png` });
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+    await card.getByRole('button', { name: 'Update my report' }).click();
+    await expect(card.getByRole('alert')).toContainText('not counted');
+    await expect(card.getByLabel(/What did you see or measure/)).toHaveValue('It moved to cylinder 3');
+    await card.getByRole('button', { name: 'Update my report' }).click();
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toContainText(`Your results point to ${other.name}`);
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    await expect(heading).toBeFocused();
+    await expect(page.locator('.answer')).toContainText('The misfire followed the coil');
+    await expect(page.locator('.causes li').first()).toContainText('91%');
+    await expect(page.locator('.causes li').first()).toContainText(`was ${other.confidence}%`);
+    await expect(card).toContainText('It moved to cylinder 3');
+    await expect(page.getByText('You have 2 updates left.')).toBeVisible();
+    expect(sent[1]).toEqual({ submissionId: 'diag_test', test: 0, outcome: 'fail', reading: 'It moved to cylinder 3', key: 'key_test' });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+    if (process.env.SHOTS) {
+      await page.screenshot({ path: `${process.env.SHOTS}/update-${kind}-390.png` });
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.screenshot({ path: `${process.env.SHOTS}/update-${kind}-1440.png`, fullPage: true });
+    }
+  });
+}
+
+test('a repair outline written for another cause is taken out', async ({ page }) => {
+  await open(page, { ...diy, updates: { left: 2, list: [answer()] } });
+  const job = page.getByRole('region', { name: 'What the repair involves' });
+  await expect(job).toContainText('Your results point somewhere else, so we took it out.');
+  await expect(job).toContainText('Never get under anything held up only by a jack.');
+  await expect(job.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByText('Can you do this yourself?')).toHaveCount(0);
+  await expect(page.getByText('Do this next')).toHaveCount(0);
+  await open(page, { ...diy, updates: { left: 2, list: [answer({ sameCause: true, causes: sample.plan.causes })] } });
+  await page.reload();
+  await page.getByRole('link', { name: 'See what the repair involves' }).click();
+  await job.getByRole('checkbox').check();
+  await expect(job).toContainText('A new coil restores the spark.');
+});
+
+test('a sent result comes back on another device, and after three there is no more to send', async ({ page }) => {
+  await open(page, { ...sample, updates: { left: 0, list: [answer({ effect: 'no_change', next: 1, sameCause: true, causes: sample.plan.causes })] } });
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(`Still most likely ${likely.name}`);
+  await expect(page.locator('#test-1 .choices input').nth(2)).toBeChecked();
+  await expect(page.locator('.next-test')).toContainText(sample.plan.tests[1].name);
+  await expect(page.getByText('You have used all three updates.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Update my report|Something else/ })).toHaveCount(0);
+});
+
 test('links inside the page scroll without losing the private key', async ({ page }) => {
   await open(page);
   const address = page.url();

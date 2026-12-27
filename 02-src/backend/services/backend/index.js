@@ -42,6 +42,7 @@ const { startSweeper } = require('./evidence/sweeper.js');
 const { withPriceBasis, givenPrices } = require('./priceBasis.js');
 const { withoutUncheckedLinks, parseFullAnalysis, missingSections } = require('./reportSections.js');
 const { makePlan } = require('./reportPlan.js');
+const { makeUpdate, cleanResult, savedUpdates, reserveUpdate, settleUpdate, updatesView } = require('./reportUpdate.js');
 const { makeGuide, guideView } = require('./diyGuide.js');
 const { codeMeanings, cleanInput, spnRule, spnSummary } = require('./firstLook.js');
 const { MAX_LINES, cleanQuote, readQuote, forReport } = require('./quoteLines.js');
@@ -241,6 +242,7 @@ const quoteReadLimiters = [
   { windowMs: 24 * 60 * 60_000, max: 20 },
   { windowMs: 24 * 60 * 60_000, max: 300, keyGenerator: () => 'everyone' },
 ].map((limit) => rateLimit({ ...limit, standardHeaders: true, legacyHeaders: false, message: { error: 'We can’t read more quotes right now. Type the items in instead.', code: 'RATE_LIMITED' } }));
+const updateLimiter = rateLimit({ windowMs: 10 * 60_000, max: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many tries. Wait ten minutes, then try again.', code: 'RATE_LIMITED' } });
 const generalLimiter = rateLimit({ windowMs: 60000, max: 60, standardHeaders: true, legacyHeaders: false });
 app.use(generalLimiter);
 
@@ -1182,8 +1184,49 @@ app.get('/reports/content', reportKeyOnly, (req, res) => {
     recalls: recallView(row.records),
     bulletins: bulletinView(row.records && JSON.parse(row.records).bulletins),
     shopKey: shopKey(db, req.query.submissionId),
+    updates: updatesView(db, req.query.submissionId, plan),
     sections
   });
+});
+
+// The owner enters a test result and the causes are ranked again (reportUpdate.js).
+// One of the order's three is held first, and handed back if no answer comes.
+app.post('/reports/update', updateLimiter, async (req, res) => {
+  const body = req.body || {};
+  const submissionId = String(body.submissionId || '');
+  if (!holdsKey(db, submissionId, req.get(REPORT_KEY_HEADER))) {
+    return res.status(403).json({ error: 'Open the full report link you were given', code: 'REPORT_KEY_REQUIRED' });
+  }
+  const row = db.prepare(`SELECT s.status, s.payload, a.plan, a.full_analysis FROM diagnostic_submissions s
+    LEFT JOIN analyses a ON a.id = s.id WHERE s.id = ?`).get(submissionId);
+  if (row?.status !== 'ready' || !row.plan) return res.status(409).json({ error: 'This report can’t be updated', code: 'NOT_UPDATABLE' });
+  const plan = JSON.parse(row.plan);
+  const result = cleanResult(body, plan);
+  if (!result) return res.status(400).json({ error: 'Pick a result, or describe what you saw in 500 characters or less.', code: 'VALIDATION_ERROR' });
+  if (await aiProblem()) return res.status(503).json({ error: 'Updates are paused right now. This one was not counted.', code: 'REPORTS_PAUSED' });
+
+  const held = reserveUpdate(db, submissionId, result);
+  if (held.refused) {
+    const used = held.refused === 'used';
+    return res.status(409).json({ error: used ? 'You have used all three updates.' : 'An update is already running. Reload in a minute.', code: used ? 'UPDATES_USED' : 'UPDATE_RUNNING' });
+  }
+  let answer = null;
+  try {
+    const past = savedUpdates(db, submissionId);
+    const before = past.at(-1)?.causes ?? plan.causes;
+    const input = {
+      complete: shortCompletion({ maxTokens: 4000, timeout: 40_000 }), report: row.full_analysis, plan, before, results: [...past, result],
+      customer: customerDetails(submissionId, JSON.parse(row.payload || '{}'))
+    };
+    answer = await makeUpdate(input) ?? await makeUpdate(input);
+    if (!answer) throw new Error('The update did not pass its checks');
+  } catch (err) {
+    logStructured({ phase: 'reportUpdate', status: 'error', submissionId, error: { message: err?.message || String(err) } });
+  }
+  const saved = settleUpdate(db, submissionId, held, answer);
+  if (!answer || !saved) return res.status(502).json({ error: 'We couldn’t work out an answer. This one was not counted, so try again.', code: 'UPDATE_FAILED' });
+  logStructured({ phase: 'reportUpdate', status: 'ok', submissionId, n: held.n, effect: answer.effect });
+  res.set('Cache-Control', 'no-store').json(updatesView(db, submissionId, plan));
 });
 
 // The owner turns the shop's link on or off.
