@@ -159,11 +159,12 @@ function buildReportMarkdown(submission, analysis) {
       lines.push('\\Needspace{9\\baselineskip}', '', `## ${plain(title)}`, '');
       const labelled = (line) => plain(line).replace(/^([A-Z][a-z ]{3,16}):/, '**$1:**');
       for (const line of text) lines.push(labelled(line), '');
-      if (items.length) lines.push(...items.map((item) => `- ${plain(item).replace(/^[^.]+\./, '**$&**')}`), '');
+      if (items.length) lines.push(...items.map((item) => `- ${plain(item).replace(/^[^.]+\.(?= )/, '**$&**')}`), '');
       if (steps.length) lines.push(...steps.map((step, i) => `${i + 1}. ${plain(step)}`), '');
       for (const line of after) lines.push(labelled(line), '');
       if (link) lines.push(`[${link.label}](${link.url})`, '');
     }
+    lines.push('\\clearpage', '');
   }
   lines.push('## Customer & equipment summary');
   lines.push('');

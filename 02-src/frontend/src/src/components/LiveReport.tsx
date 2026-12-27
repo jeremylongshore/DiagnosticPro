@@ -200,7 +200,7 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
           )}
 
           <section aria-labelledby="h-tests">
-            <div><h2 id="h-tests">{guide ? "Tests to settle it before you buy parts" : "What to test first"}</h2><p>{guide ? "These need hands on the machine. Use the service manual for the steps, or have a shop do them, then record the result. Results stay on this device. The video links open a YouTube search. We have not checked the videos." : "Ask the shop to do these in order. Record what they tell you. Results stay on this device."}</p>{guide && guide.warnings.length > 0 && <p><a href="#warnings">Read the dangers first</a></p>}</div>
+            <div><h2 id="h-tests">{guide ? "Tests to settle it before you buy parts" : "What to test first"}</h2><p>{guide ? "These need hands on the machine, and some need it raised and supported or its power shut off first. Use the service manual for the steps and precautions, or have a shop do them. Then record the result. Results stay on this device. The video links open a YouTube search. We have not checked the videos." : "Ask the shop to do these in order. Record what they tell you. Results stay on this device."}</p>{guide && guide.warnings.length > 0 && <p><a href="#warnings">Read the dangers first</a></p>}</div>
             <div>{tests.map((test, i) => (
               <TestCard key={test.name} test={test} videos={guide?.tests[i]?.videos} n={i + 1} result={results[test.name]} isNext={test === next} record={record} />
             ))}</div>

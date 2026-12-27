@@ -72,6 +72,7 @@ test('a danger the AI missed is found in the words, and ordinary phrases do not 
   expect(check({}, {}, { equipmentType: 'hvac' }).dangers).toEqual(['mains']);
   expect(check({ dangers: ['volcano'] }).dangers).toEqual([]);
   expect(check({ dangers: ['mains'] }, {}, { equipmentType: 'marine' }).dangers).toEqual([]);
+  expect(check({ dangers: ['high_voltage'] }, {}, { equipmentType: 'hvac' }).dangers).toEqual(['mains']);
   expect(check({ dangers: ['refrigerant'] }, {}, { equipmentType: 'automotive' }).dangers).toEqual([]);
   expect(check({}, { name: 'Recharge the refrigerant' }, { equipmentType: 'automotive' }).dangers).toEqual(['refrigerant']);
   expect(check({ dangers: ['mains'] }, {}, { equipmentType: 'rvs' }).dangers).toEqual(['mains']);

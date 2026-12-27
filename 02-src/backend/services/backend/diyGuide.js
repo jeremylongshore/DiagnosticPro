@@ -121,9 +121,9 @@ function checkGuide(raw, { plan, customer, equipmentType }) {
 
   const said = JSON.stringify([job, plan.tests.map((t) => [t.name, t.how]), plan.causes[0]?.name]);
   // A warning that does not fit the machine hides the ones that do. The words of the
-  // job can still raise either of these (findDangers).
+  // job can still raise any of these (findDangers).
   const noMains = ['automotive', 'marine', 'motorcycles', 'lawn-garden'].includes(equipmentType);
-  const doesNotFit = (d) => (d === 'mains' && noMains) || (d === 'refrigerant' && equipmentType !== 'hvac');
+  const doesNotFit = (d) => (d === 'mains' && noMains) || (d === 'refrigerant' && equipmentType !== 'hvac') || (d === 'high_voltage' && equipmentType === 'hvac');
   const named = Array.isArray(raw.dangers) ? raw.dangers.filter((d) => DANGERS.includes(d) && !doesNotFit(d)) : [];
   // A cooling or heating unit always has building power in it.
   if (equipmentType === 'hvac') named.push('mains');
@@ -163,7 +163,7 @@ function guideView(guide, plan, payload) {
   };
 }
 
-const HANDS = 'These need hands on the machine. Use the service manual for the steps, or have a shop do them.';
+const HANDS = 'These need hands on the machine, and some need it raised and supported or its power shut off first. Use the service manual for the steps and precautions, or have a shop do them.';
 const OVERVIEW = 'This is an overview, not instructions. Do the hands-on tests and the repair only with the service manual for your machine and the right training, or have a shop do them.';
 const LEVEL_NAMES = { good_first_job: 'A good first job', needs_experience: 'Needs some experience', use_a_professional: 'Better left to a professional' };
 // These sections talk to a shop's customer. A do-it-yourself PDF puts them last.
