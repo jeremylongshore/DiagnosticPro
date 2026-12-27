@@ -79,8 +79,12 @@ function checkPlan(raw, { report, customer, quotedTotal, quoteLines }) {
   const given = numbersIn(customer);
   const stated = new Set([...String(report).matchAll(/(\d{1,3}(?:\.\d+)?)\s*%/g)].map((m) => Number(m[1])));
 
+  // "20% combined" for two causes is not 20% for each, so neither shows a number.
+  const combined = new Set([...String(report).matchAll(/(\d{1,3}(?:\.\d+)?)\s*%\s+(?:combined|together|in total)\b/gi)].map((m) => Number(m[1])));
+  const shared = (n) => combined.has(n) && raw.causes.filter((c) => c?.confidence === n).length > 1;
+
   const causes = raw.causes.slice(0, 4).map((c) => ({
-    name: clean(c?.name, 120), confidence: stated.has(c?.confidence) ? c.confidence : null, why: clean(c?.why, 300),
+    name: clean(c?.name, 120), confidence: stated.has(c?.confidence) && !shared(c.confidence) ? c.confidence : null, why: clean(c?.why, 300),
   })).filter((c) => c.name);
   const result = (o) => ({ label: clean(o?.label, 20), means: clean(o?.means, 240) });
   const tests = raw.tests.slice(0, 4).map((t) => ({

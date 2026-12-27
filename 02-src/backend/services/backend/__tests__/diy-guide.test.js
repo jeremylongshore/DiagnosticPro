@@ -75,24 +75,25 @@ test('part numbers and links are dropped, but codes, oil grades and the customer
 });
 
 test('a danger the AI missed is found in the words, and ordinary phrases do not raise one', () => {
-  expect(check({}, { name: 'Replace the front brake caliper' }).dangers).toEqual(['brakes']);
+  // The sample job is an ignition coil, so its own warning is always there.
+  expect(check({}, { name: 'Replace the front brake caliper' }).dangers).toEqual(['brakes', 'ignition']);
   expect(findDangers([], 'Set the parking brake and press the brake pedal. Leave the brake set. Straighten the steering wheel. Check the high-voltage spark. Use brake cleaner and a breaker bar.')).toEqual([]);
   for (const work of ['Replace the brakes on both sides.', 'Release the brake line.', 'Hold the brake hose clear.', 'Fit the brake set screw.']) expect(findDangers([], work)).toEqual(['brakes']);
   expect(findDangers([], 'Check for leaks before you start the engine.')).toEqual([]);
   expect(findDangers(['raised'], 'Unplug the clock spring.')).toEqual(['airbags', 'raised']);
-  expect(check({}, {}, { equipmentType: 'hvac' }).dangers).toEqual(['mains']);
-  expect(check({ dangers: ['volcano'] }).dangers).toEqual([]);
-  expect(check({ dangers: ['mains'] }, {}, { equipmentType: 'marine' }).dangers).toEqual([]);
-  expect(check({ dangers: ['high_voltage'] }, {}, { equipmentType: 'hvac' }).dangers).toEqual(['mains']);
-  expect(check({ dangers: ['refrigerant'] }, {}, { equipmentType: 'automotive' }).dangers).toEqual([]);
-  expect(check({}, { name: 'Recharge the refrigerant' }, { equipmentType: 'automotive' }).dangers).toEqual(['refrigerant']);
-  expect(check({ dangers: ['mains'] }, {}, { equipmentType: 'rvs' }).dangers).toEqual(['mains']);
+  expect(check({}, {}, { equipmentType: 'hvac' }).dangers).toEqual(['ignition', 'mains']);
+  expect(check({ dangers: ['volcano'] }).dangers).toEqual(['ignition']);
+  expect(check({ dangers: ['mains'] }, {}, { equipmentType: 'marine' }).dangers).toEqual(['ignition']);
+  expect(check({ dangers: ['high_voltage'] }, {}, { equipmentType: 'hvac' }).dangers).toEqual(['ignition', 'mains']);
+  expect(check({ dangers: ['refrigerant'] }, {}, { equipmentType: 'automotive' }).dangers).toEqual(['ignition']);
+  expect(check({}, { name: 'Recharge the refrigerant' }, { equipmentType: 'automotive' }).dangers).toEqual(['ignition', 'refrigerant']);
+  expect(check({ dangers: ['mains'] }, {}, { equipmentType: 'rvs' }).dangers).toEqual(['ignition', 'mains']);
 });
 
 test.each([
   ['brakes', 'Bleed the brakes'], ['steering', 'Press out the ball joint'], ['airbags', 'Remove the airbag'], ['fuel', 'Open the fuel line'],
   ['high_voltage', 'Remove the hybrid battery'], ['mains', 'Test the capacitor'], ['gas', 'Clean the propane burner'], ['refrigerant', 'Recover the refrigerant'],
-  ['hydraulics', 'Replace the hydraulic hose'], ['raised', 'Put it on jack stands'], ['exhaust', 'Start the engine and let it idle'],
+  ['hydraulics', 'Replace the hydraulic hose'], ['raised', 'Put it on jack stands'], ['exhaust', 'Start the engine and let it idle'], ['ignition', 'Swap the coil boots'],
 ])('%s has a warning and is found by its own words', (key, text) => {
   expect(findDangers([], text)).toContain(key);
   expect(warningsFor([key])[0].text.length).toBeGreaterThan(80);
@@ -100,7 +101,7 @@ test.each([
 
 test('every danger the AI can name has a warning', () => {
   expect(GUIDE_SCHEMA.properties.dangers.items.enum).toEqual(DANGERS);
-  expect(warningsFor(DANGERS)).toHaveLength(11);
+  expect(warningsFor(DANGERS)).toHaveLength(12);
 });
 
 test('serious work is never called a good first job', () => {
