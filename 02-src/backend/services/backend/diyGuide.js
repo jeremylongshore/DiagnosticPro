@@ -33,7 +33,7 @@ const GUIDE_SCHEMA = object({
   level_why: text,
   dangers: list(oneOf(...DANGERS)),
   checks: list(object({ kind: oneOf(...Object.keys(KINDS)), name: text, how: list(text), tells: text })),
-  tests: list(object({ test: number, shows: text, pass: text, fail: text })),
+  tests: list(object({ test: number, shows: text, results: list(object({ label: text, means: text })) })),
   job: object({ name: text, summary: text, tools: list(text), parts: list(text), hours_low: number, hours_high: number, look_up: list(text) }),
 });
 
@@ -44,7 +44,7 @@ You give safe checks and an overview of the job. You never tell the owner how to
 - dangers: every danger met in the repair. "raised" means working under a raised machine, "mains" means household or building electricity, "exhaust" means running an engine.
 - checks: 3 to 5 checks that help tell the report's causes apart, best first. kind "look": something visible from outside or under an open hood. "photo": a picture that would help. "codes": fault codes or messages on a display or code reader. "recall": what the owner has already noticed, such as when a noise happens. "records": service history, receipts, fluid used. name: at most 60 characters. how: 1 to 3 short sentences saying where to look or what to note. tells: at most 200 characters, which cause each finding points toward. Say "points toward", never "proves". Never say a machine is safe to use.
   In a check the owner never touches, opens, removes, unplugs, cleans, measures, smells, tightens, moves, lifts, starts, runs or drives anything, and never goes underneath. Do not mention those actions at all, not even to warn against them: fixed safety rules are printed beside each check.
-- tests: one entry for every numbered test in the report, with its number. These need hands on the machine and the service manual, so say only what the test can show. shows: at most 160 characters, which question the test answers. pass and fail: at most 160 characters each, which cause that result points toward or makes less likely, for that test's own result label. Use only what that one test measures. Never say how to do the test, and never tell the owner to do, clean, drain, run, buy, replace or approve anything.
+- tests: one entry for every numbered test in the report, with its number. These need hands on the machine and the service manual, so say only what the test can show. shows: at most 160 characters, which question the test answers. results: one entry for each of the test's two RESULT lines, with its label copied exactly. means: at most 160 characters, which cause that result points toward or makes less likely. It must agree with that label and with what the RESULT line says: a label such as "Plugs worn" is explained by what worn plugs mean, not by what good plugs mean. Use only what that one test measures. Never say how to do the test, and never tell the owner to do, clean, drain, run, buy, replace or approve anything.
 - job: an overview of the repair for the most likely cause. name: at most 60 characters. summary: at most 250 characters, what the repair replaces or corrects and what makes it easy or hard. Describe it, do not instruct. tools: up to 10. parts: up to 8, by name, each with what to match, such as the VIN, serial number or engine. Fluids are "the fluid named in the service manual", never a type. hours_low and hours_high: hours for an owner doing it for the first time, or null. look_up: up to 6 procedures or figures to get from the service manual before deciding, such as "Tightening torque for the caliper bracket bolts".
 Never give a torque, clearance, gap or pressure figure, a part number, a brand of tool or part, a price or a web address.`;
 
@@ -107,9 +107,12 @@ function checkGuide(raw, { plan, customer, equipmentType }) {
   if (checks.length < 2) return null;
 
   const meaning = (value) => { const said = noFigures(value, 260); return ORDER.test(said) ? '' : said; };
-  const tests = plan.tests.map((_, i) => {
+  const same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  const tests = plan.tests.map((test, i) => {
     const found = Array.isArray(raw.tests) && raw.tests.find((t) => t?.test === i + 1);
-    return found && { shows: meaning(found.shows), pass: meaning(found.pass), fail: meaning(found.fail) };
+    // Matched by label: told only "pass" and "fail", the AI swapped them when the first result was the bad one.
+    const result = (label) => meaning(found?.results?.find((r) => same(r?.label, label))?.means);
+    return found && { shows: meaning(found.shows), pass: result(test.pass.label), fail: result(test.fail.label) };
   });
   if (!tests.every((t) => t && t.shows && t.pass && t.fail)) return null;
 
@@ -139,7 +142,7 @@ function checkGuide(raw, { plan, customer, equipmentType }) {
 
 /** complete(messages, responseFormat) resolves to the AI's reply text. */
 async function makeGuide({ complete, report, customer, plan, equipmentType, experience, tools }) {
-  const numbered = plan.tests.map((t, i) => `${i + 1}. ${t.name}. ${t.how} ${t.pass.label}: ${t.pass.means} ${t.fail.label}: ${t.fail.means}`).join('\n');
+  const numbered = plan.tests.map((t, i) => `${i + 1}. ${t.name}. ${t.how}\nRESULT "${t.pass.label}": ${t.pass.means}\nRESULT "${t.fail.label}": ${t.fail.means}`).join('\n');
   const about = [['Experience', experience], ['Tools on hand', tools]]
     .map(([label, value]) => `${label}: ${String(value || '').replace(/\s+/g, ' ').trim().slice(0, 300) || 'not given'}`).join('\n');
   const reply = await complete([

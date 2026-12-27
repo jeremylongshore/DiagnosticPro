@@ -10,7 +10,7 @@ const look = (how, kind = 'look') => ({ kind, name: `Check ${how.length}`, how: 
 const raw = (over = {}, job = {}) => ({
   level: 'good_first_job', level_why: 'Easy to reach.', dangers: [],
   checks: [look('Look along the hose for a split.'), look('Look for a disconnected hose.')],
-  tests: [{ test: 1, shows: 'Whether the coil is the cause.', pass: 'Points toward the coil.', fail: 'Makes the coil less likely.' }],
+  tests: [{ test: 1, shows: 'Whether the coil is the cause.', results: [{ label: 'Stays', means: 'Makes the coil less likely.' }, { label: 'moves ', means: 'Points toward the coil.' }] }],
   job: { name: 'Replace the coil', summary: 'A new coil restores the spark.', tools: ['Ratchet'], parts: ['Ignition coil, matched by VIN'], hours_low: 0.5, hours_high: 1, look_up: ['Torque for the coil bolt'], ...job },
   ...over,
 });
@@ -55,6 +55,12 @@ test('every kind of check carries our own safety rule', () => {
     const view = guideView(check({ checks: [look('Note the date.', kind), look('Note the model.', kind)] }), plan, {});
     expect(view.checks[0].rule.length).toBeGreaterThan(10);
   }
+});
+
+test('each result is matched to its own label, whatever order the AI wrote them in', () => {
+  const [shown] = guideView(check(), plan, {}).tests;
+  expect(shown.pass).toEqual({ label: 'Moves', means: 'Points toward the coil.' });
+  expect(shown.fail).toEqual({ label: 'Stays', means: 'Makes the coil less likely.' });
 });
 
 test('a brake fluid type is never named, even in a test name', () => {
@@ -108,7 +114,9 @@ test('a guide without two safe checks or a job overview is not used', () => {
   expect(check({ checks: [look('Look for a split.'), look('Start the engine.')] })).toBeNull();
   expect(check({}, { summary: '' })).toBeNull();
   expect(check({ tests: [] })).toBeNull();
-  expect(check({ tests: [{ ...raw().tests[0], pass: 'Bad coil. Replace the coil.' }] })).toBeNull();
+  const results = (first) => check({ tests: [{ ...raw().tests[0], results: [first, raw().tests[0].results[0]] }] });
+  expect(results({ label: 'Moves', means: 'Bad coil. Replace the coil.' })).toBeNull();
+  expect(results({ label: 'Pass', means: 'Points toward the coil.' })).toBeNull();
   expect(check({ level: 'easy' })).toBeNull();
   expect(checkGuide(null, { plan, customer })).toBeNull();
   expect(check({}, { hours_low: 5, hours_high: 1 }).job.hours).toBeNull();

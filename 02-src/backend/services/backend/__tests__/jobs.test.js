@@ -251,7 +251,7 @@ describe('what reaches the customer', () => {
     const guide = JSON.stringify({
       level: 'good_first_job', level_why: 'Easy to reach.', dangers: [],
       checks: ['one', 'two'].map((n) => ({ kind: 'look', name: `Hose ${n}`, how: ['Look for a split.'], tells: 'A split points toward a leak.' })),
-      tests: completePlan().tests.map((_, i) => ({ test: i + 1, shows: 'Whether it is the coil.', pass: 'Points toward the coil.', fail: 'Makes it less likely.' })),
+      tests: completePlan().tests.map((t, i) => ({ test: i + 1, shows: 'Whether it is the coil.', results: [{ label: t.pass.label, means: 'Points toward the coil.' }, { label: t.fail.label, means: 'Makes it less likely.' }] })),
       job: { name: 'Replace the coil', summary: 'A new coil restores the spark.', tools: [], parts: [], hours_low: 1, hours_high: 2, look_up: [] },
     });
     const asks = (name) => mockPlan.mock.calls.filter(([body]) => body.response_format.json_schema.name === name).length;
