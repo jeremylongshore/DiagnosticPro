@@ -73,10 +73,13 @@ const isPartNumber = (word) => /^[A-Z0-9][A-Z0-9-]*[A-Z0-9]$/.test(word) && word
   && (word.match(/\d/g) || []).length >= 4
   && !/^[PBCU][0-9A-F]{4}(?:-[0-9A-F]{2})?$/.test(word) && !/^\d+W-\d+$/.test(word) && !/^\d{1,4}-\d{1,4}$/.test(word);
 
+// The wrong brake fluid destroys seals, so the reservoir cap names it, not us.
+const brakeFluid = (value) => String(value ?? '').replace(/\bDOT[\s-]?[345](?:\.1)?\b(?:\s+brake)?(?:\s+fluid)?/gi, 'brake fluid');
+
 function cleaner(known) {
   const words = new Set(String(known).toUpperCase().match(/[A-Z0-9][A-Z0-9-]*/g) || []);
   const base = (value, limit) => {
-    const out = String(value ?? '').replace(/[*#`]/g, '').replace(LINK, '')
+    const out = brakeFluid(value).replace(/[*#`]/g, '').replace(LINK, '')
       .replace(/\(?\b(?:OEM |OE )?(?:part (?:no\.?|number|#)|p\/n)\s*:?\s*[A-Z0-9-]*\d[A-Z0-9-]*\)?/gi, '')
       .replace(/[A-Z0-9][A-Z0-9-]*[A-Z0-9]/g, (word) => (isPartNumber(word) && !words.has(word) ? '' : word))
       .replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').replace(/ ([.,;:])/g, '$1').trim();
@@ -157,7 +160,7 @@ function guideView(guide, plan, payload) {
     checks: guide.checks.map((check) => ({ ...check, title: KINDS[check.kind].title, rule: KINDS[check.kind].rule })),
     // The report's own tests are written for a shop, so an owner gets what they show, not how to do them.
     tests: plan.tests.map(({ name, pass, fail }, i) => ({
-      name, why: guide.tests[i].shows, pass: { label: pass.label, means: guide.tests[i].pass }, fail: { label: fail.label, means: guide.tests[i].fail }, videos: videoSearch(`${machine} ${name}`),
+      name: brakeFluid(name), why: guide.tests[i].shows, pass: { label: pass.label, means: guide.tests[i].pass }, fail: { label: fail.label, means: guide.tests[i].fail }, videos: videoSearch(`${machine} ${name}`),
     })),
     job: { ...guide.job, videos: videoSearch(`${machine} ${guide.job.name}`) },
   };

@@ -57,6 +57,11 @@ test('every kind of check carries our own safety rule', () => {
   }
 });
 
+test('a brake fluid type is never named, even in a test name', () => {
+  expect(stage('It needs fresh DOT 4 brake fluid, or DOT 5.1.')).toBe('It needs fresh brake fluid, or brake fluid.');
+  expect(guideView(check(), { ...plan, tests: [{ ...test1, name: 'Fresh DOT 4 and bleeding' }] }, {}).tests[0].name).toBe('Fresh brake fluid and bleeding');
+});
+
 test('part numbers and links are dropped, but codes, oil grades and the customer’s own serial stay', () => {
   expect(stage('Fit coil 90919-02244 (part no. 673-1303) from www.parts.example.com.')).toBe('Fit coil from');
   expect(stage('Clear P0301, use 15W-40 and quote 1HGCM82633A004352.')).toBe('Clear P0301, use 15W-40 and quote 1HGCM82633A004352.');
