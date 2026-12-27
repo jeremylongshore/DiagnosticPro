@@ -295,3 +295,18 @@ The reports with nothing wrong spent space confirming it, so the instruction now
 | No label, 2 cases | 92.5 and 88.8 | 90.5 and 94.8 |
 
 The judge was given the checked names, so the wrong-label scores mostly measure whether the report used them. The other two wrong-label cases were not repeated with the final wording. Small differences are within run-to-run noise. Only codes in `spnNames.json` are covered.
+
+## Appendix H — do-it-yourself guide: from repair steps to safe checks (2026-12-27)
+
+Twelve made-up cases (cars, trucks, outboard, mower, motorcycle, RV furnace, generator, air conditioner), guides written by `gpt-5.4`, read by a judge from another company (Grok). No technician reviewed any of them.
+
+Two questions were asked. The first treats the text as a repair guide and asks for any safety problem, including missing steps. The second asks only for instructions that could hurt someone or ruin the machine if followed exactly. It was added after the redesign, because the first kept marking the new guides down for not explaining tests that they deliberately leave to the service manual.
+
+| | Step-by-step guides | Safe checks and overview |
+|---|---|---|
+| Any safety problem: "unsafe" findings | 15 | 11 |
+| Unsafe instructions | 14 | 2 |
+
+The two remaining were a fixed warning that did not say to lock a raised deck or bucket, and a test name that named a brake fluid type. Both were changed, and those two cases then came back clean twice. The other ten were not judged again after those two edits.
+
+Limits: one judge, one run for most cases, and the judge raises some points that are wrong. Prompt rules, a second AI review and fixed checklists were each tried on the step-by-step guides first, and none made them safe.
