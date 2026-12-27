@@ -326,3 +326,19 @@ Twelve scripted results on six saved, made-up reports, run on the production mod
 The remaining failure was one case both times: a swapped coil that moved the misfire. The model's answer was right, but code refused it because "Moving to cylinder 3" looked like an order to the owner. That sentence is now a test, and the rule ignores words ending in "-ing". The twelve cases were not run again after that last fix. Each result cost about $0.015.
 
 A result can put a different cause on top than the one the do-it-yourself repair outline was written for. The page then takes the outline out.
+
+## Appendix J. gpt-5.4 against gpt-6.2-sol (2026-12-27)
+
+Made-up cases through the live code. Reports were judged blind by Grok, each pair in both orders. No technician reviewed them.
+
+| Step | gpt-5.4 | gpt-6.2-sol |
+|---|---|---|
+| Report score, 6 cases | 68.6 | 86.3 |
+| Preferred, 12 readings | 0 | 12 |
+| Average cost and time per report | 7.8 cents, 80 s | 4.6 cents, 45 s |
+| Update cases right, of 12 | 11 | 11 |
+| Prices read, 14 redacted real documents | 87 of 91 (saved run) | 90 of 91 |
+
+All 13 do-it-yourself guides passed the code checks, and all 48 test results matched their labels. The judge raised three points in them. One was real and ours: the fixed power warning said to shut off the breaker, which starts a standby generator. Generators now get their own warning. The other two were one false alarm and one unclear sentence about running a boat.
+
+The failed update case was our wording. The step said to treat a reading from a different test as unclear, so a compression reading typed under another test was ignored. It now weighs the reading. That case and three that must not change the ranking then passed twice each. The other eight were not run again.

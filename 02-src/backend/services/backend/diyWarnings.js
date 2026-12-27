@@ -12,6 +12,7 @@
 //   Information Center
 // - spark ignition: Audi A1 workshop manual, injection and ignition safety
 //   precautions; Astemo ignition coil replacement instructions
+// - automatic start: Generac 8-20 kW air-cooled home standby owner's manual
 // - airbags: service.tesla.com SRS precautions (maker procedure, trained people)
 
 const WARNINGS = {
@@ -49,6 +50,11 @@ const WARNINGS = {
     text: 'Hybrid and electric systems run at hundreds of volts and can kill. On vehicles the high-voltage cables are usually orange; on other machines they can be any color. Do not cut, unplug or probe them, and do not open anything they connect to, even with the machine off. That stage belongs to a technician trained on high voltage.',
     words: /\b(?:high[- ]voltage|hybrid battery|traction battery|drive battery|inverters?|orange cables?)\b/i,
     not: /\bhigh[- ]voltage (?:spark|ignition|igniter|coil)\b/gi,
+  },
+  auto_start: {
+    title: 'Automatic start',
+    text: 'A standby generator can start by itself at any time, without warning. Shutting off the building power makes it start. Before anyone reaches into it, turn off the generator’s own switch first, then shut it down and disconnect its battery exactly as its manual says. If you do not have the manual, leave the work to a generator technician.',
+    words: /\b(?:standby generators?|transfer switch(?:es)?|home generators?|whole[- ]house generators?)\b/i,
   },
   mains: {
     title: 'Mains electricity',
