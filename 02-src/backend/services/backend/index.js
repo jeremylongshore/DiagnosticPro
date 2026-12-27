@@ -2101,6 +2101,12 @@ function getEquipmentPromptContext(equipmentType, payload) {
       sourceGuidance: `Reference ${make} operator manuals, small engine repair guides, and outdoor power equipment forums. Include engine manufacturer (Briggs & Stratton, Kohler, Honda, Kawasaki) specific references when applicable.`,
       safetyConsiderations: 'Flag blade brake/clutch failures, fuel system leaks, muffler/exhaust fire risks, and any issue with safety interlocks (seat switch, blade engagement). Lawn equipment injuries are common — emphasize proper safety procedures.'
     },
+    generator: {
+      diagnosticFrame: `Approach this as an experienced generator technician diagnosing a ${desc}. Establish whether it is a home standby, portable or commercial unit, and keep the engine, the alternator and voltage control, the controller, and the transfer switch apart. Cooling, fuel and starting systems differ by model: use only what the customer states or what is certain for this exact model, and say what is not known.`,
+      errorCodeGuidance: 'Generator codes are specific to the maker and controller. If the code is not one you can tie to this maker and controller, say its meaning is not verified and have the owner check the controller fault table in the manual.',
+      sourceGuidance: `Reference the ${make} operator, installation and service manuals for the exact model and serial number, and an authorized ${make} generator dealer.`,
+      safetyConsiderations: 'Flag carbon monoxide first: run it outdoors only, more than 20 feet from openings. A standby unit can start without warning, and turning off utility power makes it start. Flag fuel or gas leaks, backfeed into house wiring, and hazardous output voltage.'
+    },
     'power-tools': {
       diagnosticFrame: `Approach this as an experienced power tool repair technician diagnosing a ${desc}. Consider power source (corded/battery/gas/pneumatic), motor type (brushed/brushless), battery health if applicable, and common wear patterns. Reference ${make}-specific common issues and recall history.`,
       errorCodeGuidance: 'Most power tools display simple LED fault indicators rather than coded errors. Battery-powered tools may show battery health codes. Reference the specific manufacturer indicator system.',

@@ -85,6 +85,7 @@ test('a danger the AI missed is found in the words, and ordinary phrases do not 
   expect(check({ dangers: ['volcano'] }).dangers).toEqual(['ignition']);
   // A standby generator starts when the building power goes off, whatever the AI named.
   expect(check({}, {}, { equipmentType: 'power-tools', customer: 'Cummins RS20A home generator stalls' }).dangers).toContain('auto_start');
+  expect(check({}, {}, { equipmentType: 'generator', customer: 'It stalls' }).dangers).toEqual(expect.arrayContaining(['auto_start', 'mains']));
   expect(check({}, {}, { equipmentType: 'rvs', customer: 'RV generator stalls' }).dangers).not.toContain('auto_start');
   expect(check({ dangers: ['auto_start'] }, {}, { equipmentType: 'marine' }).dangers).toEqual(['ignition']);
   expect(check({ dangers: ['mains'] }, {}, { equipmentType: 'marine' }).dangers).toEqual(['ignition']);

@@ -851,6 +851,57 @@ export const EQUIPMENT_CONFIGS: Record<string, EquipmentConfig> = {
   // -------------------------------------------------------------------------
   // 12. Power Tools
   // -------------------------------------------------------------------------
+  generator: {
+    id: "generator",
+    displayName: "Generators",
+    fields: [
+      {
+        id: "generatorType",
+        label: "Generator Type",
+        type: "select",
+        options: [
+          { value: "home-standby", label: "Home standby (installed)" },
+          { value: "portable", label: "Portable" },
+          { value: "commercial", label: "Commercial / Industrial" },
+        ],
+      },
+      {
+        id: "fuelType",
+        label: "Fuel",
+        type: "select",
+        options: [
+          { value: "natural-gas", label: "Natural gas" },
+          { value: "propane", label: "Propane" },
+          { value: "gasoline", label: "Gasoline" },
+          { value: "diesel", label: "Diesel" },
+          { value: "dual-fuel", label: "Dual fuel" },
+        ],
+      },
+    ],
+    symptoms: [
+      "Won't start",
+      "Starts then stalls",
+      "Runs but no power",
+      "Shuts down under load",
+      "Didn't start in an outage",
+      "Overheating",
+      "Surging / rough running",
+      "Fuel or gas smell",
+      "Trips its breaker",
+      "Battery not charging",
+    ],
+    errorCodeHint: "e.g. the code on the generator’s display",
+    identifierLabel: "Serial Number",
+    usageMetricLabel: "Engine Hours",
+    usageMetricPlaceholder: "e.g. 250 hrs",
+    locationOptions: [
+      { value: "home", label: "Home" },
+      { value: "business", label: "Business" },
+      { value: "job-site", label: "Job Site" },
+      { value: "outdoor", label: "Outdoor / Camping" },
+      { value: "other", label: "Other" },
+    ],
+  },
   "power-tools": {
     id: "power-tools",
     displayName: "Power Tools",
