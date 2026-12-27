@@ -105,6 +105,13 @@ describe('buildCustomerDataBlock with inline evidence seeds', () => {
     expect(block).toContain('OCR: P0301');
   });
 
+  test('never says no code was found beside a code the owner typed', () => {
+    const block = buildCustomerDataBlock({ errorCodes: '1505' }, []);
+    expect(block).toContain('Raw Error/Code Text: 1505');
+    expect(block).not.toContain('None auto-detected');
+    expect(buildCustomerDataBlock({ errorCodes: ' ' }, [])).toContain('None auto-detected');
+  });
+
   test('without photoItems there is no PHOTO EVIDENCE section', () => {
     const seed = EVIDENCE_SEEDS['auto-p0301-misfire'];
     const block = buildCustomerDataBlock(seed.payload, ['P0301'], []);
