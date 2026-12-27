@@ -77,6 +77,9 @@
 .live-report .job-name { font-size: 1.25rem; }
 .stop { font-weight: 600; color: hsl(0 72% 32%); }
 .video { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: .4rem; font-weight: 600; }
+.checklists { display: grid; gap: 1.25rem 2rem; margin-bottom: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.checklists ol { margin-top: .4rem; padding-left: 1.2rem; list-style: decimal; }
+.checklists li + li { margin-top: .35rem; }
 .warnings { scroll-margin-top: 1rem; border: 1px solid var(--red); border-radius: .6rem; background: hsl(0 80% 97%); color: hsl(0 72% 22%); }
 .warnings li { padding: .9rem 1rem; }
 .warnings li + li { border-top: 1px solid hsl(0 60% 85%); }

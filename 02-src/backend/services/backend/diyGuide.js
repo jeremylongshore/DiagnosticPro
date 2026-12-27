@@ -6,7 +6,7 @@
 // built here. Unlike the plan, a do-it-yourself order is not delivered without
 // its guide, because the guide is what the customer paid for.
 
-const { DANGERS, findDangers, warningsFor } = require('./diyWarnings');
+const { DANGERS, findDangers, warningsFor, CHECKLISTS, checklistsFor } = require('./diyWarnings');
 
 const text = { type: 'string' };
 const object = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
@@ -29,10 +29,13 @@ The owner paid to do this themselves, so tell them how. Sending them to a shop f
 - level: judge the likely repair for this owner, from the danger, the tools and the skill it needs. "good_first_job", "needs_experience" or "use_a_professional". Use the last only when the main part of the repair is one of the professional stages above. For a first-timer facing a hard job, choose "needs_experience" and say what makes it hard. Repairs to brakes, steering, airbags, fuel lines, high-voltage parts, gas or sealed refrigerant are never "good_first_job".
 - level_why: at most 200 characters. Name the hardest or most dangerous part of the job.
 - dangers: every danger met in the tests or the repair. "raised" means working under a raised machine, "mains" means household or building electricity, "exhaust" means any test or repair that runs an engine.
-- tests: one entry for each numbered test, with the same number, saying how to do it at home. tools: up to 6. steps: 2 to 6 actions in order, each at most 250 characters, starting with how to make it safe. Before any step that starts an engine, say to take it outside, set the parking brake, then select Park or neutral, and keep clear of moving parts. Hold the brake and chock the wheels before neutral, never after. Before the engine starts, everything the owner opened or unplugged is closed and back in place, including the fuel cap. Change one thing at a time and check the result before changing the next, or the owner cannot tell what fixed it. good and bad may only explain a reading these steps take. If a bad result would make a later test harmful, such as running an engine on contaminated fluid, bad says to skip to the repair. A fluid that looks or smells wrong counts as bad even if its reading is in range. Say what to set a meter to before each use, such as DC volts, and never leave it on amps across a battery. Before opening a brake line or removing a brake part, say how to keep the machine from rolling. A vehicle comes off its ramps before any jack is used. A tire is checked for bulges, splits and showing cords before air is added. State any waiting time a comparison needs, such as parked overnight. A standby generator stays isolated from the building and its transfer switch for the whole test. good and bad, each at most 200 characters: what each result looks like, using the report's reading where it gives one. stop: the sign that means stop at once and get help. When the report's test uses a shop tool, give the version an owner can do at home, such as a code reader borrowed from a parts store, soapy water on a hose joint or a pry bar with the wheel off the ground. Only when no safe home version exists, say to pay a shop for that one test and what to ask it to record.
-- job: the repair for the most likely cause, to do only after the tests point to it. name: at most 60 characters. stages: 3 to 8 main stages in order, each at most 250 characters, what each one achieves, not every step. Write each as something the owner does. End with the checks that prove the work is safe before normal use, such as brakes that hold, a throttle that snaps back and no leaks. Call for fluids by what the service manual specifies, not by type, in the name as well. The stages cover every result the tests call bad for this cause. Check for leaks at working pressure. How to carry and set down an airbag comes from the maker's manual, because makers differ. Suspension pivots that were loosened are tightened at the ride height the manual gives. Only a professional stage listed above is handed over, and the owner still does the stages before and after it. tools: up to 10. parts: up to 8, by name, each with what to match, such as the VIN, serial number or engine. hours_low and hours_high: hours for an owner doing it for the first time, or null.
+- tests: one entry for each numbered test, with the same number, saying how to do it at home. tools: up to 6. steps: 2 to 6 actions in order, each at most 250 characters, in the order they are done. Our fixed checklists below cover setup, lifting, starting an engine and returning to use, and they are printed above your steps. Do not write those actions yourself. Where one applies, make it its own step in exactly these words: Follow the checklist "Every time you start the engine". Never write a step that contradicts a checklist. Change one thing at a time and check the result before changing the next, or the owner cannot tell what fixed it. good and bad may only explain a reading these steps take. If a bad result would make a later test harmful, such as running an engine on contaminated fluid, bad says to skip to the repair. A fluid that looks or smells wrong counts as bad even if its reading is in range. Before opening a brake line or removing a brake part, say how to keep the machine from rolling. A tire is checked for bulges, splits and showing cords before air is added. State any waiting time a comparison needs, such as parked overnight. good and bad, each at most 200 characters: what each result looks like, using the report's reading where it gives one. stop: the sign that means stop at once and get help. When the report's test uses a shop tool, give the version an owner can do at home, such as a code reader borrowed from a parts store, soapy water on a hose joint or a pry bar with the wheel off the ground. Only when no safe home version exists, say to pay a shop for that one test and what to ask it to record.
+- job: the repair for the most likely cause, to do only after the tests point to it. name: at most 60 characters. stages: 3 to 8 main stages in order, each at most 250 characters, what each one achieves, not every step. Write each as something the owner does. Name the checklist in the same way where a stage lifts the machine or starts the engine. The last stage proves this repair worked, then says to follow the checklist "Before you go back to normal use". Call for fluids by what the service manual specifies, not by type, in the name as well. The stages cover every result the tests call bad for this cause. Check for leaks at working pressure. How to carry and set down an airbag comes from the maker's manual, because makers differ. Suspension pivots that were loosened are tightened at the ride height the manual gives. Only a professional stage listed above is handed over, and the owner still does the stages before and after it. tools: up to 10. parts: up to 8, by name, each with what to match, such as the VIN, serial number or engine. hours_low and hours_high: hours for an owner doing it for the first time, or null.
 - look_up: up to 6 figures or procedures to get from the service manual before starting, such as "Tightening torque for the caliper bracket bolts".
-Never give a torque, clearance, gap or pressure figure, a part number, a brand, a price or a web address. Never tell the owner to skip or bypass a safety device.`;
+Never give a torque, clearance, gap or pressure figure, a part number, a brand, a price or a web address. Never tell the owner to skip or bypass a safety device.
+
+CHECKLISTS
+${CHECKLISTS.map((list) => `"${list.title}"\n${list.steps.map((step) => `- ${step}`).join('\n')}`).join('\n')}`;
 
 const LINK = /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|net|org|gov|io|co|tv)\b(?:\/\S*)?/gi;
 const NUM = String.raw`\d+(?:[.,]\d+)?(?:\s?(?:-|–|—|to)\s?\d+(?:[.,]\d+)?)?`;
@@ -122,7 +125,7 @@ function guideView(guide, plan, payload) {
   if (!guide || !plan) return null;
   const machine = [payload.year, payload.make, payload.model].filter((v) => v && !/^(unknown|other|n\/a)$/i.test(v)).join(' ');
   return {
-    level: guide.level, levelWhy: guide.levelWhy, warnings: warningsFor(guide.dangers),
+    level: guide.level, levelWhy: guide.levelWhy, warnings: warningsFor(guide.dangers), checklists: checklistsFor(guide.dangers),
     tests: guide.tests.map((test, i) => ({ name: plan.tests[i]?.name || '', ...test, videos: videoSearch(`${machine} ${plan.tests[i]?.name || ''}`) })),
     job: { ...guide.job, videos: videoSearch(`${machine} ${guide.job.name}`) },
   };
@@ -133,11 +136,12 @@ const LEVEL_NAMES = { good_first_job: 'A good first job', needs_experience: 'Nee
 const SHOP_SECTIONS = ['shopInterrogation', 'conversationScripting', 'costBreakdown', 'ripoffDetection', 'authorizationGuide', 'negotiationTactics'];
 
 /** A guide view as plain blocks, so both PDF renderers say the same thing in the same order. */
-function guideBlocks({ level, levelWhy, warnings, tests, job }) {
+function guideBlocks({ level, levelWhy, warnings, checklists, tests, job }) {
   const words = (label, items) => (items.length ? [`${label}: ${items.join('; ')}.`] : []);
   return [
     { title: `Can you do this yourself? ${LEVEL_NAMES[level]}`, text: [levelWhy] },
     ...(warnings.length ? [{ title: 'Read these warnings first', items: warnings.map((w) => `${w.title}. ${w.text}`) }] : []),
+    ...checklists.map((list) => ({ title: list.title, steps: list.steps })),
     ...tests.map((t, i) => ({
       title: `Test ${i + 1}: ${t.name}`, text: words('You need', t.tools), steps: t.steps,
       after: [`Good result: ${t.good}`, `Bad result: ${t.bad}`, `When to stop: ${t.stop}`],

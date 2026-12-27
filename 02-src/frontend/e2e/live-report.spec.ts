@@ -60,6 +60,7 @@ const diy = {
       { key: 'fuel', title: 'Fuel', text: 'Fuel vapor can catch fire from a spark you never see.' },
       { key: 'raised', title: 'Working under a raised machine', text: 'Never get under anything held up only by a jack.' },
     ],
+    checklists: [{ key: 'start', title: 'Every time you start the engine', steps: ['Check for fuel leaks before you start.', 'Set the parking brake and chock the wheels.'] }],
     tests: sample.plan.tests.map((t: { name: string }, i: number) => ({
       tools: ['Socket set', 'Flashlight'], steps: [`Turn the engine off (${i}).`, 'Swap the two coils.'], good: 'The fault moves.', bad: 'The fault stays.',
       stop: 'You smell fuel.', videos: `https://www.youtube.com/results?search_query=${i}`,
@@ -75,6 +76,7 @@ test('a do-it-yourself report shows whether you can do it and the first test wit
   await expect(page.getByText('Needs some experience.')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.next-test')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('#test-1')).toContainText('Swap the two coils.');
+  await expect(page.getByRole('heading', { name: 'Every time you start the engine' })).toBeVisible();
   await expect(page.locator('#test-1').getByRole('link', { name: 'Search YouTube for this test' })).toHaveAttribute('href', 'https://www.youtube.com/results?search_query=0');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   if (process.env.SHOTS) {
@@ -105,7 +107,7 @@ test('the repair stays closed until the warnings are ticked, and shop advice is 
 });
 
 test('a safe repair needs no tick', async ({ page }) => {
-  await open(page, { ...diy, guide: { ...diy.guide, warnings: [] } });
+  await open(page, { ...diy, guide: { ...diy.guide, warnings: [], checklists: [] } });
   await expect(page.getByText('Fit the new coil.')).toBeVisible();
   await expect(page.getByLabel(/I’ve read these warnings/)).toHaveCount(0);
 });

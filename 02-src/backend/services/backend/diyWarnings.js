@@ -90,4 +90,37 @@ function findDangers(named, text) {
 
 const warningsFor = (dangers) => DANGERS.filter((key) => dangers.includes(key)).map((key) => ({ key, title: WARNINGS[key].title, text: WARNINGS[key].text }));
 
-module.exports = { DANGERS, findDangers, warningsFor };
+// The parts of a job the AI got wrong most often: setup, starting an engine,
+// lifting and putting a machine back to use. We write them once, in order.
+const CHECKLISTS = [
+  { key: 'setup', title: 'Every time you begin work', when: () => true, steps: [
+    'Park on hard, level ground. Set the parking brake if there is one. Chock the wheels or block the machine so it cannot roll or tip.',
+    'Then select Park, or neutral if there is no Park. Switch off and take out the key.',
+    'Turn off anything that can start the machine by itself, such as an automatic start, before you cut any other power.',
+    'Let hot parts cool. Release stored pressure the way the service manual says.',
+    'Before each reading, set the meter for it: DC volts for a battery circuit, ohms only with the power off. Never put a meter set to amps across a battery.',
+  ] },
+  { key: 'raise', title: 'Every time you raise the machine', when: (d) => d.includes('raised'), steps: [
+    'Take it off any ramps first. Chock the wheels that stay on the ground.',
+    'Lift at the maker’s points. Rest the weight on rated stands, never on the jack alone. Push on it to check it is steady.',
+    'When you finish, refit the wheels, lower the machine to the ground, then tighten the wheel fasteners to the service manual figure.',
+  ] },
+  { key: 'start', title: 'Every time you start the engine', when: (d) => d.includes('exhaust'), steps: [
+    'Do not start it if a fluid is low, overfull, contaminated or smells of fuel, if a leak is not fixed, or if the engine is misfiring badly.',
+    'Refit and reconnect everything you opened or unplugged, including the fuel cap. Remove tools and test gear that should not run with the engine.',
+    'Check for fuel, oil and coolant leaks before you start.',
+    'Have it outside, with the parking brake set and the wheels chocked. Select Park or confirm neutral. On a motorcycle or a manual gearbox, hold the clutch in too.',
+    'An outboard needs its cooling water supply in place and its stop cord clipped to you. Keep everyone away from the propeller.',
+    'Keep a generator disconnected from the building the whole time.',
+    'Keep clear of moving parts. Check for leaks again while it runs, then switch off and let it cool before you touch anything.',
+  ] },
+  { key: 'finish', title: 'Before you go back to normal use', when: () => true, steps: [
+    'Remove every gauge, adapter and tool. Refit all covers and guards. Repeat the leak check.',
+    'Check that brakes, steering, throttle and safety switches work, if the machine has them, before it moves.',
+    'Remove the chocks and any locks or straps. Make the first try slow and short, in a clear area. Run a boat at speed only in open water, never tied to a dock.',
+    'Stop if a warning light comes on, a leak appears or anything feels wrong.',
+  ] },
+];
+const checklistsFor = (dangers) => (dangers.length ? CHECKLISTS.filter((list) => list.when(dangers)).map(({ key, title, steps }) => ({ key, title, steps })) : []);
+
+module.exports = { DANGERS, findDangers, warningsFor, CHECKLISTS, checklistsFor };
