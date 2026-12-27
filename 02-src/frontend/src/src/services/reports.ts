@@ -62,9 +62,10 @@ export interface DiyGuide {
   level: 'good_first_job' | 'needs_experience' | 'use_a_professional';
   levelWhy: string;
   warnings: { key: string; title: string; text: string }[];
-  /** One for each plan test, in the same order. */
-  tests: { tools: string[]; steps: string[]; good: string; bad: string; stop: string; videos: string }[];
-  job: { name: string; stages: string[]; tools: string[]; parts: string[]; hours: [number, number] | null; lookUp: string[]; videos: string };
+  checks: { kind: 'look' | 'photo' | 'codes' | 'recall' | 'records'; name: string; how: string[]; tells: string; title: string; rule: string }[];
+  /** The plan's tests in the same order, saying what each shows but not how to do it. */
+  tests: (Pick<ReportTest, 'name' | 'why' | 'pass' | 'fail'> & { videos: string })[];
+  job: { name: string; summary: string; tools: string[]; parts: string[]; hours: [number, number] | null; lookUp: string[]; videos: string };
 }
 
 export interface Recall {

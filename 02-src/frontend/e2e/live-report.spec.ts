@@ -60,21 +60,26 @@ const diy = {
       { key: 'fuel', title: 'Fuel', text: 'Fuel vapor can catch fire from a spark you never see.' },
       { key: 'raised', title: 'Working under a raised machine', text: 'Never get under anything held up only by a jack.' },
     ],
-    tests: sample.plan.tests.map((t: { name: string }, i: number) => ({
-      tools: ['Socket set', 'Flashlight'], steps: [`Turn the engine off (${i}).`, 'Swap the two coils.'], good: 'The fault moves.', bad: 'The fault stays.',
-      stop: 'You smell fuel.', videos: `https://www.youtube.com/results?search_query=${i}`,
-    })),
-    job: { name: 'Replace the coil', stages: ['Unplug the old coil.', 'Fit the new coil.'], tools: ['Ratchet'], parts: ['Coil, matched by VIN'], hours: [1, 2], lookUp: ['Coil bolt torque'], videos: 'https://www.youtube.com/results?search_query=job' },
+    checks: [
+      { kind: 'look', name: 'Look for a loose hose', how: ['Look along the intake hose for a gap or a split.'], tells: 'A split points toward an air leak.', title: 'Look', rule: 'Everything switched off and cool. Touch nothing.' },
+      { kind: 'recall', name: 'When the shake happens', how: ['Write down the speed you remember.'], tells: 'Only at idle points toward a misfire.', title: 'Write down what you noticed', rule: 'Do not run the machine to make it happen again.' },
+    ],
+    tests: sample.plan.tests.map((t: { name: string }, i: number) => ({ name: t.name, why: 'Shows whether the coil is at fault.', pass: { label: 'Moves', means: 'Points toward the coil.' }, fail: { label: 'Stays', means: 'Makes the coil less likely.' }, videos: `https://www.youtube.com/results?search_query=${i}` })),
+    job: { name: 'Replace the coil', summary: 'A new coil restores the spark. Reach is the hard part.', tools: ['Ratchet'], parts: ['Coil, matched by VIN'], hours: [1, 2], lookUp: ['Coil bolt torque'], videos: 'https://www.youtube.com/results?search_query=job' },
   },
 };
 
-test('a do-it-yourself report shows whether you can do it and the first test without scrolling', async ({ page }) => {
+test('a do-it-yourself report shows whether you can do it and the first safe check without scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, diy);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(sample.plan.causes[0].name);
   await expect(page.getByText('Needs some experience.')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.next-test')).toBeInViewport({ ratio: 1 });
-  await expect(page.locator('#test-1')).toContainText('Swap the two coils.');
+  await expect(page.locator('.next-test')).toContainText('Look for a loose hose');
+  await expect(page.locator('#check-1')).toContainText('Everything switched off and cool.');
+  await expect(page.locator('#test-1')).toContainText('Shows whether the coil is at fault.');
+  // How to do a hands-on test is left to the service manual.
+  await expect(page.locator('#test-1')).not.toContainText(sample.plan.tests[0].how);
   await expect(page.locator('#test-1').getByRole('link', { name: 'Search YouTube for this test' })).toHaveAttribute('href', 'https://www.youtube.com/results?search_query=0');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   if (process.env.SHOTS) {
@@ -88,14 +93,14 @@ test('a do-it-yourself report shows whether you can do it and the first test wit
 
 test('the repair stays closed until the warnings are ticked, and shop advice is folded away', async ({ page }) => {
   await open(page, diy);
-  const job = page.getByRole('region', { name: 'The repair, if the tests point to it' });
+  const job = page.getByRole('region', { name: 'What the repair involves' });
   await expect(job).toContainText('Never get under anything held up only by a jack.');
   await expect(job.getByText('Replace the coil')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Read the safety warnings before you start' }).click();
+  await page.getByRole('link', { name: 'Read the dangers first' }).click();
   await expect(page.locator('#warnings')).toBeInViewport();
   await job.getByLabel(/I’ve read these warnings/).focus();
   await page.keyboard.press('Space');
-  await expect(job.getByText('Fit the new coil.')).toBeVisible();
+  await expect(job.getByText('A new coil restores the spark.')).toBeVisible();
   await expect(job).toContainText('Allow 1 to 2 hours the first time.');
   await expect(page.getByRole('button', { name: 'Show the shop' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'What to tell the shop' })).toBeHidden();
@@ -106,7 +111,7 @@ test('the repair stays closed until the warnings are ticked, and shop advice is 
 
 test('a safe repair needs no tick', async ({ page }) => {
   await open(page, { ...diy, guide: { ...diy.guide, warnings: [] } });
-  await expect(page.getByText('Fit the new coil.')).toBeVisible();
+  await expect(page.getByText('A new coil restores the spark.')).toBeVisible();
   await expect(page.getByLabel(/I’ve read these warnings/)).toHaveCount(0);
 });
 

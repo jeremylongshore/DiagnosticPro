@@ -140,7 +140,7 @@ function buildReportMarkdown(submission, analysis) {
     lines.push('## Safety', '', '\\begingroup\\large\\raggedright', '', plain(brief.safety), '', '\\par\\endgroup', '');
   }
   lines.push('## First step', '', '\\begingroup\\Large\\raggedright', '',
-    plain(guide ? `Do test 1, ${guide.tests[0].name}, before you buy any parts.` : brief.next), '', '\\par\\endgroup', '');
+    plain(guide ? `Start with safe check 1, ${guide.checks[0].name}, before you buy any parts.` : brief.next), '', '\\par\\endgroup', '');
   lines.push('\\begingroup\\Large', '', '' + (guide
     ? '**[Fix it yourself](#fix-it-yourself)** · **[If you take it to a shop](#shopInterrogation)**'
     : '**[Repair costs](#costBreakdown)** · **[Shop questions](#shopInterrogation)** · **[Next steps](#nextStepsSummary)**'), '', '\\par\\endgroup', '');
