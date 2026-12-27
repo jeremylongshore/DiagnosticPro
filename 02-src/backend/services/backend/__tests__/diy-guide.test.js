@@ -1,7 +1,7 @@
 // The do-it-yourself guide: what the AI can make up is taken out, and every
 // danger gets our own fixed warning whether or not the AI named it.
 const { GUIDE_SCHEMA, checkGuide, makeGuide, guideView } = require('../diyGuide.js');
-const { DANGERS, findDangers, warningsFor, CHECKLISTS, checklistsFor } = require('../diyWarnings.js');
+const { DANGERS, findDangers, warningsFor } = require('../diyWarnings.js');
 
 const test1 = { name: 'Coil swap test', why: 'Cheap.', how: 'Swap coils.', pass: { label: 'Moves', means: 'Bad coil.' }, fail: { label: 'Stays', means: 'Next test.' } };
 const plan = { causes: [{ name: 'Failed ignition coil' }], tests: [test1] };
@@ -67,15 +67,6 @@ test.each([
 test('every danger the AI can name has a warning', () => {
   expect(GUIDE_SCHEMA.properties.dangers.items.enum).toEqual(DANGERS);
   expect(warningsFor(DANGERS)).toHaveLength(11);
-});
-
-test('the checklists follow the dangers, and safe work has none', () => {
-  const keys = (dangers) => checklistsFor(dangers).map((list) => list.key);
-  expect(keys([])).toEqual([]);
-  expect(keys(['brakes'])).toEqual(['setup', 'finish']);
-  expect(keys(['raised', 'exhaust'])).toEqual(['setup', 'raise', 'start', 'finish']);
-  // Naming a checklist in a step is enough to bring it up.
-  for (const list of CHECKLISTS) expect(keys([...findDangers([], `Follow the checklist "${list.title}".`), 'fuel'])).toContain(list.key);
 });
 
 test('serious work is never called a good first job', () => {

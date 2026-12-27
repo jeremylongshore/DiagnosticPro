@@ -62,7 +62,6 @@ export interface DiyGuide {
   level: 'good_first_job' | 'needs_experience' | 'use_a_professional';
   levelWhy: string;
   warnings: { key: string; title: string; text: string }[];
-  checklists: { key: string; title: string; steps: string[] }[];
   /** One for each plan test, in the same order. */
   tests: { tools: string[]; steps: string[]; good: string; bad: string; stop: string; videos: string }[];
   job: { name: string; stages: string[]; tools: string[]; parts: string[]; hours: [number, number] | null; lookUp: string[]; videos: string };

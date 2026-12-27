@@ -193,9 +193,6 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
         {plan && <>
           <section aria-labelledby="h-tests">
             <div><h2 id="h-tests">What to test first</h2><p>{guide ? "Do these in order, before you buy parts. Record what you find. Results stay on this device. The video links open a YouTube search. We have not checked the videos." : "Ask the shop to do these in order. Record what they tell you. Results stay on this device."}</p>{guide && guide.warnings.length > 0 && <p><a href="#warnings">Read the safety warnings before you start</a></p>}</div>
-            {guide && guide.checklists.length > 0 && <div className="checklists">{guide.checklists.map((list) => (
-              <div key={list.key}><h3>{list.title}</h3><ol>{list.steps.map((step) => <li key={step}>{step}</li>)}</ol></div>
-            ))}</div>}
             <div>{tests.map((test, i) => (
               <TestCard key={test.name} test={test} home={guide?.tests[i]} n={i + 1} result={results[test.name]} isNext={test === next} record={record} />
             ))}</div>
