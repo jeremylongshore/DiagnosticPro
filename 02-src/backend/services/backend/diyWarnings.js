@@ -15,7 +15,7 @@
 const WARNINGS = {
   brakes: {
     title: 'Brakes',
-    text: 'A mistake here can leave you unable to stop. If you are unsure of any step, have the machine towed to a shop. When you finish, pump the pedal or lever until it is firm, then test at walking speed, away from people and traffic. If it feels spongy, sinks or is unusually hard to press, do not drive. On air brakes, never open a spring brake chamber. The spring inside can kill.',
+    text: 'A mistake here can leave you unable to stop. If you are unsure of any step, have the machine towed to a shop. Use only the brake fluid named on the reservoir cap or in the manual. Wear eye protection and gloves, because brake fluid harms eyes and skin. Keep it off the pads, discs and tires, and replace any pad it soaks. When you finish, pump the pedal or lever that works the brake you repaired until it is firm, then test at walking speed, away from people and traffic. If it feels spongy, sinks or is unusually hard to press, do not drive. On air brakes, never open a spring brake chamber. The spring inside can kill.',
     words: /\b(?:brak(?:e|es|ing)|calipers?|master cylinder|abs (?:module|pump|sensor))\b/i,
     not: /\b(?:parking|engine|exhaust|jake) brakes?\b|\bbrakes? (?:cleaner|pedal|lights?|light switch|warning|or steering warning)\b|\bbrake (?:set|applied)(?=[.,;)\"]| and\b)|\b(?:set|apply|press|hold|release) the brakes?(?=[.,;)\"]| and\b)/gi,
   },
@@ -39,13 +39,13 @@ const WARNINGS = {
   },
   high_voltage: {
     title: 'High voltage',
-    text: 'Hybrid and electric systems run at hundreds of volts and can kill. The high-voltage cables are usually orange. Do not cut, unplug or probe them, and do not open anything they connect to, even with the machine off. That stage belongs to a technician trained on high voltage.',
+    text: 'Hybrid and electric systems run at hundreds of volts and can kill. On vehicles the high-voltage cables are usually orange; on other machines they can be any color. Do not cut, unplug or probe them, and do not open anything they connect to, even with the machine off. That stage belongs to a technician trained on high voltage.',
     words: /\b(?:high[- ]voltage|hybrid battery|traction battery|drive battery|inverters?|orange cables?)\b/i,
     not: /\bhigh[- ]voltage (?:spark|ignition|igniter|coil)\b/gi,
   },
   mains: {
     title: 'Mains electricity',
-    text: 'Turn the power off at the breaker or disconnect, then prove it is off with a tester before you touch anything. A capacitor can hold a dangerous charge after the power is off. If a breaker keeps tripping, leave it off. Do not keep resetting it.',
+    text: 'Building power can kill. Turn it off at the breaker or disconnect and keep it off. A capacitor can still hold a dangerous charge and a tester can be wrong, so leave work inside a panel or cabinet to someone trained to prove it is dead. If a breaker keeps tripping, leave it off. Do not keep resetting it.',
     words: /\b(?:breakers?|contactors?|capacitors?|compressor windings?|120 ?v(?:olts?|ac)?|240 ?v(?:olts?|ac)?|230 ?v(?:olts?|ac)?|shore power|line voltage)\b/i,
     not: /\bbreaker bars?\b/gi,
   },
@@ -71,7 +71,7 @@ const WARNINGS = {
   },
   exhaust: {
     title: 'Running an engine',
-    text: 'Engine exhaust contains carbon monoxide. You cannot see or smell it, and it can kill. Run engines outside. Never run one in a garage attached to a house, even with the door open. Keep a generator more than 20 feet from windows, doors and vents. If you feel dizzy, sick or weak, get to fresh air at once and call 911. Keep hands, hair and sleeves clear of moving belts, fans and propellers.',
+    text: 'Engine exhaust contains carbon monoxide. You cannot see or smell it, and it can kill. Run any engine outside, never in a garage, shed or other closed space, even with the door open. Keep it away from windows, doors and vents, and keep a generator more than 20 feet from them. If you feel dizzy, sick or weak, get to fresh air at once and call 911. Keep hands, hair and sleeves clear of moving belts, fans and propellers.',
     words: /\b(?:(?:(?:re)?start(?:ing)?|run(?:ning)?|warm(?:ing)?(?: up)?|crank(?:ing)?|idl(?:e|ing)|rev(?:ving)?) (?:up )?(?:the |your |an? )?(?:cold |warm )?(?:engine|car|truck|mower|generator|outboard|bike|motorcycle|boat)|engine (?:is )?(?:running|idling|at idle)|(?:hot|cold|warm|at) idle|generator)\b/i,
     not: /\b(?:before|do not|don[’']t|never|without) (?:you )?(?:re)?(?:start|run)(?:ning|ing)? the (?:engine|car|truck|mower)\b/gi,
   },

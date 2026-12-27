@@ -140,7 +140,7 @@ function buildReportMarkdown(submission, analysis) {
     lines.push('## Safety', '', '\\begingroup\\large\\raggedright', '', plain(brief.safety), '', '\\par\\endgroup', '');
   }
   lines.push('## First step', '', '\\begingroup\\Large\\raggedright', '',
-    plain(guide ? `Do test 1, ${guide.tests[0].name}, before you buy any parts.` : brief.next), '', '\\par\\endgroup', '');
+    plain(guide ? `Start with safe check 1, ${guide.checks[0].name}, before you buy any parts.` : brief.next), '', '\\par\\endgroup', '');
   lines.push('\\begingroup\\Large', '', '' + (guide
     ? '**[Fix it yourself](#fix-it-yourself)** · **[If you take it to a shop](#shopInterrogation)**'
     : '**[Repair costs](#costBreakdown)** · **[Shop questions](#shopInterrogation)** · **[Next steps](#nextStepsSummary)**'), '', '\\par\\endgroup', '');
@@ -159,11 +159,12 @@ function buildReportMarkdown(submission, analysis) {
       lines.push('\\Needspace{9\\baselineskip}', '', `## ${plain(title)}`, '');
       const labelled = (line) => plain(line).replace(/^([A-Z][a-z ]{3,16}):/, '**$1:**');
       for (const line of text) lines.push(labelled(line), '');
-      if (items.length) lines.push(...items.map((item) => `- ${plain(item).replace(/^[^.]+\./, '**$&**')}`), '');
+      if (items.length) lines.push(...items.map((item) => `- ${plain(item).replace(/^[^.]+\.(?= )/, '**$&**')}`), '');
       if (steps.length) lines.push(...steps.map((step, i) => `${i + 1}. ${plain(step)}`), '');
       for (const line of after) lines.push(labelled(line), '');
       if (link) lines.push(`[${link.label}](${link.url})`, '');
     }
+    lines.push('\\clearpage', '');
   }
   lines.push('## Customer & equipment summary');
   lines.push('');

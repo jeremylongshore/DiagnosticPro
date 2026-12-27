@@ -6,14 +6,16 @@ const { DANGERS, findDangers, warningsFor } = require('../diyWarnings.js');
 const test1 = { name: 'Coil swap test', why: 'Cheap.', how: 'Swap coils.', pass: { label: 'Moves', means: 'Bad coil.' }, fail: { label: 'Stays', means: 'Next test.' } };
 const plan = { causes: [{ name: 'Failed ignition coil' }], tests: [test1] };
 const customer = '- Make: Honda\n- Serial: 1HGCM82633A004352';
+const look = (how, kind = 'look') => ({ kind, name: `Check ${how.length}`, how: [how], tells: 'A split points toward a leak.' });
 const raw = (over = {}, job = {}) => ({
   level: 'good_first_job', level_why: 'Easy to reach.', dangers: [],
-  tests: [{ test: 1, tools: ['10 mm socket'], steps: ['Turn the engine off.', 'Swap coil 1 and 2.'], good: 'The code moves.', bad: 'The code stays.', stop: 'You smell burning.' }],
-  job: { name: 'Replace the coil', stages: ['Unplug the coil.', 'Fit the new coil.'], tools: ['Ratchet'], parts: ['Ignition coil, matched by VIN'], hours_low: 0.5, hours_high: 1, look_up: ['Torque for the coil bolt'], ...job },
+  checks: [look('Look along the hose for a split.'), look('Look for a disconnected hose.')],
+  tests: [{ test: 1, shows: 'Whether the coil is the cause.', pass: 'Points toward the coil.', fail: 'Makes the coil less likely.' }],
+  job: { name: 'Replace the coil', summary: 'A new coil restores the spark.', tools: ['Ratchet'], parts: ['Ignition coil, matched by VIN'], hours_low: 0.5, hours_high: 1, look_up: ['Torque for the coil bolt'], ...job },
   ...over,
 });
 const check = (over, job, facts = {}) => checkGuide(raw(over, job), { plan, customer, ...facts });
-const stage = (text) => check({}, { stages: [text, 'Finish.'] }).job.stages[0];
+const stage = (text) => check({}, { summary: text }).job.summary;
 
 test.each([
   ['Tighten the bolts to 80 ft-lb.', 'Tighten the bolts to the service manual figure.'],
@@ -28,9 +30,31 @@ test.each([
   expect(stage(given)).toBe(shown);
 });
 
-test('a test keeps its readings but loses tightening figures', () => {
-  const steps = ['Refit the plug to 18 N·m.', 'Read the pressure. It should be 55 psi.'];
-  expect(check({ tests: [{ ...raw().tests[0], steps }] }).tests[0].steps).toEqual(['Refit the plug to the service manual figure.', steps[1]]);
+const kept = (how, kind) => check({ checks: [look(how, kind), look('Look for a split.'), look('Look for a leak on the ground.')] }).checks.length === 3;
+
+test.each([
+  'Start the engine and listen.', 'Open the radiator cap.', 'Wiggle the connector.', 'Remove the cover and look inside.', 'Look under the truck for a leak.',
+  'Try pulling the hose.', 'Measure the voltage with a multimeter.', 'Clear the codes and see if they return.', 'Turn the key on.', 'Smell the dipstick.', 'Look at the belt with the engine running.', 'Take off the cap.',
+])('a check that needs hands on the machine is thrown out: %s', (how) => {
+  expect(kept(how, 'look')).toBe(false);
+});
+
+test.each([
+  ['Look for a disconnected hose from outside.', 'look'], ['With the hood open, look at the drive belt.', 'look'], ['Photograph the starter from beside the fender.', 'photo'], ['Write down every code and message shown.', 'codes'],
+  ['Note whether the noise came when you were driving over bumps.', 'recall'], ['Find the receipt for the battery that was replaced.', 'records'],
+])('a safe check stays: %s', (how, kind) => {
+  expect(kept(how, kind)).toBe(true);
+});
+
+test.each([['Start the engine and note the noise.', 'recall'], ['Find the receipt. Then remove the battery cover.', 'records'], ['Look for a leak.', 'touch']])('an order hidden in a memory or paperwork check is thrown out: %s', (how, kind) => {
+  expect(kept(how, kind)).toBe(false);
+});
+
+test('every kind of check carries our own safety rule', () => {
+  for (const kind of GUIDE_SCHEMA.properties.checks.items.properties.kind.enum) {
+    const view = guideView(check({ checks: [look('Note the date.', kind), look('Note the model.', kind)] }), plan, {});
+    expect(view.checks[0].rule.length).toBeGreaterThan(10);
+  }
 });
 
 test('part numbers and links are dropped, but codes, oil grades and the customer’s own serial stay', () => {
@@ -47,6 +71,11 @@ test('a danger the AI missed is found in the words, and ordinary phrases do not 
   expect(findDangers(['raised'], 'Unplug the clock spring.')).toEqual(['airbags', 'raised']);
   expect(check({}, {}, { equipmentType: 'hvac' }).dangers).toEqual(['mains']);
   expect(check({ dangers: ['volcano'] }).dangers).toEqual([]);
+  expect(check({ dangers: ['mains'] }, {}, { equipmentType: 'marine' }).dangers).toEqual([]);
+  expect(check({ dangers: ['high_voltage'] }, {}, { equipmentType: 'hvac' }).dangers).toEqual(['mains']);
+  expect(check({ dangers: ['refrigerant'] }, {}, { equipmentType: 'automotive' }).dangers).toEqual([]);
+  expect(check({}, { name: 'Recharge the refrigerant' }, { equipmentType: 'automotive' }).dangers).toEqual(['refrigerant']);
+  expect(check({ dangers: ['mains'] }, {}, { equipmentType: 'rvs' }).dangers).toEqual(['mains']);
 });
 
 test.each([
@@ -69,11 +98,12 @@ test('serious work is never called a good first job', () => {
   expect(check({ level: 'use_a_professional', dangers: ['fuel'] }).level).toBe('use_a_professional');
 });
 
-test('a guide that skips a test, a stop sign or the repair is not used', () => {
+test('a guide without two safe checks or a job overview is not used', () => {
+  expect(check({ checks: [] })).toBeNull();
+  expect(check({ checks: [look('Look for a split.'), look('Start the engine.')] })).toBeNull();
+  expect(check({}, { summary: '' })).toBeNull();
   expect(check({ tests: [] })).toBeNull();
-  expect(check({ tests: [{ ...raw().tests[0], test: 2 }] })).toBeNull();
-  expect(check({ tests: [{ ...raw().tests[0], stop: '' }] })).toBeNull();
-  expect(check({}, { stages: ['Swap it.'] })).toBeNull();
+  expect(check({ tests: [{ ...raw().tests[0], pass: 'Bad coil. Replace the coil.' }] })).toBeNull();
   expect(check({ level: 'easy' })).toBeNull();
   expect(checkGuide(null, { plan, customer })).toBeNull();
   expect(check({}, { hours_low: 5, hours_high: 1 }).job.hours).toBeNull();
@@ -106,9 +136,10 @@ describe('the PDF', () => {
 
   test('puts the guide after page one and the shop sections last', () => {
     const md = buildReportMarkdown(submission, { ...sections, guide });
-    const order = ['Do test 1, Coil swap test', '# Fix it yourself', 'Read these warnings first', '## Test 1: Coil swap test', '**When to stop:** You smell burning', 'if the tests point to it: Replace the coil', 'Body of nextStepsSummary', '# If you take it to a shop', 'Body of shopInterrogation', 'Body of negotiationTactics'];
+    const order = ['Start with safe check 1, Check 32', '# Fix it yourself', '## Safe check 1: Check 32', 'Everything switched off and cool', 'stop using the machine until someone qualified', '## Hands-on test: Coil swap test', 'Points toward the coil', '## Dangers in this repair', '## What the repair involves: Replace the coil', 'Body of technicalEducation', '# If you take it to a shop', 'Body of diagnosticVerification', 'Body of shopInterrogation', 'Body of negotiationTactics'];
     const at = order.map((words) => md.indexOf(words));
     expect(at).not.toContain(-1);
+    expect(md).not.toContain(test1.how);
     expect(at).toEqual([...at].sort((a, b) => a - b));
     for (const { key } of SECTIONS) expect(md).toContain(`{#${key}}`);
   });
@@ -131,7 +162,7 @@ describe('the PDF', () => {
         return require('child_process').execFileSync('pdftotext', ['-layout', file, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
       };
       const shown = await text({ ...sections, guide });
-      for (const words of ['Fix It Yourself', 'Fuel vapor can catch fire', 'Step 2. Swap coil 1 and 2.', 'If you take it to a shop']) expect(shown).toContain(words);
+      for (const words of ['Fix It Yourself', 'Fuel vapor can catch fire', 'Look along the hose for a split.', 'If you take it to a shop']) expect(shown).toContain(words);
       expect(await text(sections)).not.toContain('Fix It Yourself');
     } finally {
       delete process.env.PDF_ENGINE;

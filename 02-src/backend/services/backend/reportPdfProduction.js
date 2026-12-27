@@ -536,7 +536,7 @@ class DiagnosticPDFGenerator {
       doc.font('Helvetica').fontSize(13).fillColor(ink).text(brief.safety);
     }
     label('First step');
-    doc.font('Helvetica').fontSize(17).fillColor(ink).text(analysis?.guide ? `Do test 1, ${analysis.guide.tests[0].name}, before you buy any parts.` : brief.next);
+    doc.font('Helvetica').fontSize(17).fillColor(ink).text(analysis?.guide ? `Start with safe check 1, ${analysis.guide.checks[0].name}, before you buy any parts.` : brief.next);
     doc.moveDown(0.6).fontSize(12).text(analysis?.guide
       ? 'Written by AI from what you told us. Nobody has inspected the machine.'
       : 'AI second opinion. Confirm the findings with a qualified technician before approving work.');

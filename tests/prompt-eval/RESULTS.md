@@ -275,3 +275,23 @@ Recalls pulled the diagnosis off the evidence (a cylinder-specific Camry misfire
 | Average score | 95.0 | 92.4 |
 
 The page-only report scored higher in 3 of 4 orders. That is one run each, so it may be noise, but there was no gain to pay for. The report prompt therefore gets the lines only when the customer changed them or typed them; the step that judges each item always gets them.
+
+## Appendix G — checked truck code names in the report (2026-12-27)
+
+When a customer or shop gave a truck code the wrong name, the report repeated it. The report instructions now carry the code's name when documents from at least two makers agree on it. Six made-up truck orders, `gpt-5.4` writing, one blind `gpt-5.4` judge reading each pair in both orders:
+
+| Average score | Live prompt | Checked names |
+|---|---|---|
+| Wrong label, 3 cases | 12.8 | 95.0 |
+| Right label, 1 case | 93.5 | 85.0 |
+| No label, 2 cases | 95.5 | 92.8 |
+
+The reports with nothing wrong spent space confirming it, so the instruction now says to stay silent then. Two more rounds with the final wording:
+
+| Average score | Live prompt | Checked names |
+|---|---|---|
+| Wrong label, 1 case | 15.0 and 20.0 | 94.5 and 94.5 |
+| Right label, 1 case | 87.0 and 92.0 | 95.5 and 95.0 |
+| No label, 2 cases | 92.5 and 88.8 | 90.5 and 94.8 |
+
+The judge was given the checked names, so the wrong-label scores mostly measure whether the report used them. The other two wrong-label cases were not repeated with the final wording. Small differences are within run-to-run noise. Only codes in `spnNames.json` are covered.

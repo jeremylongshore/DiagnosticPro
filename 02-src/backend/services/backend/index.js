@@ -43,7 +43,7 @@ const { withPriceBasis, givenPrices } = require('./priceBasis.js');
 const { withoutUncheckedLinks, parseFullAnalysis, missingSections } = require('./reportSections.js');
 const { makePlan } = require('./reportPlan.js');
 const { makeGuide, guideView } = require('./diyGuide.js');
-const { codeMeanings, cleanInput } = require('./firstLook.js');
+const { codeMeanings, cleanInput, spnRule, spnSummary } = require('./firstLook.js');
 const { MAX_LINES, cleanQuote, readQuote, forReport } = require('./quoteLines.js');
 const { lookUp, recallSummary, vinNote, recallLines, recallUrl, matchRecalls, withoutUnlistedRecalls, startRecallUpdates, startBulletinUpdates } = require('./officialRecords.js');
 const { lookUpBulletins, bulletinSummary, bulletinLines, bulletinView, withoutUnlistedBulletins } = require('./serviceBulletins.js');
@@ -2315,6 +2315,7 @@ Return your response as a comprehensive diagnostic report following this structu
   if (detectedCodes.some((code) => /FMI[01]$/.test(code))) {
     systemContent += ' A reported code has FMI 0 or FMI 1, the most severe level of that reading. Engine makers commonly pair this level with a red stop-engine lamp and a power cut. The "Safety:" bullet must say that this is the most severe level, tell the customer to stop working the machine until the reading has been checked, and tell them to stop as soon as it is safe if a red stop-engine lamp is on. Do not only advise limiting use. Do not claim which lamps are on or quote exact limits unless the customer gave them.';
   }
+  systemContent += spnRule(customerDataBlock);
   // Copeland AE4-1491: energizing a compressor with an electrical fault can make
   // its terminals vent burning oil, so a tripped breaker is not reset untested.
   if (payload.equipmentType === 'hvac' && /\b(?:breaker|fuse)s?\b/i.test(customerDataBlock)) {
@@ -2350,7 +2351,7 @@ Return your response as a comprehensive diagnostic report following this structu
   // Return the full analysis text for PDF generation (exact same shape as before)
   return {
     fullAnalysis: withPriceBasis(withoutUnlistedBulletins(withOneConfidence(
-      withoutUnlistedRecalls(withoutUncheckedLinks(text, [recallSummary(opts.records), bulletinSummary(opts.records?.bulletins)]), opts.records, customerDataBlock)),
+      withoutUnlistedRecalls(withoutUncheckedLinks(text, [spnSummary(customerDataBlock), recallSummary(opts.records), bulletinSummary(opts.records?.bulletins)]), opts.records, customerDataBlock)),
       opts.records?.bulletins, customerDataBlock), givenPrices(customerDataBlock, payload)),
     summary: "Comprehensive 15-section diagnostic analysis completed",
     confidence: 0.92,
