@@ -39,7 +39,7 @@ const WARNINGS = {
   },
   high_voltage: {
     title: 'High voltage',
-    text: 'Hybrid and electric systems run at hundreds of volts and can kill. The high-voltage cables are usually orange. Do not cut, unplug or probe them, and do not open anything they connect to, even with the machine off. That stage belongs to a technician trained on high voltage.',
+    text: 'Hybrid and electric systems run at hundreds of volts and can kill. On vehicles the high-voltage cables are usually orange; on other machines they can be any color. Do not cut, unplug or probe them, and do not open anything they connect to, even with the machine off. That stage belongs to a technician trained on high voltage.',
     words: /\b(?:high[- ]voltage|hybrid battery|traction battery|drive battery|inverters?|orange cables?)\b/i,
     not: /\bhigh[- ]voltage (?:spark|ignition|igniter|coil)\b/gi,
   },

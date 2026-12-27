@@ -259,10 +259,8 @@ describe('what reaches the customer', () => {
       db.prepare('UPDATE diagnostic_submissions SET payload = json_patch(payload, ?) WHERE id = ?').run(JSON.stringify({ reportFocus: 'diy', ...over }), id);
       return id;
     };
-    const reviewed = JSON.stringify({ problems: [], guide: JSON.parse(guide) });
-    const answer = (guides, reviews = [reviewed]) => mockPlan.mockImplementation(async (body) => reply(
-      ({ diy_guide: () => guides.shift(), diy_guide_review: () => reviews.shift() }[body.response_format.json_schema.name]
-        || (() => JSON.stringify(completePlan())))()));
+    const answer = (guides) => mockPlan.mockImplementation(async (body) => reply(
+      body.response_format.json_schema.name === 'diy_guide' ? guides.shift() : JSON.stringify(completePlan())));
 
     test('the guide is written, saved and shown with the report', async () => {
       answer([guide]);
@@ -288,14 +286,6 @@ describe('what reaches the customer', () => {
       await start(id);
       await until(() => submission(id).status === 'failed', 'failure');
       expect(jobRow(id)).toMatchObject({ state: 'failed', attempts: 3 });
-    });
-
-    test('a guide whose safety review never works is not delivered', async () => {
-      answer([guide, guide, guide], ['{}', '{}', '{}']);
-      const id = order();
-      await start(id);
-      await until(() => submission(id).status === 'failed', 'failure');
-      expect(db.prepare('SELECT guide FROM analyses WHERE id = ?').get(id).guide).toBeNull();
     });
 
     test('other orders never ask for one', async () => {

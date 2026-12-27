@@ -93,24 +93,13 @@ test('video links are YouTube searches built from the machine and the job', () =
 });
 
 test('asks for the strict schema and passes on experience and tools', async () => {
-  const complete = jest.fn().mockResolvedValueOnce(JSON.stringify(raw())).mockResolvedValueOnce(JSON.stringify({ problems: [], guide: raw() }));
+  const complete = jest.fn().mockResolvedValue(JSON.stringify(raw()));
   expect(await makeGuide({ complete, report: 'R', customer, plan, experience: 'first time', tools: 'x'.repeat(900) })).toMatchObject({ version: 1 });
   const [messages, format] = complete.mock.calls[0];
   expect(format.json_schema).toMatchObject({ strict: true, schema: GUIDE_SCHEMA });
   expect(messages[1].content).toContain('Experience: first time');
   expect(messages[1].content).not.toContain('x'.repeat(301));
   await expect(makeGuide({ complete: async () => 'Sorry', report: '', customer, plan })).rejects.toThrow();
-});
-
-test('the safety review sees our warnings, and its corrected guide is the one used', async () => {
-  const fixed = raw({ dangers: [] }, { stages: ['Chock the wheels.', 'Fit the coil.'] });
-  const complete = jest.fn().mockResolvedValueOnce(JSON.stringify(raw({ dangers: ['fuel'] })))
-    .mockResolvedValueOnce(JSON.stringify({ problems: [{ quote: 'a', why: 'b', fix: 'c' }], guide: fixed }));
-  const guide = await makeGuide({ complete, report: 'R', customer, plan });
-  expect(complete.mock.calls[1][0][1].content).toContain(warningsFor(['fuel'])[0].text);
-  expect(guide).toMatchObject({ fixed: 1, job: { stages: ['Chock the wheels.', 'Fit the coil.'] } });
-  // The review can add a danger but never take one away.
-  expect(guide.dangers).toContain('fuel');
 });
 
 describe('the PDF', () => {
