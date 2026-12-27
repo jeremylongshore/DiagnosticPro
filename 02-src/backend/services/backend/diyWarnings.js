@@ -10,6 +10,8 @@
 // - raised machine: productsafety.gov.au vehicle support stands guide
 // - engine exhaust: cdc.gov/carbon-monoxide/about; cpsc.gov Carbon Monoxide
 //   Information Center
+// - spark ignition: Audi A1 workshop manual, injection and ignition safety
+//   precautions; Astemo ignition coil replacement instructions
 // - airbags: service.tesla.com SRS precautions (maker procedure, trained people)
 
 const WARNINGS = {
@@ -33,9 +35,14 @@ const WARNINGS = {
   },
   fuel: {
     title: 'Fuel',
-    text: 'Fuel vapor can catch fire from a spark you never see. Work outside or with the doors open, away from flames, heaters and pilot lights. Relieve the fuel pressure the way the service manual says before you open a line. Keep a fire extinguisher rated for fuel beside you, and check for leaks before you start the engine.',
+    text: 'Fuel vapor can catch fire from a spark you never see. Work outside, away from flames, heaters and pilot lights. Relieve the fuel pressure the way the service manual says before you open a line. Keep a fire extinguisher rated for fuel beside you, and check for leaks before you start the engine.',
     words: /\b(?:fuel (?:lines?|pumps?|rails?|tanks?|filters?|injectors?|hoses?|pressure)|injectors?|carburetors?|gas(?:oline)? tank)\b/i,
     not: /\bfuel pressure sensors?\b/gi,
+  },
+  ignition: {
+    title: 'Spark ignition',
+    text: 'A spark ignition makes thousands of volts. It can shock you badly. If you have a pacemaker or another heart device, leave this work to someone else. Stop the engine and turn the ignition off before you touch a coil, plug or plug wire. Never touch any of them while the engine cranks or runs.',
+    words: /\b(?:spark plugs?|plug wires?|spark plug wires?|ignition (?:coils?|modules?|wires?|leads?)|coil(?:[- ]on[- ]plug| boots?| packs?)|distributor cap|magnetos?)\b/i,
   },
   high_voltage: {
     title: 'High voltage',
@@ -66,7 +73,7 @@ const WARNINGS = {
   },
   raised: {
     title: 'Working under a raised machine',
-    text: 'Never get under anything held up only by a jack. Never jack up a vehicle that is sitting on ramps. Park on hard, level ground, block the wheels, and rest the weight on stands rated for it at the maker’s lift points. Push on the machine to prove it is steady before you go under. Lock a raised deck, bucket or boom with the maker’s safety lock or support, and never trust the hydraulics alone to hold it.',
+    text: 'Never get under anything held up only by a jack. Never jack up a vehicle that is sitting on ramps. Support a machine only the way its maker says. For a vehicle, that means hard, level ground, blocked wheels, and rated stands at the maker’s lift points. Push on the machine to prove it is steady before you go under. Lock a raised deck, bucket or boom with the maker’s safety lock or support, and never trust the hydraulics alone to hold it.',
     words: /\b(?:jack stands?|jack(?:ed)? (?:it )?up|floor jack|lift(?:ed)? the (?:car|truck|vehicle|machine|mower|front|rear)|rais(?:e|ed|ing) the (?:car|truck|vehicle|machine|mower|deck|front|rear|boom|bucket|cab)|under(?:neath)? the (?:car|truck|vehicle|machine|mower|deck|cab)|drop the (?:pan|tank|transmission))\b/i,
   },
   exhaust: {
