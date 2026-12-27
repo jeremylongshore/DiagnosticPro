@@ -22,7 +22,7 @@ const LEVELS = ['good_first_job', 'needs_experience', 'use_a_professional'];
 // fixed rule, so staying safe never depends on what the AI wrote.
 const KINDS = {
   look: { title: 'Look', rule: 'Everything switched off and cool. Look from the outside, or under a hood that is already open. Keep your hands out and touch nothing.' },
-  photo: { title: 'Take a photo', rule: 'Everything switched off and cool. Stand clear and use the zoom. Do not lean in or get underneath.' },
+  photo: { title: 'Take a photo', rule: 'Engine and moving parts off, and everything cool. A display or dash may be on. Stand clear and use the zoom. Do not lean in or get underneath.' },
   codes: { title: 'Read the codes', rule: 'Do not start or run anything. Save the codes from the display, a code reader or the shop’s printout. Do not clear them.' },
   recall: { title: 'Write down what you noticed', rule: 'Use what you have already heard, felt or seen. Do not run the machine to make it happen again.' },
   records: { title: 'Check the records', rule: 'Paperwork only.' },
@@ -164,7 +164,7 @@ function guideView(guide, plan, payload) {
 }
 
 const FOUND = 'If you see damage, a leak, smoke or a warning light, stop using the machine until someone qualified has looked at it. A check that finds nothing does not mean it is safe to use.';
-const HANDS = 'These need hands on the machine, and some need it raised and supported or its power shut off first. Use the service manual for the steps and precautions, or have a shop do them.';
+const HANDS = 'These need hands on the machine. Use the service manual for the steps and the safety precautions, or have a shop do them.';
 const OVERVIEW = 'This is an overview, not instructions. Do the hands-on tests and the repair only with the service manual for your machine and the right training, or have a shop do them.';
 const LEVEL_NAMES = { good_first_job: 'A good first job', needs_experience: 'Needs some experience', use_a_professional: 'Better left to a professional' };
 // These sections talk to a shop's customer. A do-it-yourself PDF puts them last.

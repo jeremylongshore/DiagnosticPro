@@ -45,7 +45,7 @@ const WARNINGS = {
   },
   mains: {
     title: 'Mains electricity',
-    text: 'Turn the power off at the breaker or disconnect, then prove it is off with a tester before you touch anything. A capacitor can hold a dangerous charge after the power is off. If a breaker keeps tripping, leave it off. Do not keep resetting it.',
+    text: 'Building power can kill. Turn it off at the breaker or disconnect and keep it off. A capacitor can still hold a dangerous charge and a tester can be wrong, so leave work inside a panel or cabinet to someone trained to prove it is dead. If a breaker keeps tripping, leave it off. Do not keep resetting it.',
     words: /\b(?:breakers?|contactors?|capacitors?|compressor windings?|120 ?v(?:olts?|ac)?|240 ?v(?:olts?|ac)?|230 ?v(?:olts?|ac)?|shore power|line voltage)\b/i,
     not: /\bbreaker bars?\b/gi,
   },
