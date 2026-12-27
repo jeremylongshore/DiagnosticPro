@@ -68,6 +68,17 @@ export interface DiyGuide {
   job: { name: string; summary: string; tools: string[]; parts: string[]; hours: [number, number] | null; lookUp: string[]; videos: string };
 }
 
+export type TestResult = 'pass' | 'fail';
+/** One recorded result and what it did to the ranking. `test` and `next` count the plan's tests from 0. */
+export interface ReportUpdate {
+  test: number; outcome: TestResult | 'other'; label: string; reading: string; at: string;
+  effect: 'settled' | 'narrowed' | 'no_change' | 'none_fit'; changed: string; causes: ReportPlan['causes']; next: number | null;
+  /** False once another cause is on top, so the repair outline no longer applies. */
+  sameCause: boolean;
+}
+export interface ReportUpdates { left: number; list: ReportUpdate[] }
+export const UPDATE_WORDS = 500;
+
 export interface Recall {
   id: string; url: string; date: string; component: string; summary: string; remedy: string;
   models: string[]; doNotDrive: boolean; parkOutside: boolean;
@@ -88,6 +99,8 @@ export interface ReportContent {
   /** Bulletins about a problem like the reported one, from NHTSA's files. Absent in older orders. */
   bulletins?: { summary: string; list: Bulletin[] } | null;
   shopKey: string | null;
+  /** Null or absent when the report has no tests to update from. */
+  updates?: ReportUpdates | null;
   sections: Record<string, string | string[]>;
 }
 
@@ -134,6 +147,18 @@ export async function setShopLink(id: string, key: string, on: boolean): Promise
   });
   if (!response.ok) throw new Error('That did not work. Try again in a minute.');
   return (await response.json()).shopKey;
+}
+
+/** Enter a test result and get the causes ranked again. A failure is never counted. */
+export async function updateReport(id: string, key: string, result: Pick<ReportUpdate, 'test' | 'outcome' | 'reading'>): Promise<ReportUpdates> {
+  const response = await fetch(`${apiBase()}/reports/update`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-report-key': key },
+    body: JSON.stringify({ submissionId: id, ...result })
+  }).catch(() => { throw new Error('The connection dropped. Reload this page to see if your update went through.'); });
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !body?.list) throw new Error(body?.error || 'That did not work. Reload this page before you try again.');
+  return body;
 }
 
 /** What the shop sees, 'off' when the owner closed the link, or null on a bad connection. */

@@ -5,8 +5,8 @@ const List = ({ title, items }: { title: string; items: string[] }) => (items.le
   <><h3>{title}</h3><ul>{items.map((item) => <li key={item}>{item}</li>)}</ul></>
 ));
 
-/** What the repair involves: an overview, never steps. A dangerous job opens only after its warnings are ticked as read. */
-const DiyJob = ({ job, warnings }: Pick<DiyGuide, "job" | "warnings">) => {
+/** `job` is null once the owner's results point to a cause the outline was not written for. What the repair involves: an overview, never steps. A dangerous job opens only after its warnings are ticked as read. */
+const DiyJob = ({ job, warnings }: Pick<DiyGuide, "warnings"> & { job: DiyGuide["job"] | null }) => {
   const [read, setRead] = useState(false);
   return (
     <section aria-labelledby="h-job">
@@ -16,9 +16,10 @@ const DiyJob = ({ job, warnings }: Pick<DiyGuide, "job" | "warnings">) => {
           <ul className="warnings" id="warnings">{warnings.map((warning) => (
             <li key={warning.key}><h3>{warning.title}</h3><p>{warning.text}</p></li>
           ))}</ul>
-          <label className="read"><input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} /> I’ve read these warnings. Show me the job.</label>
+          {job && <label className="read"><input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} /> I’ve read these warnings. Show me the job.</label>}
         </>}
-        {(read || warnings.length === 0) && (
+        {!job && <p>We wrote the repair outline for the cause we first listed. Your results point somewhere else, so we took it out. Use the service manual or a qualified technician for this repair.</p>}
+        {job && (read || warnings.length === 0) && (
           <div className="job-stages">
             <h3 className="job-name">{job.name}</h3>
             <p>{job.summary}</p>

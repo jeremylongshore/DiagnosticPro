@@ -76,7 +76,10 @@ const isPartNumber = (word) => /^[A-Z0-9][A-Z0-9-]*[A-Z0-9]$/.test(word) && word
 // The wrong brake fluid destroys seals, so the reservoir cap names it, not us.
 const brakeFluid = (value) => String(value ?? '').replace(/\bDOT[\s-]?[345](?:\.1)?\b(?:\s+brake)?(?:\s+fluid)?/gi, 'brake fluid');
 
-function cleaner(known) {
+/** `said` is what the owner measured: their own figures are not ours to take out. */
+function cleaner(known, said = '') {
+  const theirs = new Set(String(said).match(/\d+(?:\.\d+)?/g) || []);
+  const figure = (found) => (found.match(/\d+(?:\.\d+)?/g).every((n) => theirs.has(n)) ? found : MANUAL);
   const words = new Set(String(known).toUpperCase().match(/[A-Z0-9][A-Z0-9-]*/g) || []);
   const base = (value, limit) => {
     const out = brakeFluid(value).replace(/[*#`]/g, '').replace(LINK, '')
@@ -88,7 +91,7 @@ function cleaner(known) {
   return {
     clean: base,
     // For the repair itself, where a wrong figure breaks a part or hurts someone.
-    noFigures: (value, limit) => base(String(value ?? '').replace(GAP, (_, what) => `${what} to ${MANUAL}`).replace(FIGURE, MANUAL), limit),
+    noFigures: (value, limit) => base(String(value ?? '').replace(GAP, (_, what) => `${what} to ${MANUAL}`).replace(FIGURE, figure), limit),
   };
 }
 
@@ -206,4 +209,4 @@ function sectionGroups(order, guide) {
   return [[null, named.filter(([key]) => !SHOP_SECTIONS.includes(key))], ['If you take it to a shop', named.filter(([key]) => SHOP_SECTIONS.includes(key))]];
 }
 
-module.exports = { GUIDE_SCHEMA, checkGuide, makeGuide, guideView, guideBlocks, sectionGroups };
+module.exports = { brakeFluid, cleaner, ORDER, GUIDE_SCHEMA, checkGuide, makeGuide, guideView, guideBlocks, sectionGroups };
