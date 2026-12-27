@@ -24,6 +24,15 @@ const Terms = () => {
               is for informational purposes only and should not replace professional mechanical
               consultation.
             </p>
+            <p>
+              Some reports are for people considering their own repairs. They include visual checks
+              and an overview of the likely repair. AI writes them, and no technician reviews them.
+              They are not repair instructions. Before any hands-on test or repair, follow the
+              manufacturer’s service manual and every safety warning, and hire a qualified
+              professional if you are unsure or lack the right tools or training. Some work, such as
+              opening a sealed refrigerant system, may by law require a certified or licensed person.
+              Linked video searches show other people’s content, which we have not checked.
+            </p>
           </section>
 
           <section>

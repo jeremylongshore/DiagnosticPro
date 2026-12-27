@@ -285,7 +285,7 @@ test('the do-it-yourself sample is labelled, fits a phone and leads back to the 
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/sample-diy.png`, fullPage: true });
   await page.getByRole('link', { name: 'Start my report' }).last().click();
-  await expect(page.getByRole('button', { name: /I’m fixing it myself/ })).toBeVisible();
+  await expect(page.locator('[data-umami-event="diy-click"]')).toBeVisible();
 });
 
 test('an unknown sample is not found', async ({ page }) => {
