@@ -1,5 +1,8 @@
 const { judge, knownFacts, numberFindings, checkReport, countByType } = require('../reportCheck');
 
+const { recallSummary } = require('../officialRecords');
+const { bulletinSummary } = require('../serviceBulletins');
+
 const report = `1. PRIMARY DIAGNOSIS
 - The thermostat is likely stuck, so test the **coolant** flow first.
 - The regulator has failed.
@@ -60,6 +63,17 @@ describe('report check', () => {
     expect(alone('Coil: 20%. These do not add to 100%.')).toEqual({});
     const plan = { decision: 'approve', headline: 'Approve it', quote: [{ verdict: 'not_supported' }] };
     expect(countByType(numberFindings('', plan))).toEqual({ conflict: 1 });
+  });
+
+  test('does not read the lines our software added from official records', async () => {
+    const records = { status: 'unverified', reason: 'not_covered', bulletins: { status: 'found', asOf: '2026-12-25', count: 40, list: [{ doc: 'A1' }] } };
+    const ours = [recallSummary(records), bulletinSummary(records.bulletins)];
+    const complete = jest.fn(async () => JSON.stringify(empty));
+    await checkReport({ complete, report: `${report}\n- ${ours.join('\n- ')}\n- Ask the shop.`, customer, payload: {}, records });
+    const asked = complete.mock.calls[0][0][1].content;
+    expect(ours[1]).toContain('One describes a problem like yours');
+    ours.forEach((line) => expect(asked).not.toContain(line));
+    expect(asked).toContain('Ask the shop.');
   });
 
   test('an unusable reply is an error, for the caller to record', async () => {

@@ -323,7 +323,7 @@ describe('what reaches the customer', () => {
       expect([statusWhenAsked, saved(id)]).toEqual(['ready', null]);
       finish();
       await until(() => saved(id), 'the record');
-      expect(JSON.parse(saved(id))).toMatchObject({ version: 1, findings: [] });
+      expect(JSON.parse(saved(id))).toMatchObject({ version: 2, findings: [] });
       const { body } = await request(app).get('/reports/content').query({ submissionId: id }).set('x-report-key', reportKey(db, id)).expect(200);
       expect(body).not.toHaveProperty('checks');
     });
