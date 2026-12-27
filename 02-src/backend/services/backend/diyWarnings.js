@@ -8,12 +8,14 @@
 // - gas: portal.ct.gov/pura (natural gas, propane), kcc.ks.gov natural gas safety
 // - hydraulics: hse.gov.uk hydraulic injection injury; hsrm.umn.edu hydraulic safety
 // - raised machine: productsafety.gov.au vehicle support stands guide
+// - engine exhaust: cdc.gov/carbon-monoxide/about; cpsc.gov Carbon Monoxide
+//   Information Center
 // - airbags: service.tesla.com SRS precautions (maker procedure, trained people)
 
 const WARNINGS = {
   brakes: {
     title: 'Brakes',
-    text: 'A mistake here can leave you unable to stop. If you are unsure of any step, have the machine towed to a shop. When you finish, pump the pedal until it is firm and test at walking speed, away from people and traffic. On air brakes, never open a spring brake chamber. The spring inside can kill.',
+    text: 'A mistake here can leave you unable to stop. If you are unsure of any step, have the machine towed to a shop. When you finish, pump the pedal or lever until it is firm, then test at walking speed, away from people and traffic. If it feels spongy, sinks or is unusually hard to press, do not drive. On air brakes, never open a spring brake chamber. The spring inside can kill.',
     words: /\b(?:brak(?:e|es|ing)|calipers?|master cylinder|abs (?:module|pump|sensor))\b/i,
     not: /\b(?:parking|engine|exhaust|jake) brakes?\b|\bbrakes? (?:cleaner|pedal|lights?|light switch|warning|or steering warning)\b|\bbrake (?:set|applied)(?=[.,;)\"]| and\b)|\b(?:set|apply|press|hold|release) the brakes?(?=[.,;)\"]| and\b)/gi,
   },
@@ -66,6 +68,12 @@ const WARNINGS = {
     title: 'Working under a raised machine',
     text: 'Never get under anything held up only by a jack. Park on hard, level ground, block the wheels, and rest the weight on stands rated for it at the maker’s lift points. Push on the machine to prove it is steady before you go under. Block a raised deck, bucket or boom the same way.',
     words: /\b(?:jack stands?|jack(?:ed)? (?:it )?up|floor jack|lift(?:ed)? the (?:car|truck|vehicle|machine|mower|front|rear)|rais(?:e|ed|ing) the (?:car|truck|vehicle|machine|mower|deck|front|rear|boom|bucket|cab)|under(?:neath)? the (?:car|truck|vehicle|machine|mower|deck|cab)|drop the (?:pan|tank|transmission))\b/i,
+  },
+  exhaust: {
+    title: 'Running an engine',
+    text: 'Engine exhaust contains carbon monoxide. You cannot see or smell it, and it can kill. Run engines outside. Never run one in a garage attached to a house, even with the door open. Keep a generator more than 20 feet from windows, doors and vents. If you feel dizzy, sick or weak, get to fresh air at once and call 911. Keep hands, hair and sleeves clear of moving belts, fans and propellers.',
+    words: /\b(?:(?:(?:re)?start(?:ing)?|run(?:ning)?|warm(?:ing)?(?: up)?|crank(?:ing)?|idl(?:e|ing)|rev(?:ving)?) (?:up )?(?:the |your |an? )?(?:cold |warm )?(?:engine|car|truck|mower|generator|outboard|bike|motorcycle|boat)|engine (?:is )?(?:running|idling|at idle)|(?:hot|cold|warm|at) idle|generator)\b/i,
+    not: /\b(?:before|do not|don[’']t|never|without) (?:you )?(?:re)?(?:start|run)(?:ning|ing)? the (?:engine|car|truck|mower)\b/gi,
   },
 };
 

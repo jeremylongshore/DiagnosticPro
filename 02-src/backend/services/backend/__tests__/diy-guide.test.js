@@ -43,6 +43,7 @@ test('a danger the AI missed is found in the words, and ordinary phrases do not 
   expect(check({}, { name: 'Replace the front brake caliper' }).dangers).toEqual(['brakes']);
   expect(findDangers([], 'Set the parking brake and press the brake pedal. Leave the brake set. Straighten the steering wheel. Check the high-voltage spark. Use brake cleaner and a breaker bar.')).toEqual([]);
   for (const work of ['Replace the brakes on both sides.', 'Release the brake line.', 'Hold the brake hose clear.', 'Fit the brake set screw.']) expect(findDangers([], work)).toEqual(['brakes']);
+  expect(findDangers([], 'Check for leaks before you start the engine.')).toEqual([]);
   expect(findDangers(['raised'], 'Unplug the clock spring.')).toEqual(['airbags', 'raised']);
   expect(check({}, {}, { equipmentType: 'hvac' }).dangers).toEqual(['mains']);
   expect(check({ dangers: ['volcano'] }).dangers).toEqual([]);
@@ -51,7 +52,7 @@ test('a danger the AI missed is found in the words, and ordinary phrases do not 
 test.each([
   ['brakes', 'Bleed the brakes'], ['steering', 'Press out the ball joint'], ['airbags', 'Remove the airbag'], ['fuel', 'Open the fuel line'],
   ['high_voltage', 'Remove the hybrid battery'], ['mains', 'Test the capacitor'], ['gas', 'Clean the propane burner'], ['refrigerant', 'Recover the refrigerant'],
-  ['hydraulics', 'Replace the hydraulic hose'], ['raised', 'Put it on jack stands'],
+  ['hydraulics', 'Replace the hydraulic hose'], ['raised', 'Put it on jack stands'], ['exhaust', 'Start the engine and let it idle'],
 ])('%s has a warning and is found by its own words', (key, text) => {
   expect(findDangers([], text)).toContain(key);
   expect(warningsFor([key])[0].text.length).toBeGreaterThan(80);
@@ -59,7 +60,7 @@ test.each([
 
 test('every danger the AI can name has a warning', () => {
   expect(GUIDE_SCHEMA.properties.dangers.items.enum).toEqual(DANGERS);
-  expect(warningsFor(DANGERS)).toHaveLength(10);
+  expect(warningsFor(DANGERS)).toHaveLength(11);
 });
 
 test('serious work is never called a good first job', () => {
