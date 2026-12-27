@@ -1,6 +1,6 @@
 import { ArrowRight, ClipboardList, CirclePlay, FileText, Wrench } from "lucide-react";
 import { Link } from "react-router-dom";
-import { samples, usd } from "@/data/samples";
+import { diySample, samples, usd } from "@/data/samples";
 import { machineFor } from "@/data/machines";
 import type { Focus } from "@/lib/draft";
 import IntentPartner from "./IntentPartner";
@@ -46,6 +46,10 @@ export default function Hero({ equipmentType, onStart }: HeroProps) {
       <nav className="report-strip" aria-label="Sample reports">
         <div>
           <strong>Read a full sample report</strong>
+          <Link to={`/sample/${diySample.slug}`} data-umami-event="sample-open">
+            <Wrench size={20} aria-hidden />
+            <span>Fixing it myself<small>Car that shakes at idle</small></span>
+          </Link>
           {samples.map(({ slug, icon: Icon, label, total, job }) => (
             <Link key={slug} to={`/sample/${slug}`} data-umami-event="sample-open">
               <Icon size={20} aria-hidden />

@@ -155,7 +155,7 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
         {startHref ? <a href={startHref}>Start my report</a> : <a href="#save">Save or print</a>}
       </header>
       <main className="report-wrap">
-        {startHref && <p className="sample-note"><b>Sample report.</b> We made up the owner and the quote. Our AI wrote the report from them.</p>}
+        {startHref && <p className="sample-note"><b>Sample report.</b> We made up the owner and the {guide ? "problem" : "quote"}. Our AI wrote the report from them.</p>}
         <div className={plan ? "report-hero" : undefined}>
           <div>
             <p className="report-machine">{machine}</p>
@@ -265,7 +265,7 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
 
         {startHref ? (
           <section aria-labelledby="h-start">
-            <div><h2 id="h-start">Have a quote of your own?</h2><p>Tell us what the machine is doing and what the shop wants to replace. One report costs $4.99.</p></div>
+            <div><h2 id="h-start">{guide ? "Working on your own machine?" : "Have a quote of your own?"}</h2><p>Tell us what the machine is doing{guide ? "" : " and what the shop wants to replace"}. One report costs $4.99.</p></div>
             <div className="actions"><a className="btn main" href={startHref}>Start my report</a><a className="btn" href="/#examples">See the other samples</a></div>
           </section>
         ) : <section id="save" aria-labelledby="h-save">

@@ -23,8 +23,8 @@ try {
   await writeFile("dist/app-shell.html", shell);
   // Production serves only files that exist, so a sample needs its own to open
   // from a shared link or a refresh.
-  const { samples } = await vite.ssrLoadModule("/src/src/data/samples/index.ts");
-  for (const { slug } of samples) {
+  const { samples, diySample } = await vite.ssrLoadModule("/src/src/data/samples/index.ts");
+  for (const { slug } of [...samples, diySample]) {
     await mkdir(`dist/sample/${slug}`, { recursive: true });
     await writeFile(`dist/sample/${slug}/index.html`, shell);
   }

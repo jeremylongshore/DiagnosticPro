@@ -18,6 +18,10 @@ The customer is deciding whether to approve a repair. The first screen should ma
 
 `components/LiveReport.tsx` and `styles/report.css`. The first phone screen answers three things in order: what to do, which test is next, and how much money is on hold. Orange marks the next action and the held money. Recorded results stay neutral, because a finding such as "Stayed on cylinder 1" is not good or bad. Red is for safety and unsupported quote lines, always with words beside it. The dark route panel is drawn from the report's own tests; do not replace it with a wiring or parts diagram that is not true for that machine. Recalls come after the shop message, then manufacturer service bulletins: at most three, each with its own document link, in the same list style. A warranty program or service campaign carries a tag telling the owner to ask a dealer. The shop's screen and the printed sheet never show prices, contact details or advice on negotiating.
 
+### Do-it-yourself reports
+
+The first phone screen answers whether the owner can do the job and which safe check to start with. The order is safe checks, hands-on tests, what it could be, then the repair overview. A safe check never asks the owner to touch, open or run the machine, and each prints our own rule for its kind. Hands-on tests say what they show, never how to do them. A dangerous job stays closed until its warnings are ticked as read. Shop sections and the report's own test instructions fold under "If you take it to a shop". Do not add repair steps: trial guides with steps kept containing unsafe ones (`tests/prompt-eval/RESULTS.md`, Appendix H).
+
 ## Verification
 
 Run the frontend lint, typecheck, Jest, production build and local Playwright suite. Check narrow phone, tablet and desktop layouts, keyboard operation, reduced motion, and the return from review to editing. The local workbench test intercepts submission and stops before payment.
@@ -30,7 +34,7 @@ Separate illustrative costs from the sample recommendation when the symptom diff
 
 ## Sample reports
 
-`data/samples/` holds three full reports. The owners and quotes are made up; the reports are what the production AI wrote, unedited. `/sample/:slug` opens them in the same page customers get, with a sample label on the first screen. Never edit a report's text by hand: generate it again. Check the repair advice against published service information before a new sample goes live, and never say a technician reviewed it unless one did.
+`data/samples/` holds three quote reports and one do-it-yourself report. The owners, quotes and problems are made up; the reports are what the production AI wrote, unedited. `/sample/:slug` opens them in the same page customers get, with a sample label on the first screen. Never edit a report's text by hand: generate it again. Check the repair advice against published service information before a new sample goes live, and never say a technician reviewed it unless one did.
 
 ## About, checkout and report delivery
 

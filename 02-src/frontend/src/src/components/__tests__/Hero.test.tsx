@@ -24,6 +24,7 @@ describe("Hero Component", () => {
 
   it("links to every full sample report", () => {
     const { getByRole } = render(<Hero onStart={jest.fn()} />);
+    expect(getByRole("link", { name: /Fixing it myself/ })).toHaveAttribute("href", "/sample/diy");
     expect(getByRole("link", { name: /Semi.*\$6,850/ })).toHaveAttribute("href", "/sample/semi");
     expect(getByRole("link", { name: /Outboard.*\$9,780/ })).toHaveAttribute("href", "/sample/outboard");
     expect(getByRole("link", { name: /Home AC.*\$3,200/ })).toHaveAttribute("href", "/sample/hvac");

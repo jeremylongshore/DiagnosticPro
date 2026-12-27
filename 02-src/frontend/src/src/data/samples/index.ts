@@ -31,9 +31,12 @@ export const samples = [
   },
 ] as const;
 
+/** The report for someone doing their own repair. It has no quote, so it is not one of the quote examples. */
+export const diySample = { slug: "diy", startHref: "/", load: () => import("./diy.json") } as const;
+
 export const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 export const loadSample = async (slug: string) => {
-  const sample = samples.find((s) => s.slug === slug);
+  const sample = [...samples, diySample].find((s) => s.slug === slug);
   return sample ? { report: (await sample.load()).default as unknown as ReportContent, startHref: sample.startHref } : null;
 };
