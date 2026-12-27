@@ -247,6 +247,55 @@ describe('what reaches the customer', () => {
     expect(mockCreate).toHaveBeenCalledTimes(1);
   });
 
+  describe('do-it-yourself orders', () => {
+    const guide = JSON.stringify({
+      level: 'good_first_job', level_why: 'Easy to reach.', dangers: [],
+      tests: completePlan().tests.map((_, i) => ({ test: i + 1, tools: ['Socket set'], steps: ['Engine off.', 'Swap the coils.'], good: 'It moves.', bad: 'It stays.', stop: 'You smell burning.' })),
+      job: { name: 'Replace the coil', stages: ['Unplug it.', 'Fit the new one.'], tools: [], parts: [], hours_low: 1, hours_high: 2, look_up: [] },
+    });
+    const asks = (name) => mockPlan.mock.calls.filter(([body]) => body.response_format.json_schema.name === name).length;
+    const order = (over = {}) => {
+      const id = addSubmission();
+      db.prepare('UPDATE diagnostic_submissions SET payload = json_patch(payload, ?) WHERE id = ?').run(JSON.stringify({ reportFocus: 'diy', ...over }), id);
+      return id;
+    };
+    const answer = (guides) => mockPlan.mockImplementation(async (body) => reply(
+      body.response_format.json_schema.name === 'diy_guide' ? guides.shift() : JSON.stringify(completePlan())));
+
+    test('the guide is written, saved and shown with the report', async () => {
+      answer([guide]);
+      const id = order({ diyExperience: 'first time' });
+      await start(id);
+      await until(() => submission(id).status === 'ready', 'ready');
+      const { body } = await request(app).get('/reports/content').query({ submissionId: id }).set('x-report-key', reportKey(db, id)).expect(200);
+      expect(body.guide).toMatchObject({ level: 'good_first_job', warnings: [], job: { name: 'Replace the coil', hours: [1, 2] } });
+      expect(body.guide.tests[0].videos).toMatch(/^https:\/\/www\.youtube\.com\/results\?search_query=Ford\+F-150\+/);
+    });
+
+    test('a bad guide is tried again without paying for the report or plan twice', async () => {
+      answer(['{}', guide]);
+      const id = order();
+      await start(id);
+      await until(() => submission(id).status === 'ready', 'ready');
+      expect([mockCreate.mock.calls.length, asks('repair_plan'), asks('diy_guide')]).toEqual([1, 1, 2]);
+    });
+
+    test('an order whose guide never works is not delivered', async () => {
+      answer(['{}', '{}', '{}']);
+      const id = order();
+      await start(id);
+      await until(() => submission(id).status === 'failed', 'failure');
+      expect(jobRow(id)).toMatchObject({ state: 'failed', attempts: 3 });
+    });
+
+    test('other orders never ask for one', async () => {
+      const id = order({ reportFocus: 'work_order' });
+      await start(id);
+      await until(() => submission(id).status === 'ready', 'ready');
+      expect(asks('diy_guide')).toBe(0);
+    });
+  });
+
   test('photo descriptions survive a retry without being paid for twice', async () => {
     const id = addSubmission();
     const now = new Date().toISOString();

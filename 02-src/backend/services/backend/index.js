@@ -42,6 +42,7 @@ const { startSweeper } = require('./evidence/sweeper.js');
 const { withPriceBasis, givenPrices } = require('./priceBasis.js');
 const { withoutUncheckedLinks, parseFullAnalysis, missingSections } = require('./reportSections.js');
 const { makePlan } = require('./reportPlan.js');
+const { makeGuide, guideView } = require('./diyGuide.js');
 const { codeMeanings, cleanInput } = require('./firstLook.js');
 const { MAX_LINES, cleanQuote, readQuote, forReport } = require('./quoteLines.js');
 const { lookUp, recallSummary, vinNote, recallLines, recallUrl, matchRecalls, withoutUnlistedRecalls, startRecallUpdates, startBulletinUpdates } = require('./officialRecords.js');
@@ -1164,18 +1165,20 @@ function recallView(stored) {
 // The report as data, for the live page. No contact details: the owner does not
 // need them back, and the page may be shown to a shop.
 app.get('/reports/content', reportKeyOnly, (req, res) => {
-  const row = db.prepare(`SELECT s.status, s.payload, a.sections, a.plan, a.records FROM diagnostic_submissions s
+  const row = db.prepare(`SELECT s.status, s.payload, a.sections, a.plan, a.guide, a.records FROM diagnostic_submissions s
     LEFT JOIN analyses a ON a.id = s.id WHERE s.id = ?`).get(String(req.query.submissionId || ''));
   if (!row) return res.status(404).json({ error: 'Submission not found' });
   if (row.status !== 'ready' || !row.sections) return res.status(400).json({ error: 'Report not ready yet', status: row.status });
   const payload = JSON.parse(row.payload || '{}');
   const sections = JSON.parse(row.sections);
   const { machine, cause, confidence, safety, next } = reportBrief({ ...payload, equipment_type: payload.equipmentType }, sections);
+  const plan = row.plan ? JSON.parse(row.plan) : null;
   res.set('Cache-Control', 'no-store').json({
     machine,
     problem: String(payload.problemDescription || ''),
     brief: { cause, confidence, safety, next },
-    plan: row.plan ? JSON.parse(row.plan) : null,
+    plan,
+    guide: guideView(row.guide && JSON.parse(row.guide), plan, payload),
     recalls: recallView(row.records),
     bulletins: bulletinView(row.records && JSON.parse(row.records).bulletins),
     shopKey: shopKey(db, req.query.submissionId),
@@ -1666,6 +1669,7 @@ async function processAnalysis(job, payload) {
   if (savedText && missingSections(savedText).length === 0) {
     const detectedCodes = extractDiagnosticCodes(payload);
     await savePlan(job, payload, savedText);
+    await saveGuide(job, payload, savedText);
     return await deliverReport(job, { fullAnalysis: savedText, detectedCodes, records: savedRecords(submissionId) }, payload);
   }
 
@@ -1852,6 +1856,7 @@ async function processAnalysis(job, payload) {
     .run(analysis.fullAnalysis, JSON.stringify(parseFullAnalysis(analysis.fullAnalysis)), new Date().toISOString(), submissionId);
 
   await savePlan(job, payload, analysis.fullAnalysis);
+  await saveGuide(job, payload, analysis.fullAnalysis);
   await deliverReport(job, { ...analysis, records }, payload);
 }
 
@@ -1896,17 +1901,22 @@ function shortCompletion({ maxTokens, timeout }) {
   };
 }
 
+// Everything the customer gave us, as the small steps after the report read it.
+function customerDetails(submissionId, payload) {
+  const rows = db.prepare("SELECT kind, original_name, derived_json FROM evidence WHERE submission_id = ? AND status = 'ready' AND derived_json IS NOT NULL ORDER BY created_at ASC").all(submissionId)
+    .map((r) => ({ ...r, derived: JSON.parse(r.derived_json) }));
+  return buildCustomerDataBlock(payload, extractDiagnosticCodes(payload),
+    rows.filter((r) => r.kind === 'photo').map((r) => toPhotoItem(r.derived)),
+    rows.filter((r) => r.kind !== 'photo').map((r) => ({ kind: r.kind, label: r.original_name, text: r.derived.text })));
+}
+
 // The report's decision as data (reportPlan.js). Optional: the paid report never
 // waits long for it or fails because of it.
 async function savePlan(job, payload, report) {
   const { submission_id: submissionId, req_id: reqId } = job;
   if (db.prepare('SELECT plan FROM analyses WHERE id = ?').get(submissionId)?.plan) return;
   try {
-    const rows = db.prepare("SELECT kind, original_name, derived_json FROM evidence WHERE submission_id = ? AND status = 'ready' AND derived_json IS NOT NULL ORDER BY created_at ASC").all(submissionId)
-      .map((r) => ({ ...r, derived: JSON.parse(r.derived_json) }));
-    const customer = buildCustomerDataBlock(payload, extractDiagnosticCodes(payload),
-      rows.filter((r) => r.kind === 'photo').map((r) => toPhotoItem(r.derived)),
-      rows.filter((r) => r.kind !== 'photo').map((r) => ({ kind: r.kind, label: r.original_name, text: r.derived.text })));
+    const customer = customerDetails(submissionId, payload);
     const plan = await makePlan({ complete: shortCompletion({ maxTokens: 6000, timeout: 60_000 }), report, customer, quotedTotal: payload.shopQuoteAmount, quoteLines: payload.quoteLines });
     if (!plan) throw new Error('The plan did not pass its checks');
     if (ownsJob(db, job)) db.prepare('UPDATE analyses SET plan = ? WHERE id = ?').run(JSON.stringify(plan), submissionId);
@@ -1914,6 +1924,25 @@ async function savePlan(job, payload, report) {
   } catch (err) {
     logStructured({ phase: 'reportPlan', status: 'skipped', reqId, submissionId, error: { message: err?.message || String(err) } });
   }
+}
+
+// The do-it-yourself guide (diyGuide.js), for customers who asked for one. It is
+// what they paid for, so without it the attempt fails and is tried again.
+async function saveGuide(job, payload, report) {
+  if (payload.reportFocus !== 'diy') return;
+  const { submission_id: submissionId, req_id: reqId } = job;
+  const saved = db.prepare('SELECT plan, guide FROM analyses WHERE id = ?').get(submissionId);
+  if (saved?.guide) return;
+  if (!saved?.plan) throw new Error('The do-it-yourself guide needs a plan');
+  const guide = await makeGuide({
+    complete: shortCompletion({ maxTokens: 6000, timeout: 90_000 }), report, plan: JSON.parse(saved.plan),
+    customer: customerDetails(submissionId, payload), equipmentType: payload.equipmentType,
+    experience: payload.diyExperience, tools: payload.diyTools
+  });
+  if (!guide) throw new Error('The do-it-yourself guide did not pass its checks');
+  if (!ownsJob(db, job)) throw new Error('Another attempt took over this report');
+  db.prepare('UPDATE analyses SET guide = ? WHERE id = ?').run(JSON.stringify(guide), submissionId);
+  logStructured({ phase: 'diyGuide', status: 'ok', reqId, submissionId, level: guide.level, dangers: guide.dangers });
 }
 
 function toPhotoItem(derived) {
