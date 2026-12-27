@@ -83,6 +83,10 @@ test('a danger the AI missed is found in the words, and ordinary phrases do not 
   expect(findDangers(['raised'], 'Unplug the clock spring.')).toEqual(['airbags', 'raised']);
   expect(check({}, {}, { equipmentType: 'hvac' }).dangers).toEqual(['ignition', 'mains']);
   expect(check({ dangers: ['volcano'] }).dangers).toEqual(['ignition']);
+  // A standby generator starts when the building power goes off, whatever the AI named.
+  expect(check({}, {}, { equipmentType: 'power-tools', customer: 'Cummins RS20A home generator stalls' }).dangers).toContain('auto_start');
+  expect(check({}, {}, { equipmentType: 'rvs', customer: 'RV generator stalls' }).dangers).not.toContain('auto_start');
+  expect(check({ dangers: ['auto_start'] }, {}, { equipmentType: 'marine' }).dangers).toEqual(['ignition']);
   expect(check({ dangers: ['mains'] }, {}, { equipmentType: 'marine' }).dangers).toEqual(['ignition']);
   expect(check({ dangers: ['high_voltage'] }, {}, { equipmentType: 'hvac' }).dangers).toEqual(['ignition', 'mains']);
   expect(check({ dangers: ['refrigerant'] }, {}, { equipmentType: 'automotive' }).dangers).toEqual(['ignition']);
@@ -101,7 +105,7 @@ test.each([
 
 test('every danger the AI can name has a warning', () => {
   expect(GUIDE_SCHEMA.properties.dangers.items.enum).toEqual(DANGERS);
-  expect(warningsFor(DANGERS)).toHaveLength(12);
+  expect(warningsFor(DANGERS)).toHaveLength(13);
 });
 
 test('serious work is never called a good first job', () => {
