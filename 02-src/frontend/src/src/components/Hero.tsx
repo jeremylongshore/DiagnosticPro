@@ -24,7 +24,7 @@ export default function Hero({ equipmentType, onStart }: HeroProps) {
           <div className="bench-paths">
             <button type="button" data-umami-event="diy-click" onClick={() => onStart("diy")}>
               <Wrench aria-hidden />
-              <span><strong>I’m fixing it myself</strong>Find out what’s wrong before you buy parts. Get tests to do at home and an outline of the repair.</span>
+              <span><strong>I’m fixing it myself</strong>Find out what’s wrong before you buy parts. Get safe checks to do now and an overview of the repair.</span>
               <ArrowRight aria-hidden />
             </button>
             <button type="button" data-umami-event="work-order-click" onClick={() => onStart("work_order")}>

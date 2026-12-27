@@ -41,8 +41,8 @@ export default function ReportPreview({ data, equipment, focus, className }: Pro
       <p>Our AI writes these after you pay:</p>
       <ul>
         <li>{reviewOrder ? "Approve it, or hold off" : "The most likely causes"}</li>
-        <li>{diy ? "Each test: tools, steps and when to stop" : "Every test to ask for, in order"}</li>
-        <li>{diy ? "An outline of the repair, with safety warnings" : "What to tell the shop"}</li>
+        <li>{diy ? "Safe checks to do now, without touching the machine" : "Every test to ask for, in order"}</li>
+        <li>{diy ? "An overview of the repair: tools, parts, time and dangers" : "What to tell the shop"}</li>
       </ul>
     </section>
   );

@@ -363,7 +363,7 @@ const DiagnosticReview = ({ formData, onEdit, onPaymentSuccess }: DiagnosticRevi
                 <p className="text-muted-foreground">One-time payment through Stripe</p>
                 <ul className="checkout-items">
                   {(diy
-                    ? ["Likely causes, ranked", "Tests to do at home: tools, steps and when to stop", "An outline of the repair, with safety warnings", "A PDF of the whole report"]
+                    ? ["Likely causes, ranked", "Safe checks to do now, without touching the machine", "What each hands-on test can show", "An overview of the repair: tools, parts, time and dangers", "A PDF of the whole report"]
                     : ["15-section PDF for your equipment", "Likely causes and estimated costs", "Questions to take to your shop"]
                   ).map((item) => <li key={item}>{item}</li>)}
                 </ul>
