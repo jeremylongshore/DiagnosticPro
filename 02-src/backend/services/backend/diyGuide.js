@@ -163,6 +163,7 @@ function guideView(guide, plan, payload) {
   };
 }
 
+const FOUND = 'If you see damage, a leak, smoke or a warning light, stop using the machine until someone qualified has looked at it. A check that finds nothing does not mean it is safe to use.';
 const HANDS = 'These need hands on the machine, and some need it raised and supported or its power shut off first. Use the service manual for the steps and precautions, or have a shop do them.';
 const OVERVIEW = 'This is an overview, not instructions. Do the hands-on tests and the repair only with the service manual for your machine and the right training, or have a shop do them.';
 const LEVEL_NAMES = { good_first_job: 'A good first job', needs_experience: 'Needs some experience', use_a_professional: 'Better left to a professional' };
@@ -175,6 +176,7 @@ function guideBlocks({ level, levelWhy, warnings, checks, tests, job }) {
   return [
     { title: `Can you do this yourself? ${LEVEL_NAMES[level]}`, text: [levelWhy] },
     ...checks.map((c, i) => ({ title: `Safe check ${i + 1}: ${c.name}`, text: [c.rule], items: c.how, after: [`What it tells you: ${c.tells}`] })),
+    { title: 'If a check finds something bad', text: [FOUND] },
     { title: 'Tests to settle it before you buy parts', text: [HANDS] },
     ...tests.map((t) => ({
       title: `Hands-on test: ${t.name}`, text: [t.why], after: [`${t.pass.label}: ${t.pass.means}`, `${t.fail.label}: ${t.fail.means}`],

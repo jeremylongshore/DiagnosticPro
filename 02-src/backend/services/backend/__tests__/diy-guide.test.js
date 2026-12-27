@@ -136,7 +136,7 @@ describe('the PDF', () => {
 
   test('puts the guide after page one and the shop sections last', () => {
     const md = buildReportMarkdown(submission, { ...sections, guide });
-    const order = ['Start with safe check 1, Check 32', '# Fix it yourself', '## Safe check 1: Check 32', 'Everything switched off and cool', '## Hands-on test: Coil swap test', 'Points toward the coil', '## Dangers in this repair', '## What the repair involves: Replace the coil', 'Body of technicalEducation', '# If you take it to a shop', 'Body of diagnosticVerification', 'Body of shopInterrogation', 'Body of negotiationTactics'];
+    const order = ['Start with safe check 1, Check 32', '# Fix it yourself', '## Safe check 1: Check 32', 'Everything switched off and cool', 'stop using the machine until someone qualified', '## Hands-on test: Coil swap test', 'Points toward the coil', '## Dangers in this repair', '## What the repair involves: Replace the coil', 'Body of technicalEducation', '# If you take it to a shop', 'Body of diagnosticVerification', 'Body of shopInterrogation', 'Body of negotiationTactics'];
     const at = order.map((words) => md.indexOf(words));
     expect(at).not.toContain(-1);
     expect(md).not.toContain(test1.how);

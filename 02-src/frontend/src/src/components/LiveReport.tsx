@@ -194,7 +194,7 @@ const LiveReport = ({ id, reportKey = "", report, startHref }: { id: string; rep
         {plan && <>
           {guide && (
             <section aria-labelledby="h-checks">
-              <div><h2 id="h-checks">Safe checks you can do now</h2><p>You don’t touch or run the machine for any of these. They narrow it down, but they can’t show that it is safe to use.</p></div>
+              <div><h2 id="h-checks">Safe checks you can do now</h2><p>You don’t touch or run the machine for any of these. They narrow it down, but they can’t show that it is safe to use.</p><p><b>If you see damage, a leak, smoke or a warning light, stop using the machine until someone qualified has looked at it.</b></p></div>
               <div>{guide.checks.map((check, i) => <SafeCheck key={check.name} check={check} n={i + 1} />)}</div>
             </section>
           )}
