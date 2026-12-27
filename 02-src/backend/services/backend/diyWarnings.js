@@ -66,7 +66,7 @@ const WARNINGS = {
   },
   raised: {
     title: 'Working under a raised machine',
-    text: 'Never get under anything held up only by a jack. Park on hard, level ground, block the wheels, and rest the weight on stands rated for it at the maker’s lift points. Push on the machine to prove it is steady before you go under. Block a raised deck, bucket or boom the same way.',
+    text: 'Never get under anything held up only by a jack. Never jack up a vehicle that is sitting on ramps. Park on hard, level ground, block the wheels, and rest the weight on stands rated for it at the maker’s lift points. Push on the machine to prove it is steady before you go under. Block a raised deck, bucket or boom the same way.',
     words: /\b(?:jack stands?|jack(?:ed)? (?:it )?up|floor jack|lift(?:ed)? the (?:car|truck|vehicle|machine|mower|front|rear)|rais(?:e|ed|ing) the (?:car|truck|vehicle|machine|mower|deck|front|rear|boom|bucket|cab)|under(?:neath)? the (?:car|truck|vehicle|machine|mower|deck|cab)|drop the (?:pan|tank|transmission))\b/i,
   },
   exhaust: {
