@@ -132,15 +132,15 @@ function checkGuide(raw, { plan, customer, equipmentType }) {
   // A warning that does not fit the machine hides the ones that do. The words of the
   // job can still raise any of these (findDangers).
   const noMains = ['automotive', 'marine', 'motorcycles', 'lawn-garden'].includes(equipmentType);
-  // The form has no generator choice, so go by the owner's words. A vehicle's own generator is not a standby unit.
+  // Older orders and wrong choices have another type, so also go by the owner's words. A vehicle's own generator is not a standby unit.
   const vehicle = ['automotive', 'gas-trucks', 'diesel-trucks', 'semi-trucks', 'motorcycles', 'atvs-utvs', 'rvs', 'marine', 'golf-carts'].includes(equipmentType);
   const generator = !vehicle && (equipmentType === 'generator' || /\b(?:generators?|gen-?sets?)\b/i.test(customer));
   const doesNotFit = (d) => (d === 'auto_start' && !generator) || (d === 'mains' && noMains) || (d === 'refrigerant' && equipmentType !== 'hvac') || (d === 'high_voltage' && equipmentType === 'hvac');
   const named = Array.isArray(raw.dangers) ? raw.dangers.filter((d) => DANGERS.includes(d) && !doesNotFit(d)) : [];
   // Cutting the building power starts a standby generator, so the power warning alone would mislead.
   if (generator) named.push('auto_start');
-  // A cooling or heating unit always has building power in it.
-  if (equipmentType === 'hvac') named.push('mains');
+  // A cooling or heating unit always has building power in it, and a generator makes its own.
+  if (equipmentType === 'hvac' || equipmentType === 'generator') named.push('mains');
   const dangers = findDangers(named, said);
   // Ours to decide, whatever the AI said.
   const serious = ['brakes', 'steering', 'airbags', 'fuel', 'high_voltage', 'gas', 'refrigerant'].some((d) => dangers.includes(d));

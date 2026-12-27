@@ -14,6 +14,7 @@ export interface Reported {
 
 const HOME = ["hvac"];
 const DEVICES = ["power-tools", "electronics"];
+const GENERATOR = ["generator"];
 const DIESEL = ["diesel-trucks", "semi-trucks"];
 export const ROAD = ["automotive", "gas-trucks", "diesel-trucks", "semi-trucks", "motorcycles", "rvs"];
 const FUEL_GAS = /\b(?:gas|gasoline|petrol|propane|fuel|diesel)\b/;
@@ -28,13 +29,17 @@ interface Rule {
 }
 
 const SAFETY: Rule[] = [
+  { match: /\S/, only: GENERATOR,
+    say: "If it runs, its exhaust can kill. Keep it outside, more than 20 feet from doors and windows, and never in a garage." },
+  { match: /\S/, only: GENERATOR,
+    say: "If it is a standby generator, it can start by itself at any time. Turning off the house power makes it start, so keep your hands out of it." },
   { match: /carbon monoxide|\bco (?:alarm|detector)|exhaust (?:smell|fumes?|gas)[^.]*(?:cab|inside|interior)|(?:headache|dizzy)/,
     say: "If a carbon monoxide alarm sounds, or you smell exhaust inside or feel dizzy, get everyone into fresh air first, then call for help." },
-  { match: /\b(?:smell|smells|odou?r|leak|leaks|leaking|hiss\w*|fumes)\b|propane system/, and: /\b(?:gas|propane)\b/, only: [...HOME, "rvs"],
+  { match: /\b(?:smell|smells|odou?r|leak|leaks|leaking|hiss\w*|fumes)\b|propane system/, and: /\b(?:gas|propane)\b/, only: [...HOME, ...GENERATOR, "rvs"],
     say: "If you smell gas or propane, don’t touch switches or light anything. Leave, then call the gas company or the fire department from outside." },
   { match: /\b(?:smell|smells|odou?r|leak|leaks|leaking|drip\w*|fumes)\b/, and: FUEL_GAS, only: ["marine"],
     say: "If you smell gasoline on the boat, don’t start the engine or switch anything on. Fumes collect in the bilge and can explode." },
-  { match: /\b(?:smell|smells|odou?r|leak|leaks|leaking|drip\w*|puddle|fumes)\b/, and: FUEL_GAS, not: [...HOME, ...DEVICES, "marine"],
+  { match: /\b(?:smell|smells|odou?r|leak|leaks|leaking|drip\w*|puddle|fumes)\b/, and: FUEL_GAS, not: [...HOME, ...DEVICES, ...GENERATOR, "marine"],
     say: "If fuel is leaking or you smell it strongly, don’t start the engine. Keep flames and sparks away and have it towed." },
   { match: /\bbreakers?\b|\bfuses?\b/, only: HOME,
     say: "If a breaker trips, leave the unit off. Don’t reset it until a technician has ruled out an electrical fault." },
@@ -97,6 +102,10 @@ const TESTS: Rule[] = [
   { match: /not heating|no heat|furnace|heat exchanger|igniter|ignitor/, only: HOME, say: "Ask for the flame sensor reading and the step where the start-up stops. For a cracked heat exchanger, ask to see the crack." },
   { match: /airflow|short cycling|energy bills/, only: HOME, say: "Ask for the filter, the coil and the duct pressure to be checked first. Poor airflow can look like a failed part." },
   { match: /leak/, only: HOME, say: "Ask them to check the drain line, trap and pan first. A blocked drain is a common reason for water at the indoor unit." },
+  // Generators
+  { match: /stall|shuts? (?:off|down)|under load|surg|rough/, only: GENERATOR, say: "Ask for the fuel or gas pressure while it runs under load, and the first fault the controller stored." },
+  { match: /no power|no output|won[’']?t make power/, only: GENERATOR, say: "Ask for the voltage at the generator’s own output before anyone replaces a circuit board or the transfer switch." },
+  { match: /overheat|running hot/, only: GENERATOR, say: "Ask them to check the airflow through the cabinet and the measured engine temperature before replacing a sensor." },
   // Symptoms
   { match: /air brake/, say: "Ask for an air leak-down test with the pressure drop in psi per minute, brakes released and applied." },
   { match: /\bbrak(?:e|es|ing)\b|rotor|caliper/, not: [...HOME, ...DEVICES], say: "Ask for the pad and rotor thickness in numbers, next to the maker’s limits, for each wheel." },

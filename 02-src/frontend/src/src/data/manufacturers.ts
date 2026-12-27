@@ -1060,6 +1060,17 @@ export const manufacturerData = {
       "40V Snow Blower",
     ],
   },
+  generator: {
+    Generac: ["Guardian Series", "Protector Series", "GP Series Portable", "XT Series Portable", "iQ Inverter Series"],
+    Kohler: ["RCA Series", "RESA Series", "RCAL Series"],
+    "Cummins Onan": ["RS13A", "RS17A", "RS20A", "RS20AC", "RA Series Transfer Switch"],
+    "Briggs & Stratton": ["PowerProtect Series", "Fortress Series", "Storm Responder Portable"],
+    Honda: ["EU2200i", "EU3000iS", "EU7000iS", "EM5000", "EM6500", "EB5000"],
+    Champion: ["Home Standby Series", "Portable Series", "Inverter Series", "Dual Fuel Series"],
+    Westinghouse: ["WGen Series", "iGen Series", "Home Standby Series"],
+    DuroMax: ["XP Series", "Dual Fuel Series"],
+    Caterpillar: ["RP Series Portable", "INV Series Inverter", "Diesel Generator Sets"],
+  },
   "power-tools": {
     DeWalt: ["20V MAX", "FLEXVOLT", "XR Series", "Atomic Series", "ToughSystem"],
     Milwaukee: ["M18 FUEL", "M12 FUEL", "MX FUEL", "PACKOUT", "ONE-KEY"],
