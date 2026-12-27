@@ -131,7 +131,11 @@ function buildCustomerDataBlock(payload = {}, detectedCodes = [], photoItems = [
       ? [`- Sound measurements (unverified): ${payload.soundSummary.replace(/\s+/g, ' ').slice(0, 240)}`]
       : []),
     `- Symptoms: ${payload.symptoms || 'N/A'}`,
-    `- Extracted Error Codes: ${codes.length ? codes.join(', ') : 'None auto-detected'}`,
+    // A code we do not recognize, such as Generac 1505, is still a code. Saying
+    // "none" beside it made the report tell the owner no code was found.
+    ...(codes.length || !String(payload.errorCodes || '').trim()
+      ? [`- Extracted Error Codes: ${codes.length ? codes.join(', ') : 'None auto-detected'}`]
+      : []),
     `- Raw Error/Code Text: ${payload.errorCodes || 'None provided'}`,
     `- When Started: ${payload.whenStarted || 'N/A'}`,
     `- Frequency: ${payload.frequency || 'N/A'}`,
