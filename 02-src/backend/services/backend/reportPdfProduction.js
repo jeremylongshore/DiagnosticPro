@@ -3,6 +3,7 @@
 
 const PDFDocument = require('pdfkit');
 const { reportBrief } = require('./reportBrief');
+const { guideBlocks, sectionGroups } = require('./diyGuide');
 const fs = require('fs');
 const path = require('path');
 
@@ -535,11 +536,15 @@ class DiagnosticPDFGenerator {
       doc.font('Helvetica').fontSize(13).fillColor(ink).text(brief.safety);
     }
     label('First step');
-    doc.font('Helvetica').fontSize(17).fillColor(ink).text(brief.next);
-    doc.moveDown(0.6).fontSize(12).text('AI second opinion. Confirm the findings with a qualified technician before approving work.');
+    doc.font('Helvetica').fontSize(17).fillColor(ink).text(analysis?.guide ? `Do test 1, ${analysis.guide.tests[0].name}, before you buy any parts.` : brief.next);
+    doc.moveDown(0.6).fontSize(12).text(analysis?.guide
+      ? 'Written by AI from what you told us. Nobody has inspected the machine.'
+      : 'AI second opinion. Confirm the findings with a qualified technician before approving work.');
     label('Report index');
     const top = doc.y + 10;
-    SECTION_ORDER.forEach(([key, title], i) => {
+    const index = sectionGroups(SECTION_ORDER, analysis?.guide).flatMap(([, sections]) => sections);
+    if (analysis?.guide) index.unshift(['fix-it-yourself', 'Fix it yourself']);
+    index.forEach(([key, title], i) => {
       const left = i < 8 ? 72 : 314;
       const y = top + i % 8 * 23;
       doc.font('Helvetica').fillColor(copper).fontSize(15).text(title, left, y, { lineBreak: false });
@@ -618,6 +623,21 @@ class DiagnosticPDFGenerator {
       console.log(`📄 Page 2: Submission summary`);
       this.typographer = new TypographyManager(this.doc);
 
+      if (analysis?.guide) {
+        this.doc.addNamedDestination('fix-it-yourself', 'XYZ', 0, this.typographer.currentY, null);
+        this.typographer.renderHeading1('Fix It Yourself');
+        for (const { title, text = [], items = [], steps = [], after = [], link } of guideBlocks(analysis.guide)) {
+          this.typographer.renderHeading2(title);
+          for (const line of text) this.typographer.renderParagraph(line);
+          if (items.length) this.typographer.renderBulletList(items);
+          if (steps.length) this.typographer.renderBulletList(steps.map((step, i) => `Step ${i + 1}. ${step}`));
+          for (const line of after) this.typographer.renderParagraph(line);
+          if (link) this.typographer.renderParagraph(`${link.label}: ${link.url}`);
+        }
+        this.doc.addPage();
+        this.typographer = new TypographyManager(this.doc);
+      }
+
       // Step 5: Render submission summary
       this.createSubmissionSummary(submission, this.typographer);
       for (const [title, records] of [['Official Recalls', analysis?.recalls], ['Manufacturer Service Bulletins', analysis?.bulletins]]) {
@@ -631,9 +651,10 @@ class DiagnosticPDFGenerator {
       this.typographer.renderHeading1('Comprehensive AI Diagnostic Analysis');
 
       let renderedSections = 0;
-      for (const [key, title] of SECTION_ORDER) {
+      for (const [heading, sections] of sectionGroups(SECTION_ORDER, analysis?.guide)) for (const [key, title] of sections) {
         if (key === 'shopInterrogation' || key === 'conversationScripting') this.doc.addPage();
         this.typographer.checkPageBreak(110);
+        if (heading && key === sections[0][0]) this.typographer.renderHeading1(heading);
         this.doc.addNamedDestination(key, 'XYZ', 0, this.typographer.currentY, null);
         if (key === 'shopInterrogation') {
           this.typographer.renderParagraph(reportBrief(submission, analysis).machine);

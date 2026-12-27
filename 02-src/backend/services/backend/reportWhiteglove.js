@@ -10,6 +10,7 @@
  */
 
 const { reportBrief } = require('./reportBrief');
+const { guideBlocks, sectionGroups } = require('./diyGuide');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -127,8 +128,10 @@ function buildReportMarkdown(submission, analysis) {
 
   const lines = [];
   const brief = reportBrief(submission, analysis);
+  const guide = analysis?.guide;
+  const groups = sectionGroups(SECTION_ORDER, guide);
   const plain = text => text.replace(/[\\`*_{}[\]<>$#|~^]/g, '\\$&').replace(/\s+/g, ' ');
-  lines.push('\\hypersetup{colorlinks=true,linkcolor=copper}', '', '# DiagnosticPro Report', '');
+  lines.push(`\\hypersetup{colorlinks=true,linkcolor=copper${guide ? ',urlcolor=copper' : ''}}`, '', '# DiagnosticPro Report', '');
   lines.push('\\renewcommand{\\reportid}{' + brief.ref + '}', '');
   lines.push(`**${plain(brief.machine)}** · ${date}`, '');
   lines.push('## Likely cause', '', '\\begingroup\\LARGE\\raggedright', '',
@@ -137,14 +140,31 @@ function buildReportMarkdown(submission, analysis) {
     lines.push('## Safety', '', '\\begingroup\\large\\raggedright', '', plain(brief.safety), '', '\\par\\endgroup', '');
   }
   lines.push('## First step', '', '\\begingroup\\Large\\raggedright', '',
-    plain(brief.next), '', '\\par\\endgroup', '');
-  lines.push('\\begingroup\\Large', '', '**[Repair costs](#costBreakdown)** · **[Shop questions](#shopInterrogation)** · **[Next steps](#nextStepsSummary)**', '', '\\par\\endgroup', '');
-  lines.push('AI second opinion. Confirm the findings with a qualified technician before approving work.', '');
+    plain(guide ? `Do test 1, ${guide.tests[0].name}, before you buy any parts.` : brief.next), '', '\\par\\endgroup', '');
+  lines.push('\\begingroup\\Large', '', '' + (guide
+    ? '**[Fix it yourself](#fix-it-yourself)** · **[If you take it to a shop](#shopInterrogation)**'
+    : '**[Repair costs](#costBreakdown)** · **[Shop questions](#shopInterrogation)** · **[Next steps](#nextStepsSummary)**'), '', '\\par\\endgroup', '');
+  lines.push(guide
+    ? 'Written by AI from what you told us. Nobody has inspected the machine.'
+    : 'AI second opinion. Confirm the findings with a qualified technician before approving work.', '');
   lines.push('## Report index', '', '\\reportindexstart', '');
-  for (const [key, title] of SECTION_ORDER) {
+  if (guide) lines.push('[Fix it yourself](#fix-it-yourself)  ');
+  for (const [key, title] of groups.flatMap(([, sections]) => sections)) {
     lines.push(`[${title}](#${key})  `);
   }
   lines.push('', '\\reportindexend', '', '\\clearpage', '');
+  if (guide) {
+    lines.push('# Fix it yourself {#fix-it-yourself}', '');
+    for (const { title, text = [], items = [], steps = [], after = [], link } of guideBlocks(guide)) {
+      lines.push('\\Needspace{9\\baselineskip}', '', `## ${plain(title)}`, '');
+      const labelled = (line) => plain(line).replace(/^([A-Z][a-z ]{3,16}):/, '**$1:**');
+      for (const line of text) lines.push(labelled(line), '');
+      if (items.length) lines.push(...items.map((item) => `- ${plain(item).replace(/^[^.]+\./, '**$&**')}`), '');
+      if (steps.length) lines.push(...steps.map((step, i) => `${i + 1}. ${plain(step)}`), '');
+      for (const line of after) lines.push(labelled(line), '');
+      if (link) lines.push(`[${link.label}](${link.url})`, '');
+    }
+  }
   lines.push('## Customer & equipment summary');
   lines.push('');
   // Single whiteglove caption (booktabs longtable). Do not also rely on the
@@ -158,8 +178,6 @@ function buildReportMarkdown(submission, analysis) {
   const rows = [
     fieldRow('Submission ID', id),
     fieldRow('Customer', submission?.full_name),
-    fieldRow('Email', submission?.email),
-    fieldRow('Phone', submission?.phone),
     fieldRow('Equipment type', submission?.equipment_type),
     fieldRow('Make / model / year', equip),
     fieldRow('Serial', submission?.serial_number),
@@ -227,9 +245,10 @@ function buildReportMarkdown(submission, analysis) {
   );
   lines.push('');
 
-  for (const [key, title] of SECTION_ORDER) {
+  for (const [heading, sections] of groups) for (const [key, title] of sections) {
     const content = analysis?.[key];
     if (key === 'shopInterrogation' || key === 'conversationScripting') lines.push('\\clearpage', '');
+    if (heading && key === sections[0][0]) lines.push(`# ${heading}`, '');
     lines.push('\\Needspace{7\\baselineskip}', '');
     lines.push(`## ${title} {#${key}}`);
     if (key === 'shopInterrogation') {

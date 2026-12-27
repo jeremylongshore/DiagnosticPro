@@ -1945,6 +1945,11 @@ async function saveGuide(job, payload, report) {
   logStructured({ phase: 'diyGuide', status: 'ok', reqId, submissionId, level: guide.level, dangers: guide.dangers });
 }
 
+function savedGuide(submissionId, payload) {
+  const row = db.prepare('SELECT plan, guide FROM analyses WHERE id = ?').get(submissionId);
+  return row?.guide ? guideView(JSON.parse(row.guide), JSON.parse(row.plan), payload) : null;
+}
+
 function toPhotoItem(derived) {
   return { label: derived.label || null, caption: derived.caption, ocr_text: derived.ocr_text || null };
 }
@@ -2412,7 +2417,8 @@ async function generatePDFReport(submissionId, analysis, payload) {
           ...analysis,
           ...parsedSections,
           recalls: recallLines(analysis?.records),
-          bulletins: bulletinLines(analysis?.records?.bulletins)
+          bulletins: bulletinLines(analysis?.records?.bulletins),
+          guide: savedGuide(submissionId, payload)
         };
 
         // Whiteglove-grade PDF (pandoc+LaTeX) with pdfkit fallback.

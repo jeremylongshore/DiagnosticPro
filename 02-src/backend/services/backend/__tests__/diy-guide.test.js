@@ -94,3 +94,47 @@ test('asks for the strict schema and passes on experience and tools', async () =
   expect(messages[1].content).not.toContain('x'.repeat(301));
   await expect(makeGuide({ complete: async () => 'Sorry', report: '', customer, plan })).rejects.toThrow();
 });
+
+describe('the PDF', () => {
+  const { buildReportMarkdown } = require('../reportWhiteglove.js');
+  const { generateDiagnosticProPDF } = require('../reportPdfProduction.js');
+  const { SECTIONS } = require('../reportSections.js');
+  const submission = { id: 'diag_1_a', year: '2016', make: 'Honda', model: 'Accord', full_name: 'Pat Private', email: 'pat@mail.test', phone: '555-0100' };
+  const sections = Object.fromEntries(SECTIONS.map(({ key }) => [key, `Body of ${key}.`]));
+  const guide = guideView(check({ dangers: ['fuel'] }), plan, submission);
+
+  test('puts the guide after page one and the shop sections last', () => {
+    const md = buildReportMarkdown(submission, { ...sections, guide });
+    const order = ['Do test 1, Coil swap test', '# Fix it yourself', 'Read these warnings first', '## Test 1: Coil swap test', '**When to stop:** You smell burning', 'if the tests point to it: Replace the coil', 'Body of nextStepsSummary', '# If you take it to a shop', 'Body of shopInterrogation', 'Body of negotiationTactics'];
+    const at = order.map((words) => md.indexOf(words));
+    expect(at).not.toContain(-1);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    for (const { key } of SECTIONS) expect(md).toContain(`{#${key}}`);
+  });
+
+  test('stays the same for other orders, and never prints the owner’s email or phone', () => {
+    const md = buildReportMarkdown(submission, sections);
+    expect(md).not.toMatch(/Fix it yourself|If you take it to a shop/);
+    expect(md.indexOf('## 4. Questions For Your Shop')).toBeLessThan(md.indexOf('## 6. Cost Breakdown'));
+    for (const text of [md, buildReportMarkdown(submission, { ...sections, guide })]) expect(text).not.toMatch(/mail\.test|555-0100/);
+  });
+
+  test('the backup renderer prints the guide too', async () => {
+    const fs = require('fs');
+    const dir = fs.mkdtempSync(require('path').join(require('os').tmpdir(), 'dpro-diy-'));
+    process.env.PDF_ENGINE = 'pdfkit';
+    try {
+      const text = async (analysis) => {
+        const file = `${dir}/r.pdf`;
+        await generateDiagnosticProPDF(submission, analysis, file);
+        return require('child_process').execFileSync('pdftotext', ['-layout', file, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
+      };
+      const shown = await text({ ...sections, guide });
+      for (const words of ['Fix It Yourself', 'Fuel vapor can catch fire', 'Step 2. Swap coil 1 and 2.', 'If you take it to a shop']) expect(shown).toContain(words);
+      expect(await text(sections)).not.toContain('Fix It Yourself');
+    } finally {
+      delete process.env.PDF_ENGINE;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -120,9 +120,42 @@ function guideView(guide, plan, payload) {
   const machine = [payload.year, payload.make, payload.model].filter((v) => v && !/^(unknown|other|n\/a)$/i.test(v)).join(' ');
   return {
     level: guide.level, levelWhy: guide.levelWhy, warnings: warningsFor(guide.dangers),
-    tests: guide.tests.map((test, i) => ({ ...test, videos: videoSearch(`${machine} ${plan.tests[i]?.name || ''}`) })),
+    tests: guide.tests.map((test, i) => ({ name: plan.tests[i]?.name || '', ...test, videos: videoSearch(`${machine} ${plan.tests[i]?.name || ''}`) })),
     job: { ...guide.job, videos: videoSearch(`${machine} ${guide.job.name}`) },
   };
 }
 
-module.exports = { GUIDE_SCHEMA, checkGuide, makeGuide, guideView };
+const LEVEL_NAMES = { good_first_job: 'A good first job', needs_experience: 'Needs some experience', use_a_professional: 'Better left to a professional' };
+// These sections talk to a shop's customer. A do-it-yourself PDF puts them last.
+const SHOP_SECTIONS = ['shopInterrogation', 'conversationScripting', 'costBreakdown', 'ripoffDetection', 'authorizationGuide', 'negotiationTactics'];
+
+/** A guide view as plain blocks, so both PDF renderers say the same thing in the same order. */
+function guideBlocks({ level, levelWhy, warnings, tests, job }) {
+  const words = (label, items) => (items.length ? [`${label}: ${items.join('; ')}.`] : []);
+  return [
+    { title: `Can you do this yourself? ${LEVEL_NAMES[level]}`, text: [levelWhy] },
+    ...(warnings.length ? [{ title: 'Read these warnings first', items: warnings.map((w) => `${w.title}. ${w.text}`) }] : []),
+    ...tests.map((t, i) => ({
+      title: `Test ${i + 1}: ${t.name}`, text: words('You need', t.tools), steps: t.steps,
+      after: [`Good result: ${t.good}`, `Bad result: ${t.bad}`, `When to stop: ${t.stop}`],
+      link: { label: 'Search YouTube for this test', url: t.videos },
+    })),
+    {
+      title: `The repair, if the tests point to it: ${job.name}`,
+      text: ['These are the main stages. Get the exact steps and figures from the service manual for your machine.',
+        ...(job.hours ? [`Allow ${job.hours[0] === job.hours[1] ? job.hours[0] : job.hours.join(' to ')} hours the first time.`] : []), ...words('Tools', job.tools)],
+      steps: job.stages, after: [...words('Parts', job.parts), ...words('Look up first', job.lookUp)],
+      link: { label: 'Search YouTube for this repair', url: job.videos },
+    },
+    { title: 'About this guide', text: ['AI wrote these steps from what you told us. Nobody has inspected the machine and no technician has checked the steps. We have not checked the videos.'] },
+  ];
+}
+
+/** The report's sections in reading order, as [heading or null, sections]. */
+function sectionGroups(order, guide) {
+  if (!guide) return [[null, order]];
+  const named = order.map(([key, title]) => [key, title.replace(/^\d+\. /, '')]);
+  return [[null, named.filter(([key]) => !SHOP_SECTIONS.includes(key))], ['If you take it to a shop', named.filter(([key]) => SHOP_SECTIONS.includes(key))]];
+}
+
+module.exports = { GUIDE_SCHEMA, checkGuide, makeGuide, guideView, guideBlocks, sectionGroups };
