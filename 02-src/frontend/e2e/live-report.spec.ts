@@ -51,6 +51,65 @@ test('what the shop sees has the tests and no prices', async ({ page }) => {
   expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
 });
 
+const diy = {
+  ...sample,
+  guide: {
+    level: 'needs_experience',
+    levelWhy: 'For a first repair, the hardest part is keeping the loaded suspension under control while you separate the joint. Your floor jack alone can’t support the truck safely, so plan on rated stands.',
+    warnings: [
+      { key: 'fuel', title: 'Fuel', text: 'Fuel vapor can catch fire from a spark you never see.' },
+      { key: 'raised', title: 'Working under a raised machine', text: 'Never get under anything held up only by a jack.' },
+    ],
+    tests: sample.plan.tests.map((t: { name: string }, i: number) => ({
+      tools: ['Socket set', 'Flashlight'], steps: [`Turn the engine off (${i}).`, 'Swap the two coils.'], good: 'The fault moves.', bad: 'The fault stays.',
+      stop: 'You smell fuel.', videos: `https://www.youtube.com/results?search_query=${i}`,
+    })),
+    job: { name: 'Replace the coil', stages: ['Unplug the old coil.', 'Fit the new coil.'], tools: ['Ratchet'], parts: ['Coil, matched by VIN'], hours: [1, 2], lookUp: ['Coil bolt torque'], videos: 'https://www.youtube.com/results?search_query=job' },
+  },
+};
+
+test('a do-it-yourself report shows whether you can do it and the first test without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, diy);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(sample.plan.causes[0].name);
+  await expect(page.getByText('Needs some experience.')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.next-test')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#test-1')).toContainText('Swap the two coils.');
+  await expect(page.locator('#test-1').getByRole('link', { name: 'Search YouTube for this test' })).toHaveAttribute('href', 'https://www.youtube.com/results?search_query=0');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  if (process.env.SHOTS) {
+    await page.screenshot({ path: `${process.env.SHOTS}/diy-390-top.png` });
+    await page.getByLabel(/I’ve read these warnings/).check();
+    await page.screenshot({ path: `${process.env.SHOTS}/diy-390.png`, fullPage: true });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({ path: `${process.env.SHOTS}/diy-1440.png`, fullPage: true });
+  }
+});
+
+test('the repair stays closed until the warnings are ticked, and shop advice is folded away', async ({ page }) => {
+  await open(page, diy);
+  const job = page.getByRole('region', { name: 'The repair, if the tests point to it' });
+  await expect(job).toContainText('Never get under anything held up only by a jack.');
+  await expect(job.getByText('Replace the coil')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Read the safety warnings before you start' }).click();
+  await expect(page.locator('#warnings')).toBeInViewport();
+  await job.getByLabel(/I’ve read these warnings/).focus();
+  await page.keyboard.press('Space');
+  await expect(job.getByText('Fit the new coil.')).toBeVisible();
+  await expect(job).toContainText('Allow 1 to 2 hours the first time.');
+  await expect(page.getByRole('button', { name: 'Show the shop' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'What to tell the shop' })).toBeHidden();
+  await page.getByText('If you take it to a shop').click();
+  await expect(page.getByRole('heading', { name: 'What to tell the shop' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].target}`)).toEqual([]);
+});
+
+test('a safe repair needs no tick', async ({ page }) => {
+  await open(page, { ...diy, guide: { ...diy.guide, warnings: [] } });
+  await expect(page.getByText('Fit the new coil.')).toBeVisible();
+  await expect(page.getByLabel(/I’ve read these warnings/)).toHaveCount(0);
+});
+
 test('a report without a plan still opens', async ({ page }) => {
   await open(page, { ...sample, plan: null });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(sample.brief.cause);
