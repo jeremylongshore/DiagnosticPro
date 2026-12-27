@@ -147,3 +147,15 @@ test('a bad email address is refused beside the field, in view on a phone', asyn
   await expect(page.locator('#email-problem')).toBeInViewport();
   await expect(page.locator('#email')).toBeFocused();
 });
+
+test('no pay button appears while reports cannot be written', async ({ page }) => {
+  await page.route('**/saveSubmission', (route) => route.fulfill({ status: 503, json: { code: 'REPORTS_PAUSED' } }));
+  await page.goto('/');
+  await page.locator('.equipment-choice').first().click();
+  await page.locator('#description').fill('Grinds when starting');
+  await page.locator('#full-name').fill('Test Person');
+  await page.locator('#email').fill('test@example.com');
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  await expect(page.getByText("we've paused payment").first()).toBeVisible();
+  await expect(page.locator('stripe-buy-button')).toHaveCount(0);
+});

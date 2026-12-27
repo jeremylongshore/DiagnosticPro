@@ -238,11 +238,17 @@ so. The customer can also have it read before payment (`quoteLines.js`); that co
 about a cent a page, so `quoteReadLimiters` caps it per visitor and site-wide, and
 the text is kept so payment does not read it again. Confirmed lines are
 `payload.quoteLines`; what we read is `payload.quoteRead`. `priceBasis.js` marks every
-price the customer did not give us as "est." after the AI replies. The report prompt gets
+price the customer did not give us as "est." after the AI replies, and
+`withOneConfidence` (`reportBrief.js`) makes section 1 repeat the ranked list's top
+percentage. The report prompt gets
 the lines only when they differ from the page (`forReport`), because repeating
 them did not help the report. `savePlan` always gets them and judges exactly those.
 The evidence token is scoped to a submission,
 hashed at rest, and mutations are rejected after payment.
+
+`/saveSubmission` answers 503 `REPORTS_PAUSED` while the AI account is out of credit or
+locked out (`aiCheck.js`), so no pay button appears. A timeout or rate limit does not
+pause orders. `scripts/order-alerts.js` tells the owner once a day.
 
 A report opens only with its key (`reportLinks.js`). `/checkout/session` returns
 the key for a paid session, and customers keep it as `/report/<id>#<key>`. For a
@@ -252,7 +258,9 @@ closes the old one.
 The free first look has two halves. `firstLook.ts` in the browser holds the
 safety and test rules, so a limit or outage never hides a warning. `firstLook.js`
 on the server answers recalls and code titles (`codeTitles.json`, from OBDex,
-CC0, kept only where a second list agrees). No AI call is involved.
+CC0, kept only where a second list agrees) and truck SPN names (`spnNames.json`, our
+wording, kept only where documents from two makers agree). `*.json` is git-ignored, so
+add new data files with `git add -f`. No AI call is involved.
 
 Order emails (`emails.js`) are rows in `emails`, written in the same transaction
 as the payment, the finished report or the refund, then sent over SMTP and

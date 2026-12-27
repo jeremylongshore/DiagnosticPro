@@ -46,7 +46,8 @@ const { codeMeanings, cleanInput, spnRule, spnSummary } = require('./firstLook.j
 const { MAX_LINES, cleanQuote, readQuote, forReport } = require('./quoteLines.js');
 const { lookUp, recallSummary, vinNote, recallLines, recallUrl, matchRecalls, withoutUnlistedRecalls, startRecallUpdates, startBulletinUpdates } = require('./officialRecords.js');
 const { lookUpBulletins, bulletinSummary, bulletinLines, bulletinView, withoutUnlistedBulletins } = require('./serviceBulletins.js');
-const { reportBrief } = require('./reportBrief.js');
+const { createAiCheck, smallestCall } = require('./aiCheck.js');
+const { reportBrief, withOneConfidence } = require('./reportBrief.js');
 const { enqueueJob, ownsJob, createWorker } = require('./jobs.js');
 const { oweRefund, createRefunder } = require('./refunds.js');
 const { queueEmail, mailTransport, createMailer } = require('./emails.js');
@@ -716,6 +717,11 @@ app.post('/saveSubmission', submissionLimiter, async (req, res) => {
         code: 'VALIDATION_ERROR',
         details: validationErrors
       });
+    }
+
+    // The pay button appears only for a saved order.
+    if (await aiProblem()) {
+      return res.status(503).json({ error: 'Reports are paused right now, so we are not taking payment.', code: 'REPORTS_PAUSED' });
     }
 
     // Generate submission ID
@@ -1874,6 +1880,11 @@ function savedRecords(submissionId) {
   return stored ? JSON.parse(stored) : null;
 }
 
+const aiProblem = createAiCheck({
+  probe: () => (llmConfig().apiKey ? smallestCall(llmConfig()) : null),
+  onChange: (reason) => logStructured({ phase: 'aiCheck', status: reason ? 'error' : 'ok', error: reason ? { code: 'AI_ACCOUNT', message: reason } : undefined })
+});
+
 /** A schema-bound AI call for the small steps around a report. */
 function shortCompletion({ maxTokens, timeout }) {
   const { apiKey, baseURL, model } = llmConfig();
@@ -2305,8 +2316,8 @@ Return your response as a comprehensive diagnostic report following this structu
 
   // Return the full analysis text for PDF generation (exact same shape as before)
   return {
-    fullAnalysis: withPriceBasis(withoutUnlistedBulletins(
-      withoutUnlistedRecalls(withoutUncheckedLinks(text, [spnSummary(customerDataBlock), recallSummary(opts.records), bulletinSummary(opts.records?.bulletins)]), opts.records, customerDataBlock),
+    fullAnalysis: withPriceBasis(withoutUnlistedBulletins(withOneConfidence(
+      withoutUnlistedRecalls(withoutUncheckedLinks(text, [spnSummary(customerDataBlock), recallSummary(opts.records), bulletinSummary(opts.records?.bulletins)]), opts.records, customerDataBlock)),
       opts.records?.bulletins, customerDataBlock), givenPrices(customerDataBlock, payload)),
     summary: "Comprehensive 15-section diagnostic analysis completed",
     confidence: 0.92,

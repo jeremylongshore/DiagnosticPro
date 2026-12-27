@@ -36,6 +36,7 @@ async function order({ pages = 1 } = {}) {
   const ip = `203.0.113.${++visitor}`;
   const { body } = await request(app).post('/saveSubmission').set('X-Forwarded-For', ip)
     .send({ payload: { equipmentType: 'automotive', make: 'Ford', model: 'F-150', symptoms: 'Grinding when I brake.' } });
+  mockCreate.mockClear(); // the credit check before saving
   const call = (method, url) => request(app)[method](`/evidence/${body.submissionId}${url}`).set('X-Forwarded-For', ip).set('x-evidence-token', body.evidenceToken);
   const ids = [];
   for (let i = 0; i < pages; i += 1) {

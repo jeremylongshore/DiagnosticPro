@@ -62,7 +62,7 @@ const named = (spn) => `SPN ${spn}: ${SPN_NAMES[spn].name}`;
 function spnRule(text) {
   const spns = checkedSpns(text);
   if (!spns.length) return '';
-  return ` Checked names for the reported codes, from the documents of at least two makers: ${spns.map(named).join('; ')}. Use these names as what the codes mean. If the customer, the shop or a document gives one of these codes a different name, say so in PRIMARY DIAGNOSIS, name both parts, and make confirming the exact code and part the first check before any part is bought. Do not say the shop is dishonest; a label can be a simple mix-up. If the names agree, do not mention this check. A code names a circuit or reading; it does not prove that part failed.`;
+  return ` Checked names for the reported codes, from the documents of at least two makers: ${spns.map(named).join('; ')}. Use these names as what the codes mean. If the customer, the shop or a document gives one of these codes a different name, say so in PRIMARY DIAGNOSIS, name both parts, and make confirming the exact code and part the first check before any part is bought. Do not say the shop is dishonest; a label can be a simple mix-up. If nobody gave a different name, write the report exactly as if this note were not here: do not discuss the code's name, compare names or mention checking. A code names a circuit or reading; it does not prove that part failed.`;
 }
 
 /** For the report's sources section. */

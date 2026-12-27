@@ -22,8 +22,18 @@ test('known codes get their title and others say they were not checked', () => {
   expect(codeMeanings('p0301')).toEqual([{ code: 'P0301', meaning: 'Cylinder 1 Misfire Detected', verified: true }]);
   expect(codeMeanings('P1345')[0].meaning).toMatch(/maker defines/);
   expect(codeMeanings('P2FFF')[0].meaning).toMatch(/^Not verified/);
-  expect(codeMeanings('SPN 3216 FMI 4')[0].meaning).toMatch(/voltage too low.*Ask the shop which/);
-  expect(codeMeanings('SPN 3216 FMI 28')[0]).toMatchObject({ verified: false });
+});
+
+test('truck codes name the part only when two makers agree on it', () => {
+  expect(codeMeanings('SPN 3216 FMI 4, spn 3226/FMI 13')).toEqual([
+    { code: 'SPN 3216 FMI 4', meaning: 'Inlet NOx sensor, in the exhaust before the SCR catalyst. How it failed: voltage too low.', verified: true },
+    { code: 'SPN 3226 FMI 13', meaning: 'Outlet NOx sensor, in the exhaust after the SCR catalyst. How it failed: out of calibration.', verified: true },
+  ]);
+  expect(codeMeanings('SPN 100')[0]).toEqual({ code: 'SPN 100', meaning: 'Engine oil pressure.', verified: true });
+  expect(codeMeanings('SPN 520198 FMI 7')[0].meaning).toMatch(/^How it failed: .*Ask the shop which/);
+  expect(codeMeanings('SPN 520198')[0]).toMatchObject({ verified: false });
+  const names = require('../spnNames.json');
+  expect(Object.values(names).every(({ name, makers }) => name && new Set(makers).size >= 2)).toBe(true);
 });
 
 test('model names in a sentence are not read as codes', () => {
@@ -71,4 +81,25 @@ test('one visitor is limited by the minute and by the day, and others are not', 
   expect(answered).toBe(60);
   expect((await look('10.1.0.3')).body.code).toBe('RATE_LIMITED');
   expect((await look('10.1.0.4')).status).toBe(200);
+});
+
+describe('checked truck code names in the paid report', () => {
+  const { spnRule, spnSummary } = require('../firstLook.js');
+
+  test('a reported code brings its checked name, whatever the shop calls it', () => {
+    const rule = spnRule('SPN 3216 FMI 4 (aftertreatment 1 outlet NOx sensor)');
+    expect(rule).toMatch(/SPN 3216: [^;.]*inlet/i);
+    expect(rule).toContain('confirming the exact code and part the first check');
+    expect(spnSummary('spn 3216 fmi 4')).toMatch(/SPN 3216/);
+  });
+
+  test('a code we have not checked, or no code, changes nothing', () => {
+    for (const text of ['', 'Grinds when starting', 'SPN 999999 FMI 2', 'P0301']) {
+      expect([spnRule(text), spnSummary(text)]).toEqual(['', '']);
+    }
+  });
+
+  test('the same code twice is named once', () => {
+    expect(spnRule('SPN 102 FMI 18 and SPN 102 FMI 4').match(/SPN 102:/g)).toHaveLength(1);
+  });
 });
