@@ -15,7 +15,7 @@
 const WARNINGS = {
   brakes: {
     title: 'Brakes',
-    text: 'A mistake here can leave you unable to stop. If you are unsure of any step, have the machine towed to a shop. When you finish, pump the pedal or lever until it is firm, then test at walking speed, away from people and traffic. If it feels spongy, sinks or is unusually hard to press, do not drive. On air brakes, never open a spring brake chamber. The spring inside can kill.',
+    text: 'A mistake here can leave you unable to stop. If you are unsure of any step, have the machine towed to a shop. Use only the brake fluid named on the reservoir cap or in the manual. Keep it off the pads, discs and tires, and replace any pad it soaks. When you finish, pump the pedal or lever until it is firm, then test at walking speed, away from people and traffic. If it feels spongy, sinks or is unusually hard to press, do not drive. On air brakes, never open a spring brake chamber. The spring inside can kill.',
     words: /\b(?:brak(?:e|es|ing)|calipers?|master cylinder|abs (?:module|pump|sensor))\b/i,
     not: /\b(?:parking|engine|exhaust|jake) brakes?\b|\bbrakes? (?:cleaner|pedal|lights?|light switch|warning|or steering warning)\b|\bbrake (?:set|applied)(?=[.,;)\"]| and\b)|\b(?:set|apply|press|hold|release) the brakes?(?=[.,;)\"]| and\b)/gi,
   },

@@ -1935,14 +1935,14 @@ async function saveGuide(job, payload, report) {
   if (saved?.guide) return;
   if (!saved?.plan) throw new Error('The do-it-yourself guide needs a plan');
   const guide = await makeGuide({
-    complete: shortCompletion({ maxTokens: 6000, timeout: 90_000 }), report, plan: JSON.parse(saved.plan),
+    complete: shortCompletion({ maxTokens: 9000, timeout: 120_000 }), report, plan: JSON.parse(saved.plan),
     customer: customerDetails(submissionId, payload), equipmentType: payload.equipmentType,
     experience: payload.diyExperience, tools: payload.diyTools
   });
   if (!guide) throw new Error('The do-it-yourself guide did not pass its checks');
   if (!ownsJob(db, job)) throw new Error('Another attempt took over this report');
   db.prepare('UPDATE analyses SET guide = ? WHERE id = ?').run(JSON.stringify(guide), submissionId);
-  logStructured({ phase: 'diyGuide', status: 'ok', reqId, submissionId, level: guide.level, dangers: guide.dangers });
+  logStructured({ phase: 'diyGuide', status: 'ok', reqId, submissionId, level: guide.level, dangers: guide.dangers, fixed: guide.fixed });
 }
 
 function savedGuide(submissionId, payload) {
