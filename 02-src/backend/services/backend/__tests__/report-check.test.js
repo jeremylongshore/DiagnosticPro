@@ -24,6 +24,15 @@ describe('report check', () => {
     expect(run({ machine: [{ ...machine[0], value: 'air' }] }, { facts }).findings).toEqual([]);
   });
 
+  test.each([
+    ['Generac', 'Protector Series', 'liquid'], ['Generac', 'RG04845ANAX', 'liquid'], ['Generac', 'G0070421', 'air'], ['Generac', 'g007043-10', 'air'],
+    ['Kohler', 'RCA Series', 'air'], ['Honda', 'EU3000iS', 'air'],
+    // Generac has sold both kinds as Guardian, so the name alone proves nothing.
+    ['Generac', 'Guardian Series', undefined], ['Kohler', '20RCLA', undefined], ['Honda', '', undefined], ['Honda', undefined, undefined],
+  ])('%s %s is cooled by: %s', (make, model, cooling) => {
+    expect(knownFacts({ equipmentType: 'generator', make, model }).cooling?.value[0]).toBe(cooling);
+  });
+
   test('reads a two-word fuel the same way on both sides', () => {
     const machine = [{ fact: 'fuel', value: 'natural_gas', quote: 'Your unit burns propane' }];
     expect(run({ machine }, { facts: { fuel: { value: ['natural_gas'], source: 'x' } } }).findings).toEqual([]);
