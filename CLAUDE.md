@@ -342,7 +342,9 @@ submissions and must use the test target and test credentials.
 ## Funnel
 
 Visitors and the `form-start` event are in Umami. Everything after that is counted
-from the database, without our own test orders:
+from the database, without our own test orders. `ai_cost` is what the AI cost per
+order and per step, from the token counts each call returned (`aiUsage.js`; add a
+price there when `LLM_MODEL` changes). It includes our own test orders:
 `docker exec diagnosticpro-backend node scripts/customer-ops.js 30`.
 
 ## Security invariants

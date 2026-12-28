@@ -11,8 +11,6 @@ const PDFDocument = require('pdfkit');
 const { generateDiagnosticProPDF } = require('./reportPdfProduction.js');
 // Secrets from the process env (materialized from SOPS at deploy time; no GCP)
 const { loadSecrets } = require('./config/secrets.js');
-// OpenAI-compatible client. Default provider is OpenAI gpt-4o; Groq/Ollama/any /v1 via env.
-const OpenAI = require('openai');
 
 // Self-hosted SQLite (replaces Firestore)
 const { getDb } = require('./db');
@@ -44,6 +42,7 @@ const { withoutUncheckedLinks, parseFullAnalysis, missingSections } = require('.
 const { makePlan } = require('./reportPlan.js');
 const { makeUpdate, cleanResult, savedUpdates, reserveUpdate, settleUpdate, updatesView } = require('./reportUpdate.js');
 const { makeGuide, guideView } = require('./diyGuide.js');
+const { aiClient } = require('./aiUsage.js');
 const { codeMeanings, cleanInput, spnRule, spnSummary } = require('./firstLook.js');
 const { MAX_LINES, cleanQuote, readQuote, forReport } = require('./quoteLines.js');
 const { lookUp, recallSummary, vinNote, recallLines, recallUrl, matchRecalls, withoutUnlistedRecalls, startRecallUpdates, startBulletinUpdates } = require('./officialRecords.js');
@@ -613,14 +612,14 @@ app.post('/evidence/:submissionId/quote/read', evidenceLimiter, (req, res, next)
     if (waiting.length) {
       const cfg = resolveVisionConfig();
       const { transcribe } = makeVisionProvider({
-        openai: new OpenAI({ apiKey: cfg.apiKey, baseURL: cfg.baseURL, timeout: 45_000, maxRetries: 1 }), modelName: cfg.modelName
+        openai: aiClient({ apiKey: cfg.apiKey, baseURL: cfg.baseURL, timeout: 45_000, maxRetries: 1 }, { db, submissionId, step: 'quotePhoto' }), modelName: cfg.modelName
       });
       // Kept with the page, so the paid report does not read it a second time.
       applyVisionResults({ results: await transcribeDocuments({ rows: waiting, readFile: evidenceFileReader(), transcribe, log: (e) => log({ status: 'warn', ...e }) }), db });
     }
     const pages = db.prepare("SELECT status, derived_json FROM evidence WHERE submission_id = ? AND kind = 'work_order' AND status != 'deleted' ORDER BY created_at ASC").all(submissionId);
     const texts = pages.filter((p) => p.status === 'ready').map((p) => JSON.parse(p.derived_json || '{}').text).filter(Boolean);
-    const quote = await readQuote(texts, shortCompletion({ maxTokens: 3000, timeout: 30_000 }));
+    const quote = await readQuote(texts, shortCompletion({ submissionId, step: 'quoteRead', maxTokens: 3000, timeout: 30_000 }));
     saveInOrder(submissionId, 'quoteRead', quote);
     const unread = pages.length - texts.length;
     log({ status: quote ? 'ok' : 'no_lines', pages: pages.length, unread, lines: quote?.lines.length || 0 });
@@ -1216,7 +1215,7 @@ app.post('/reports/update', updateLimiter, async (req, res) => {
     const past = savedUpdates(db, submissionId);
     const before = past.at(-1)?.causes ?? plan.causes;
     const input = {
-      complete: shortCompletion({ maxTokens: 4000, timeout: 40_000 }), report: row.full_analysis, plan, before, results: [...past, result],
+      complete: shortCompletion({ submissionId, step: 'update', maxTokens: 4000, timeout: 40_000 }), report: row.full_analysis, plan, before, results: [...past, result],
       customer: customerDetails(submissionId, JSON.parse(row.payload || '{}'))
     };
     answer = await makeUpdate(input) ?? await makeUpdate(input);
@@ -1757,7 +1756,7 @@ async function processAnalysis(job, payload) {
       const visionCfg = resolveVisionConfig();
       if (visionCfg.apiKey) {
         const readFile = evidenceFileReader();
-        const providerClient = new OpenAI({ apiKey: visionCfg.apiKey, baseURL: visionCfg.baseURL });
+        const providerClient = aiClient({ apiKey: visionCfg.apiKey, baseURL: visionCfg.baseURL }, { db, submissionId, step: 'photo' });
         const provider = makeVisionProvider({ openai: providerClient, modelName: visionCfg.modelName });
         const results = await describeImages({
           rows: visionRows,
@@ -1807,7 +1806,7 @@ async function processAnalysis(job, payload) {
     try {
       const cfg = resolveVisionConfig();
       const { transcribe } = makeVisionProvider({
-        openai: new OpenAI({ apiKey: cfg.apiKey, baseURL: cfg.baseURL }), modelName: cfg.modelName
+        openai: aiClient({ apiKey: cfg.apiKey, baseURL: cfg.baseURL }, { db, submissionId, step: 'documentPhoto' }), modelName: cfg.modelName
       });
       const results = await transcribeDocuments({
         rows: pages,
@@ -1887,6 +1886,7 @@ async function processAnalysis(job, payload) {
   // Call the LLM (OpenAI gpt-4o via the OpenAI-compatible client). Evidence
   // flows into CUSTOMER_DATA_BLOCK through explicit provenance blocks.
   const analysis = await callLLM(forReport(payload, documentItems), {
+    submissionId,
     photoItems,
     documentItems,
     records,
@@ -1917,7 +1917,7 @@ async function trialCheck({ submission_id: submissionId, req_id: reqId }, payloa
     const row = db.prepare('SELECT plan, checks FROM analyses WHERE id = ?').get(submissionId);
     if (row?.checks) return;
     const result = await checkReport({
-      complete: shortCompletion({ maxTokens: 8000, timeout: 120_000 }), report, payload,
+      complete: shortCompletion({ submissionId, step: 'check', maxTokens: 8000, timeout: 120_000 }), report, payload,
       customer: customerDetails(submissionId, payload), records: savedRecords(submissionId), plan: row?.plan ? JSON.parse(row.plan) : null
     });
     db.prepare('UPDATE analyses SET checks = ? WHERE id = ?').run(JSON.stringify({ ...result, model: llmConfig().model, at: new Date().toISOString() }), submissionId);
@@ -1933,7 +1933,7 @@ async function findRecords({ submission_id: submissionId, req_id: reqId }, paylo
   const log = (e) => logStructured({ reqId, submissionId, ...e });
   const records = await lookUp(payload, { log });
   const problem = [payload.problemDescription, payload.symptoms, payload.errorCodes].flat().filter(Boolean).join('\n');
-  const complete = shortCompletion({ maxTokens: 2000, timeout: 20_000 });
+  const complete = shortCompletion({ submissionId, step: 'records', maxTokens: 2000, timeout: 20_000 });
   [records.related, records.bulletins] = await Promise.all([
     matchRecalls(records, problem, complete).catch((err) => {
       log({ phase: 'recallMatch', status: 'skipped', error: { message: err?.message || String(err) } });
@@ -1958,9 +1958,9 @@ const aiProblem = createAiCheck({
 });
 
 /** A schema-bound AI call for the small steps around a report. */
-function shortCompletion({ maxTokens, timeout }) {
+function shortCompletion({ submissionId, step, maxTokens, timeout }) {
   const { apiKey, baseURL, model } = llmConfig();
-  const openai = new OpenAI({ apiKey, baseURL });
+  const openai = aiClient({ apiKey, baseURL }, { db, submissionId, step });
   return async (messages, responseFormat) => {
     const chat = await createChatCompletionAdaptive(openai,
       { model, messages, responseFormat, maxTokens, temperature: 0 }, { timeout, maxRetries: 1 });
@@ -1984,7 +1984,7 @@ async function savePlan(job, payload, report) {
   if (db.prepare('SELECT plan FROM analyses WHERE id = ?').get(submissionId)?.plan) return;
   try {
     const customer = customerDetails(submissionId, payload);
-    const plan = await makePlan({ complete: shortCompletion({ maxTokens: 6000, timeout: 60_000 }), report, customer, quotedTotal: payload.shopQuoteAmount, quoteLines: payload.quoteLines });
+    const plan = await makePlan({ complete: shortCompletion({ submissionId, step: 'plan', maxTokens: 6000, timeout: 60_000 }), report, customer, quotedTotal: payload.shopQuoteAmount, quoteLines: payload.quoteLines });
     if (!plan) throw new Error('The plan did not pass its checks');
     if (ownsJob(db, job)) db.prepare('UPDATE analyses SET plan = ? WHERE id = ?').run(JSON.stringify(plan), submissionId);
     logStructured({ phase: 'reportPlan', status: 'ok', reqId, submissionId, tests: plan.tests.length, quoteLines: plan.quote.length });
@@ -2002,7 +2002,7 @@ async function saveGuide(job, payload, report) {
   if (saved?.guide) return;
   if (!saved?.plan) throw new Error('The do-it-yourself guide needs a plan');
   const guide = await makeGuide({
-    complete: shortCompletion({ maxTokens: 6000, timeout: 90_000 }), report, plan: JSON.parse(saved.plan),
+    complete: shortCompletion({ submissionId, step: 'guide', maxTokens: 6000, timeout: 90_000 }), report, plan: JSON.parse(saved.plan),
     customer: customerDetails(submissionId, payload), equipmentType: payload.equipmentType,
     experience: payload.diyExperience, tools: payload.diyTools
   });
@@ -2228,6 +2228,7 @@ async function createChatCompletionAdaptive(openai, { model, messages, maxTokens
 // Keeps the exact same 15-section prompt contract and return shape.
 // opts.photoItems: optional derived vision captions fused into CUSTOMER_DATA_BLOCK.
 // opts.documentItems: optional bounded extracted text fused as untrusted evidence.
+// opts.submissionId: the order this call is counted against (aiUsage.js).
 function llmConfig() {
   return {
     apiKey: process.env.LLM_API_KEY || secrets.LLM_API_KEY ||
@@ -2255,7 +2256,7 @@ async function callLLM(payload, opts = {}) {
     throw new Error('No LLM_API_KEY (or DEEPSEEK_API_KEY) configured. Set via env or SOPS secrets for self-hosted / VPS deployment.');
   }
 
-  const openai = new OpenAI({ apiKey, baseURL });
+  const openai = aiClient({ apiKey, baseURL }, { db, submissionId: opts.submissionId, step: 'report' });
 
   // DiagnosticPro Proprietary 15-Section Analysis Framework v2.0
   const equipmentContext = getEquipmentPromptContext(payload.equipmentType, payload);

@@ -1,5 +1,6 @@
 // Run inside the backend container. Avoid exposing report URLs, tokens or contact lists.
 const Database = require('better-sqlite3');
+const { aiCosts } = require('../aiUsage.js');
 
 function snapshot(db, days, email = '') {
   const cohort = `WITH orders AS (
@@ -49,7 +50,7 @@ if (require.main === module) {
   const days = Number(process.argv[2] || 30);
   if (!Number.isInteger(days) || days < 1 || !process.env.DB_PATH) throw Error('Set DB_PATH and supply positive whole days');
   const db = new Database(process.env.DB_PATH, { readonly: true, fileMustExist: true });
-  console.log(JSON.stringify({ funnel: funnel(db, days), ...snapshot(db, days, (process.env.SUPPORT_EMAIL || '').trim().toLowerCase()) }, null, 2));
+  console.log(JSON.stringify({ funnel: funnel(db, days), ai_cost: aiCosts(db, days), ...snapshot(db, days, (process.env.SUPPORT_EMAIL || '').trim().toLowerCase()) }, null, 2));
   db.close();
 }
 module.exports = { snapshot, funnel };
