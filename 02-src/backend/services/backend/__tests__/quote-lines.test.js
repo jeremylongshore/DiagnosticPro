@@ -78,6 +78,13 @@ test('reads the page when asked, confirms nothing, and does not read it twice', 
   expect(mockCreate.mock.calls.filter(([body]) => !body.response_format)).toHaveLength(1);
 });
 
+test('reading a quote before payment is counted against that order', async () => {
+  mockCreate.mockImplementation(async (body) => ({ ...reply(body.response_format ? JSON.stringify(READ) : PAGE), usage: { prompt_tokens: 10, completion_tokens: 5 } }));
+  const o = await order();
+  await o.call('post', '/quote/read');
+  expect(db.prepare('SELECT step FROM ai_usage WHERE submission_id = ? ORDER BY id').all(o.id).map((r) => r.step)).toEqual(['quotePhoto', 'quoteRead']);
+});
+
 test('a page that cannot be read is counted, and an AI failure is said plainly', async () => {
   const o = await order({ pages: 2 });
   mockCreate.mockImplementationOnce(async () => reply('NO_TEXT'));

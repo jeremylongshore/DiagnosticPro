@@ -131,6 +131,18 @@ function initSchema(db) {
       PRIMARY KEY (submission_id, n)
     );
 
+    -- Token counts for each AI call made for an order (aiUsage.js)
+    CREATE TABLE IF NOT EXISTS ai_usage (
+      id INTEGER PRIMARY KEY,
+      submission_id TEXT NOT NULL,
+      step TEXT NOT NULL,           -- report | plan | guide | records | check | ...
+      model TEXT NOT NULL,
+      usage TEXT NOT NULL,          -- the provider's counts as JSON, no text
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_ai_usage_submission ON ai_usage(submission_id);
+
     -- Money owed back for reports that could not be delivered
     CREATE TABLE IF NOT EXISTS refunds (
       stripe_session_id TEXT PRIMARY KEY,

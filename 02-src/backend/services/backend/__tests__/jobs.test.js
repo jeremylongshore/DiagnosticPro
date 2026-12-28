@@ -281,6 +281,19 @@ describe('what reaches the customer', () => {
       expect([mockCreate.mock.calls.length, asks('repair_plan'), asks('diy_guide')]).toEqual([1, 1, 2]);
     });
 
+    test('every AI call is counted against the order, retries included', async () => {
+      const counted = (body) => ({ ...body, usage: { prompt_tokens: 10, completion_tokens: 5 } });
+      const guides = ['{}', guide];
+      mockCreate.mockResolvedValue(counted(reply(completeReport())));
+      mockPlan.mockImplementation(async (body) => counted(reply(
+        body.response_format.json_schema.name === 'diy_guide' ? guides.shift() : JSON.stringify(completePlan()))));
+      const id = order();
+      await start(id);
+      await until(() => submission(id).status === 'ready', 'ready');
+      const steps = db.prepare('SELECT step FROM ai_usage WHERE submission_id = ? ORDER BY id').all(id).map((r) => r.step);
+      expect(steps).toEqual(['report', 'plan', 'guide', 'guide']);
+    });
+
     test('an order whose guide never works is not delivered', async () => {
       answer(['{}', '{}', '{}']);
       const id = order();
