@@ -46,10 +46,13 @@ const key = (value) => String(value ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '
 const FUEL_WORDS = [['diesel', /diesel/], ['natural_gas', /natural gas|\bcng\b/], ['propane', /propane|\blpg?\b/], ['electric', /\belectric\b/], ['gasoline', /gasoline|\bpetrol\b/]];
 const fuelsIn = (value) => FUEL_WORDS.filter(([, words]) => words.test(String(value).toLowerCase())).map(([name]) => name);
 
+// Generac prints a longer number on the unit than on its sheet: G0070421 for G007042.
+const sameModel = (name, given) => key(name) === key(given) || (/^(G00|RG|XG)\d{4,}$/.test(name) && key(given).startsWith(name));
+
 /** What sources outside the AI say about this machine. Anything not here is unknown. */
 function knownFacts(payload = {}, records = null) {
   const facts = {};
-  const machine = MACHINES.find((m) => m.type === payload.equipmentType && key(payload.make).startsWith(key(m.make)) && m.models.some((name) => key(name) === key(payload.model)));
+  const machine = MACHINES.find((m) => m.type === payload.equipmentType && key(payload.make).startsWith(key(m.make)) && m.models.some((name) => sameModel(name, payload.model)));
   if (machine) facts.cooling = { value: [machine.cooling], source: machine.source };
   // The VIN names the chassis of an RV, not the generator or furnace in it.
   if (records?.vinSays && !records.vinDiffers && payload.equipmentType !== 'rvs') {

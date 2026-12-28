@@ -1,3 +1,7 @@
 [
-  { "type": "generator", "make": "Cummins", "models": ["RS13A", "RS17A", "RS20A", "RS20AC"], "cooling": "air", "source": "Cummins specification sheet NAS-6254" }
+  { "type": "generator", "make": "Cummins", "models": ["RS13A", "RS17A", "RS20A", "RS20AC"], "cooling": "air", "source": "Cummins specification sheet NAS-6254" },
+  { "type": "generator", "make": "Generac", "models": ["Protector Series", "RG04845", "RG06045", "RG08045", "RG13090", "RG15090", "XG03245", "XG04045", "XG04845", "XG06045", "XG08045"], "cooling": "liquid", "source": "Generac Protector Series specification sheets" },
+  { "type": "generator", "make": "Generac", "models": ["G007035", "G007036", "G007037", "G007038", "G007039", "G007042", "G007043", "G007209", "G007210", "G007260", "G007261", "G007282", "G007290", "G007291", "G007325", "G007326", "G007327", "G007328", "G007329"], "cooling": "air", "source": "Generac Guardian and air-cooled standby specification sheets" },
+  { "type": "generator", "make": "Kohler", "models": ["RCA Series", "RCAL Series", "14RCA", "14RCAL", "20RCA", "20RCAL", "26RCA"], "cooling": "air", "source": "Kohler RCA brochure and manual TP-7093" },
+  { "type": "generator", "make": "Honda", "models": ["EU2200i", "EU3000iS", "EU7000iS", "EM5000", "EM5000SX", "EM6500", "EM6500SX", "EB5000", "EB5000X"], "cooling": "air", "source": "Honda owner's manual" }
 ]
